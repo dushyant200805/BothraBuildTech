@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2, Mail, MapPin, Phone } from 'lucide-react'
+import { CheckCircle2, Mail, MapPin, MessageSquare, Phone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero.jsx'
 import TestimonialMarquee from '../components/sections/TestimonialMarquee.jsx'
@@ -7,11 +7,13 @@ import { buildMailto, site } from '../data/site.js'
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   function handleSubmit(event) {
     event.preventDefault()
     const form = event.currentTarget
     if (!form.reportValidity()) return
+    setSubmitting(true)
     const values = new FormData(form)
     const name = String(values.get('name') || '').trim()
     const email = String(values.get('email') || '').trim()
@@ -19,6 +21,7 @@ export default function ContactPage() {
 
     window.location.href = buildMailto(`Inquiry from ${name}`, `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`)
     setSubmitted(true)
+    setTimeout(() => setSubmitting(false), 800)
   }
 
   return (
@@ -92,11 +95,11 @@ export default function ContactPage() {
                 </label>
               </div>
 
-              <button type="submit" className="contact-submit-btn">
-                Prepare email
+              <button type="submit" className="contact-submit-btn" disabled={submitting}>
+                {submitting ? 'Opening email…' : 'Prepare email'}
               </button>
 
-              <p role="status" className="contact-status-note">
+              <p id="contact-status-note" role="status" className="contact-status-note">
                 {submitted
                   ? 'Your email application should open with your inquiry. No message has been sent from this website.'
                   : 'This frontend does not submit or store your information.'}
@@ -147,18 +150,31 @@ export default function ContactPage() {
           <div className="contact-bottom-channels">
             <h3>Or reach us directly</h3>
             <div className="contact-channel-pills">
-              <a href={`mailto:${site.email}`} className="contact-pill-item">
+              <a href={`mailto:${site.email}`} className="contact-pill-item" aria-label="Send email to Bothra Buildtech">
                 <span className="channel-icon-circle">
                   <Mail size={16} aria-hidden="true" />
                 </span>
                 <span>{site.email}</span>
               </a>
 
-              <a href={site.phone.href} className="contact-pill-item">
+              <a href={site.phone.href} className="contact-pill-item" aria-label="Call Bothra Buildtech">
                 <span className="channel-icon-circle">
                   <Phone size={16} aria-hidden="true" />
                 </span>
                 <span>{site.phone.display}</span>
+              </a>
+
+              <a
+                href="https://wa.me/911412378900?text=Hello%20Bothra%20Buildtech%2C%20I%20would%20like%20to%20inquire%20about%20a%20project"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="contact-pill-item"
+                aria-label="Direct inquiry via WhatsApp"
+              >
+                <span className="channel-icon-circle">
+                  <MessageSquare size={16} aria-hidden="true" />
+                </span>
+                <span>WhatsApp: {site.phone.display}</span>
               </a>
             </div>
           </div>

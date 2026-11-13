@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { buildMailto, site } from '../../data/site.js'
+import navigationService from '../../services/navigationService.js'
 
 const socialIcons = {
   facebook: <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" /></svg>,
@@ -15,7 +16,18 @@ const socialLabels = { facebook: 'Facebook', instagram: 'Instagram', linkedin: '
 export default function Footer() {
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState('idle')
+  const [footerLinks, setFooterLinks] = useState([])
   const socialLinks = Object.entries(site.social).filter(([, url]) => url)
+
+  useEffect(() => {
+    let mounted = true
+    navigationService.getMenu('footer').then((menu) => {
+      if (mounted && menu?.items) {
+        setFooterLinks(menu.items)
+      }
+    }).catch(() => {})
+    return () => { mounted = false }
+  }, [])
 
   async function handleSubscribe(e) {
     e.preventDefault()
@@ -52,9 +64,7 @@ export default function Footer() {
   return (
     <footer className="modern-footer" aria-label="Site footer">
       <div className="modern-footer-wrap">
-        {/* Top Section: Newsletter on Left, Navigation Columns on Right */}
         <div className="modern-footer-top">
-          {/* Left: Newsletter & Social */}
           <div className="modern-footer-left">
             <h3 className="modern-newsletter-heading">
               Join our newsletter to stay up to date on the latest news and updates.
@@ -95,44 +105,50 @@ export default function Footer() {
             )}
           </div>
 
-          {/* Right: 3 Nav Columns */}
           <div className="modern-footer-nav">
-            {/* Column 1: Sitemap */}
             <div className="modern-nav-column">
-              <h4>Sitemap</h4>
+              <h4>Navigation</h4>
               <ul>
                 <li><Link to="/about-us">About Us</Link></li>
-                <li><Link to="/about-us/founders">Founders</Link></li>
+                <li><Link to="/founders">Founders</Link></li>
                 <li><Link to="/projects">Projects</Link></li>
+                <li><Link to="/our-infrastructure">Our Infrastructure</Link></li>
+                <li><Link to="/sustainability">Sustainable Building</Link></li>
                 <li><Link to="/contact">Contact</Link></li>
               </ul>
             </div>
 
-            {/* Column 2: Partners / Ventures */}
             <div className="modern-nav-column">
               <h4>Ventures</h4>
               <ul>
                 <li><Link to="/projects" className="is-accent">Bothra Buildtech</Link></li>
-                <li><Link to="/other-businesses">Bothra International</Link></li>
-                <li><Link to="/other-businesses">Bothra Tea Co.</Link></li>
-                <li><Link to="/other-businesses">Bodhi School</Link></li>
+                <li><Link to="/businesses">Bothra International</Link></li>
+                <li><Link to="/businesses">Bothra Tea Co.</Link></li>
+                <li><Link to="/businesses">Bodhi School</Link></li>
               </ul>
             </div>
 
-            {/* Column 3: Services / Works */}
             <div className="modern-nav-column">
-              <h4>Services</h4>
+              <h4>Quick Links</h4>
               <ul>
-                <li><Link to="/projects/ongoing">Ongoing Works</Link></li>
-                <li><Link to="/projects/completed">Completed Works</Link></li>
-                <li><Link to="/other-businesses">Visual Library</Link></li>
-                <li><Link to="/terms-of-use">Governance</Link></li>
+                {footerLinks.length > 0 ? (
+                  footerLinks.map((item, idx) => (
+                    <li key={idx}>
+                      <Link to={item.url}>{item.label}</Link>
+                    </li>
+                  ))
+                ) : (
+                  <>
+                    <li><Link to="/projects/ongoing">Ongoing Works</Link></li>
+                    <li><Link to="/projects/completed">Completed Works</Link></li>
+                    <li><Link to="/legal">Governance & Terms</Link></li>
+                  </>
+                )}
               </ul>
             </div>
           </div>
         </div>
 
-        {/* Bottom Giant Brand Wordmark: bothra® */}
         <div className="modern-footer-brand-wrap" aria-hidden="true">
           <span className="modern-giant-wordmark">
             bothra
@@ -140,7 +156,6 @@ export default function Footer() {
           </span>
         </div>
 
-        {/* Legal & Copyright Sub-footer */}
         <div className="modern-footer-sub">
           <span>© {new Date().getFullYear()} Bothra Group. All rights reserved.</span>
           <div className="modern-sub-links">
@@ -154,4 +169,4 @@ export default function Footer() {
       </div>
     </footer>
   )
-}
+}

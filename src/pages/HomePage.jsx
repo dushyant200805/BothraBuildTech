@@ -10,12 +10,13 @@ import useTypewriter from '../animations/useTypewriter.js'
 import { groupBusinesses } from '../data/groupBusinesses.js'
 import { faqItems } from '../data/faq.js'
 import { projects } from '../data/projects.js'
+import { resolveImageUrl } from '../utils/url.js'
 
 const photos = {
-  hero: '/city-office-skyline.jpg',
-  detail: '/architecture-curved-white-facade.jpg',
-  structure: '/blue-glass-tower-angle.jpg',
-  horizon: '/architecture-white-tower.jpg',
+  hero: resolveImageUrl('/city-office-skyline.jpg'),
+  detail: resolveImageUrl('/architecture-curved-white-facade.jpg'),
+  structure: resolveImageUrl('/blue-glass-tower-angle.jpg'),
+  horizon: resolveImageUrl('/architecture-white-tower.jpg'),
 }
 
 const featuredProjects = ['Completed', 'Ongoing', 'Upcoming']
@@ -144,7 +145,7 @@ export default function HomePage() {
 
     <section className="statement-band"><div className="wrap statement-grid"><span className="eyebrow">Our approach</span><h2>Place, purpose<br /><span>and possibility.</span></h2><p>We believe the built environment should feel considered at every scale. Our specific approach and services are being confirmed.</p><Link className="round-link" to="/about-us" aria-label="Read about our approach"><ArrowUpRight /></Link></div></section>
 
-    <section className="section project-preview"><div className="wrap"><div className="section-heading project-preview-heading" data-reveal><div><span className="eyebrow">Selected work</span><h2>Our projects</h2><p>A look across completed, ongoing and upcoming developments. Project details are being verified before final publication.</p></div><Button to="/projects" variant="outline">View all projects</Button></div><div className="home-project-grid">{featuredProjects.map((project) => <Link className="home-project-card" to={`/projects/${project.slug}`} key={project.slug} data-reveal><div className="home-project-card__media"><img src={project.image} alt={project.name} loading="lazy" decoding="async" /><span className={`project-status-tag project-status-tag--${project.status.toLowerCase()}`}>{project.status}</span></div><div className="home-project-card__body"><span className="home-project-card__meta">{project.category}, {project.location}</span><h3>{project.name}</h3><p>{project.tagline}</p><span className="home-project-card__cta">View project <ArrowUpRight size={16} aria-hidden="true" /></span></div></Link>)}</div></div></section>
+    <section className="section project-preview"><div className="wrap"><div className="section-heading project-preview-heading" data-reveal><div><span className="eyebrow">Selected work</span><h2>Our projects</h2><p>A look across completed, ongoing and upcoming developments. Project details are being verified before final publication.</p></div><Button to="/projects" variant="outline">View all projects</Button></div><div className="home-project-grid">{featuredProjects.map((project) => <Link className="home-project-card" to={`/projects/${project.slug}`} key={project.slug} data-reveal><div className="home-project-card__media"><img src={resolveImageUrl(project.image)} alt={project.name} loading="lazy" decoding="async" /><span className={`project-status-tag project-status-tag--${project.status.toLowerCase()}`}>{project.status}</span></div><div className="home-project-card__body"><span className="home-project-card__meta">{project.category}, {project.location}</span><h3>{project.name}</h3><p>{project.tagline}</p><span className="home-project-card__cta">View project <ArrowUpRight size={16} aria-hidden="true" /></span></div></Link>)}</div></div></section>
 
     <section className="section process-section"><div className="wrap"><div className="section-heading" data-reveal><span className="eyebrow">From idea to place</span><h2>Thoughtful at<br />every step.</h2><p>A clear framework helps every decision feel connected. Company-specific processes are pending approval.</p></div><div className="process-grid">{[['01', 'Plan', 'Start with place, people and purpose.'], ['02', 'Build', 'Bring the vision into physical form.'], ['03', 'Deliver', 'Create a lasting sense of place.']].map(([number, title, copy]) => <article className="process-item" key={number} data-reveal><span>{number}</span><h3>{title}</h3><p>{copy}</p><div className="process-line" /></article>)}</div></div></section>
 
@@ -156,4 +157,4 @@ export default function HomePage() {
 
     <section className="contact-band" style={{ '--contact-image': `url(${photos.hero})` }}><div className="wrap contact-band-inner"><span className="eyebrow">Start a conversation</span><h2>Let’s build<br />what’s next.</h2><p>For project or company inquiries, reach out to our team.</p><Button to="/contact" variant="light">Contact us</Button></div></section>
   </>
-}
+}

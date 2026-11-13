@@ -139,8 +139,8 @@ export default function Footer() {
                   ))
                 ) : (
                   <>
-                    <li><Link to="/projects">Ongoing Works</Link></li>
-                    <li><Link to="/projects">Completed Works</Link></li>
+                    <li><Link to="/projects/ongoing">Ongoing Works</Link></li>
+                    <li><Link to="/projects/completed">Completed Works</Link></li>
                     <li><Link to="/legal">Governance & Terms</Link></li>
                   </>
                 )}

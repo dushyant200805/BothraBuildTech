@@ -15,7 +15,7 @@ const FALLBACK_MENUS = {
   footer: {
     items: [
       { id: 1, label: 'About Bothra Group', url: '/about-us' },
-      { id: 2, label: 'Landmark Projects', url: '/projects' },
+      { id: 2, label: 'Featured Portfolio', url: '/projects' },
       { id: 3, label: 'Our Infrastructure', url: '/our-infrastructure' },
       { id: 4, label: 'Sustainable Building', url: '/sustainability' },
       { id: 5, label: 'Legal & Terms', url: '/legal' },

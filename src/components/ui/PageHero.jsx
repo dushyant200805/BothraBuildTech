@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { cubicBezier, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import useReveal from '../../animations/useReveal.js'
 import TypewriterHeading from './TypewriterHeading.jsx'
+import { resolveImageUrl } from '../../utils/url.js'
 
 const cinematicEase = cubicBezier(0.25, 0.1, 0.25, 1)
 
@@ -61,11 +62,13 @@ export default function PageHero({
     { ease: cinematicEase }
   )
 
+  const resolvedImage = resolveImageUrl(image)
+
   return (
     <section
       ref={heroRef}
       className={`page-hero ${size === 'compact' ? 'page-hero--compact' : ''}`.trim()}
-      style={image ? { '--page-image': `url(${image})` } : undefined}
+      style={resolvedImage ? { '--page-image': `url(${resolvedImage})` } : undefined}
     >
       {/* Scroll-driven background scaling and blur */}
       <motion.div
@@ -78,7 +81,7 @@ export default function PageHero({
       >
         <div
           className="page-hero__bg-image"
-          style={image ? { backgroundImage: `url(${image})` } : undefined}
+          style={resolvedImage ? { backgroundImage: `url(${resolvedImage})` } : undefined}
         />
         <motion.div
           className="page-hero__overlay"

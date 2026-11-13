@@ -16,11 +16,10 @@ const DraftPreviewPage = lazy(() => import('./pages/system/DraftPreviewPage.jsx'
 const NotFoundPage = lazy(() => import('./pages/not-found/NotFoundPage.jsx'))
 
 function getWebBasename() {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io')) {
     const pathname = window.location.pathname;
     const segments = pathname.split('/').filter(Boolean);
-    const topLevelRoutes = ['about-us', 'founders', 'projects', 'businesses', 'other-businesses', 'contact', 'legal', 'privacy-policy', 'terms-of-use', 'preview', 'admin', 'apps', 'assets'];
-    if (segments.length > 0 && !topLevelRoutes.includes(segments[0])) {
+    if (segments.length > 0) {
       return '/' + segments[0];
     }
   }

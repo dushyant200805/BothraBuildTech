@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cubicBezier, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
+import { resolveImageUrl } from '../../utils/url.js'
 
 const cinematicEase = cubicBezier(0.25, 0.1, 0.25, 1)
 
@@ -74,6 +75,7 @@ export default function ParallaxRevealImage({
   )
 
   const hasScale = Boolean(scale && scale !== 1 && !prefersReducedMotion)
+  const resolvedSrc = resolveImageUrl(src)
 
   return (
     <motion.div
@@ -102,7 +104,7 @@ export default function ParallaxRevealImage({
         }}
       >
         <img
-          src={src}
+          src={resolvedSrc}
           alt={alt}
           loading={loading}
           className={`parallax-reveal-image parallax-image-media ${imgClassName}`.trim()}

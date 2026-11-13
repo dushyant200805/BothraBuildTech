@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero.jsx'
 import ParallaxRevealImage from '../components/ui/ParallaxRevealImage.jsx'
 import useReveal from '../animations/useReveal.js'
-import { founders } from '../data/founders.js'
+import { founders as staticFounders } from '../data/founders.js'
+import { resolveImageUrl } from '../utils/url.js'
+import apiClient from '../services/apiClient.js'
 
 function useCounter(targetValue, isTriggered, duration = 1800) {
   const [count, setCount] = useState(0)
@@ -18,7 +20,6 @@ function useCounter(targetValue, isTriggered, duration = 1800) {
       if (!startTime) startTime = timestamp
       const elapsed = timestamp - startTime
       const progress = Math.min(elapsed / duration, 1)
-      // Ease out cubic
       const easeProgress = 1 - Math.pow(1 - progress, 3)
       setCount(Math.floor(easeProgress * targetValue))
 
@@ -67,6 +68,22 @@ export default function FoundersPage() {
   useReveal()
   const sectionRef = useRef(null)
   const [hasEntered, setHasEntered] = useState(false)
+  const [founderList, setFounderList] = useState(staticFounders)
+
+  useEffect(() => {
+    let isMounted = true
+    apiClient.get('/public/founders').then((res) => {
+      if (isMounted && res.success && Array.isArray(res.data) && res.data.length > 0) {
+        setFounderList(res.data.map(f => ({
+          name: f.name,
+          role: f.designation,
+          image: f.image_url,
+          biography: f.biography,
+        })))
+      }
+    }).catch(() => {})
+    return () => { isMounted = false }
+  }, [])
 
   useEffect(() => {
     const target = sectionRef.current
@@ -125,9 +142,9 @@ export default function FoundersPage() {
             </p>
           </div>
 
-          {founders.length ? (
+          {founderList.length ? (
             <div className="founders-grid">
-              {founders.map((founder, index) => (
+              {founderList.map((founder, index) => (
                 <article
                   className="founder-card"
                   key={founder.name}
@@ -141,10 +158,14 @@ export default function FoundersPage() {
                   </div>
                   <div className="founder-card-portrait-wrap">
                     <img
-                      src={founder.image}
+                      src={resolveImageUrl(founder.image)}
                       alt={founder.name}
                       className="founder-card-portrait"
                       loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null
+                        e.currentTarget.src = resolveImageUrl('/owner-1.jpg')
+                      }}
                     />
                   </div>
                 </article>
@@ -245,4 +266,4 @@ export default function FoundersPage() {
       </section>
     </>
   )
-}
+}

@@ -155,8 +155,7 @@ export default function SiteLayout({ children }) {
 
   useEffect(() => {
     function updateVisibility() {
-      const nearFooter = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 60
-      setShowBackToTop(window.scrollY > 300 && !nearFooter)
+      setShowBackToTop(window.scrollY > 300)
     }
 
     const lenis = lenisRef.current
@@ -209,6 +208,17 @@ export default function SiteLayout({ children }) {
     document.querySelector('meta[name="description"]')?.setAttribute('content', description)
     document.querySelector('meta[property="og:title"]')?.setAttribute('content', title)
     document.querySelector('meta[property="og:description"]')?.setAttribute('content', description)
+
+    // Keep canonical and OG URL synchronized with the active route
+    const canonicalHref = `https://bothrabuildtech-mxx9-ten.vercel.app${location.pathname === '/' ? '' : location.pathname}`
+    let canonicalTag = document.querySelector('link[rel="canonical"]')
+    if (!canonicalTag) {
+      canonicalTag = document.createElement('link')
+      canonicalTag.setAttribute('rel', 'canonical')
+      document.head.appendChild(canonicalTag)
+    }
+    canonicalTag.setAttribute('href', canonicalHref)
+    document.querySelector('meta[property="og:url"]')?.setAttribute('content', canonicalHref)
   }, [location.pathname])
 
   useEffect(() => {
