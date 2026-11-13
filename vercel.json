@@ -19,6 +19,14 @@
       "framework": "vite",
       "routes": [
         {
+          "src": "/admin/assets/(.*)",
+          "dest": "/assets/$1"
+        },
+        {
+          "src": "/admin/favicon.svg",
+          "dest": "/favicon.svg"
+        },
+        {
           "handle": "filesystem"
         },
         {
