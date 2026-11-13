@@ -60,6 +60,7 @@ export default function Header({ onMenuOpen }) {
             </button>
           ))}
           <NavLink to="/projects" className={({ isActive }) => `${isActive || pathname.startsWith('/projects') ? 'is-current' : ''}`.trim()} aria-current={pathname.startsWith('/projects') ? 'page' : undefined} onClick={closeMegaMenu} onMouseEnter={closeMegaMenu} onFocus={closeMegaMenu}>Projects</NavLink>
+          <NavLink to="/blogs" className={({ isActive }) => `${isActive || pathname.startsWith('/blogs') ? 'is-current' : ''}`.trim()} aria-current={pathname.startsWith('/blogs') ? 'page' : undefined} onClick={closeMegaMenu} onMouseEnter={closeMegaMenu} onFocus={closeMegaMenu}>Insights</NavLink>
           <NavLink to="/other-businesses" className={({ isActive }) => `${isActive ? 'is-current' : ''}`.trim()} onClick={closeMegaMenu} onMouseEnter={closeMegaMenu} onFocus={closeMegaMenu}>Other Businesses</NavLink>
           <NavLink to="/contact" onClick={closeMegaMenu} onMouseEnter={closeMegaMenu} onFocus={closeMegaMenu}>Contact</NavLink>
         </nav>

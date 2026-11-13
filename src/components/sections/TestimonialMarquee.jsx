@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { Star } from 'lucide-react'
 import { testimonialSamples } from '../../data/testimonials.js'
+import apiClient from '../../services/apiClient.js'
 
 function TestimonialCard({ testimonial }) {
   const initials = testimonial.avatarLabel || testimonial.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('')
@@ -61,14 +63,44 @@ function TestimonialCard({ testimonial }) {
   )
 }
 
-export default function TestimonialMarquee({ items = testimonialSamples, title = 'Client perspectives' }) {
-  if (items.length === 0) return null
+export default function TestimonialMarquee({ items, title = 'Client perspectives' }) {
+  const [list, setList] = useState(items || testimonialSamples)
+
+  useEffect(() => {
+    if (items) {
+      setList(items)
+      return
+    }
+    let mounted = true
+    apiClient.get('/public/testimonials')
+      .then((res) => {
+        const data = res?.data?.data || res?.data
+        if (mounted && Array.isArray(data) && data.length > 0) {
+          const mapped = data.map((t) => ({
+            name: t.client_name || t.name,
+            role: t.client_designation || t.role || 'Client',
+            company: t.client_company || t.company || '',
+            quote: t.testimonial || t.quote,
+            rating: t.rating || 5,
+            project: t.project_name || t.project || '',
+            projectImage: t.project_image || t.projectImage || '',
+            avatar: t.client_avatar || t.avatar || '',
+            sample: false,
+          }))
+          setList(mapped)
+        }
+      })
+      .catch(() => {})
+    return () => { mounted = false }
+  }, [items])
+
+  if (list.length === 0) return null
 
   const lanes = [
-    items.filter((_, index) => index % 2 === 0),
-    items.filter((_, index) => index % 2 === 1),
+    list.filter((_, index) => index % 2 === 0),
+    list.filter((_, index) => index % 2 === 1),
   ].filter((lane) => lane.length > 0)
-  const showingSamples = items.some((testimonial) => testimonial.sample)
+  const showingSamples = list.some((testimonial) => testimonial.sample)
 
   return (
     <section className="testimonial-section relative w-full overflow-hidden py-24" aria-labelledby="testimonial-heading">

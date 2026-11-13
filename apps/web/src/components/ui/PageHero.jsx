@@ -91,15 +91,16 @@ export default function PageHero({
 
       {/* Scroll-driven upward movement and text opacity fade */}
       <motion.div
-        className="wrap page-hero__content"
+        className="wrap page-hero__content text-white"
         style={{
           y: contentY,
           opacity: contentOpacity,
+          color: '#FFFFFF',
         }}
       >
-        <span className="eyebrow">{eyebrow}</span>
-        <TypewriterHeading title={title} />
-        {description && <p>{description}</p>}
+        <span className="eyebrow" style={{ color: 'var(--sandstone-light, #D3A574)' }}>{eyebrow}</span>
+        <TypewriterHeading title={title} style={{ color: '#FFFFFF' }} />
+        {description && <p style={{ color: 'rgba(255, 255, 255, 0.92)' }}>{description}</p>}
       </motion.div>
 
       {/* Smooth bottom feather gradient transition to next section */}

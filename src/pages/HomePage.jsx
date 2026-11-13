@@ -155,6 +155,6 @@ export default function HomePage() {
 
     <TestimonialMarquee />
 
-    <section className="contact-band" style={{ '--contact-image': `url(${photos.hero})` }}><div className="wrap contact-band-inner"><span className="eyebrow">Start a conversation</span><h2>Let’s build<br />what’s next.</h2><p>For project or company inquiries, reach out to our team.</p><Button to="/contact" variant="light">Contact us</Button></div></section>
+    <section className="contact-band" style={{ '--contact-image': `url(${photos.hero})`, color: '#FFFFFF' }}><div className="wrap contact-band-inner" style={{ color: '#FFFFFF' }}><span className="eyebrow" style={{ color: 'var(--sandstone-light, #D3A574)' }}>Start a conversation</span><h2 style={{ color: '#FFFFFF' }}>Let’s build<br />what’s next.</h2><p style={{ color: 'rgba(255, 255, 255, 0.92)' }}>For project or company inquiries, reach out to our team.</p><Button to="/contact" variant="light">Contact us</Button></div></section>
   </>
 }

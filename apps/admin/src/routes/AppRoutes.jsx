@@ -9,6 +9,7 @@ import PagesListPage from '../pages/page-management/PagesListPage';
 import PageEditorPage from '../pages/page-management/PageEditorPage';
 import NavigationManagementPage from '../pages/navigation-management/NavigationManagementPage';
 import ProjectsPage from '../pages/projects/ProjectsPage';
+import BlogsPage from '../pages/blogs/BlogsPage';
 import CompaniesPage from '../pages/companies/CompaniesPage';
 import FoundersPage from '../pages/founders/FoundersPage';
 import BusinessesPage from '../pages/businesses/BusinessesPage';
@@ -104,6 +105,14 @@ export default function AppRoutes() {
           element={
             <ProtectedRoute permission="projects.manage">
               <ProjectsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="blogs"
+          element={
+            <ProtectedRoute>
+              <BlogsPage />
             </ProtectedRoute>
           }
         />

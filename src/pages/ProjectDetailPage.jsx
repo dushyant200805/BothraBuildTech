@@ -1,12 +1,42 @@
+import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, CheckCircle2 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero.jsx'
 import Button from '../components/ui/Button.jsx'
 import { projects } from '../data/projects.js'
+import apiClient from '../services/apiClient.js'
 
 export default function ProjectDetailPage() {
   const { slug } = useParams()
-  const project = projects.find((entry) => entry.slug === slug)
+  const [project, setProject] = useState(() => projects.find((entry) => entry.slug === slug))
+
+  useEffect(() => {
+    let mounted = true
+    apiClient.get(`/public/projects/${slug}`)
+      .then((res) => {
+        const item = res?.data?.data || res?.data
+        if (mounted && item && (item.name || item.title)) {
+          setProject({
+            slug: item.slug,
+            name: item.name || item.title,
+            tagline: item.tagline || item.excerpt || '',
+            category: item.category || 'Commercial',
+            status: item.status || 'Ongoing',
+            location: item.location || 'Rajasthan, India',
+            description: item.description || item.excerpt || '',
+            image: item.image || item.featured_image || '/architecture-white-tower.jpg',
+            specs: item.specs || item.meta?.specs || {
+              area: item.area || '50,000 sq ft',
+              year: item.year || '2026',
+              type: item.type || item.category || 'Commercial',
+            },
+            features: item.features || [],
+          })
+        }
+      })
+      .catch(() => {})
+    return () => { mounted = false }
+  }, [slug])
 
   if (!project) {
     return (

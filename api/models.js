@@ -1,0 +1,144 @@
+import mongoose from 'mongoose';
+
+// 1. Projects Schema
+const ProjectSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true },
+    slug: { type: String, required: true, unique: true },
+    category: { type: String, default: 'Commercial' },
+    status: {
+      type: String,
+      enum: ['Completed', 'Ongoing', 'Upcoming'],
+      default: 'Ongoing',
+    },
+    location: { type: String, default: 'Jaipur, Rajasthan' },
+    year: { type: String, default: '2024' },
+    tagline: { type: String, default: '' },
+    description: { type: String, default: '' },
+    image: { type: String, required: true },
+    gallery: [{ type: String }],
+    specs: { type: Map, of: String, default: {} },
+    published: { type: Boolean, default: true },
+    featured: { type: Boolean, default: false },
+    order: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+
+// 2. Reviews / Testimonials Schema
+const ReviewSchema = new mongoose.Schema(
+  {
+    author: { type: String, required: true },
+    role: { type: String, default: 'Client Representative' },
+    company: { type: String, default: '' },
+    content: { type: String, required: true },
+    rating: { type: Number, min: 1, max: 5, default: 5 },
+    project: { type: String, default: '' },
+    approved: { type: Boolean, default: true },
+    featured: { type: Boolean, default: true },
+    order: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+
+// 3. Blogs & Articles Schema
+const BlogSchema = new mongoose.Schema(
+  {
+    title: { type: String, required: true },
+    slug: { type: String, required: true, unique: true },
+    excerpt: { type: String, default: '' },
+    content: { type: String, required: true },
+    coverImage: { type: String, default: '/architecture-minimal-blue-building.jpg' },
+    author: { type: String, default: 'Bothra Buildtech Editorial' },
+    tags: [{ type: String }],
+    readTime: { type: String, default: '4 min read' },
+    status: { type: String, enum: ['published', 'draft'], default: 'published' },
+    publishedAt: { type: Date, default: Date.now },
+  },
+  { timestamps: true }
+);
+
+// 4. Media & Image Assets Schema
+const MediaSchema = new mongoose.Schema(
+  {
+    title: { type: String, default: '' },
+    url: { type: String, required: true },
+    category: { type: String, default: 'portfolio' },
+    alt: { type: String, default: '' },
+    mimeType: { type: String, default: 'image/jpeg' },
+    size: { type: Number, default: 0 },
+    dimensions: { type: String, default: '' },
+  },
+  { timestamps: true }
+);
+
+// 5. Dynamic CMS Pages & Custom Sections Schema
+const SectionItemSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true },
+    type: { type: String, required: true },
+    order: { type: Number, default: 0 },
+    isVisible: { type: Boolean, default: true },
+    data: { type: mongoose.Schema.Types.Mixed, default: {} },
+  },
+  { _id: false }
+);
+
+const PageSchema = new mongoose.Schema(
+  {
+    title: { type: String, required: true },
+    slug: { type: String, required: true, unique: true },
+    path: { type: String, required: true, unique: true },
+    templateKey: { type: String, default: 'standard' },
+    status: { type: String, enum: ['published', 'draft'], default: 'published' },
+    isIndexable: { type: Boolean, default: true },
+    seo: {
+      title: { type: String, default: '' },
+      description: { type: String, default: '' },
+      ogImage: { type: String, default: '' },
+      canonicalUrl: { type: String, default: '' },
+    },
+    sections: [SectionItemSchema],
+  },
+  { timestamps: true }
+);
+
+// 6. Inquiries Schema
+const InquirySchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true },
+    email: { type: String, required: true },
+    phone: { type: String, default: '' },
+    company: { type: String, default: '' },
+    message: { type: String, required: true },
+    category: { type: String, default: 'General Inquiry' },
+    status: {
+      type: String,
+      enum: ['new', 'in_review', 'resolved', 'archived'],
+      default: 'new',
+    },
+    ip: { type: String, default: '' },
+  },
+  { timestamps: true }
+);
+
+// 7. Users & Admin Auth Schema
+const UserSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true },
+    email: { type: String, required: true, unique: true },
+    passwordHash: { type: String, required: true },
+    role: { type: String, enum: ['super_admin', 'editor', 'viewer'], default: 'super_admin' },
+    permissions: [{ type: String }],
+  },
+  { timestamps: true }
+);
+
+// Avoid recompiling existing models in hot-reload or serverless
+export const Project = mongoose.models.Project || mongoose.model('Project', ProjectSchema);
+export const Review = mongoose.models.Review || mongoose.model('Review', ReviewSchema);
+export const Blog = mongoose.models.Blog || mongoose.model('Blog', BlogSchema);
+export const Media = mongoose.models.Media || mongoose.model('Media', MediaSchema);
+export const Page = mongoose.models.Page || mongoose.model('Page', PageSchema);
+export const Inquiry = mongoose.models.Inquiry || mongoose.model('Inquiry', InquirySchema);
+export const User = mongoose.models.User || mongoose.model('User', UserSchema);

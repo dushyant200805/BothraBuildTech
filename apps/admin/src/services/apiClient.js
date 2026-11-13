@@ -6,13 +6,7 @@ export function getApiBaseUrl() {
     if (window.location.port === '5173' || window.location.port === '5174') {
       return 'http://localhost:8000/api/v1';
     }
-    const pathname = window.location.pathname;
-    const parts = pathname.split('/').filter(Boolean);
-    let basePath = '';
-    if (parts.length > 0 && parts[0] !== 'admin' && parts[0] !== 'apps' && parts[0] !== 'api') {
-      basePath = '/' + parts[0];
-    }
-    return `${window.location.origin}${basePath}/apps/api/public/index.php/api/v1`;
+    return `${window.location.origin}/api/v1`;
   }
   return 'http://localhost:8000/api/v1';
 }

@@ -1,0 +1,895 @@
+import express from 'express';
+import cors from 'cors';
+import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
+import { connectDB, isMongoConfigured, getLocalStore, saveLocalStore } from './db.js';
+import { Project, Review, Blog, Media, Page, Inquiry, User } from './models.js';
+import { getSeedData } from './seed.js';
+
+const app = express();
+
+// Middlewares
+app.use(cors());
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+const JWT_SECRET = process.env.JWT_SECRET || 'bothra-buildtech-secure-jwt-key-2026';
+
+// Global Data Layer Abstraction: works transparently with MongoDB or Fallback Store
+async function getCollection(name) {
+  const db = await connectDB();
+  if (db) {
+    switch (name) {
+      case 'projects': return Project;
+      case 'reviews': return Review;
+      case 'blogs': return Blog;
+      case 'media': return Media;
+      case 'pages': return Page;
+      case 'inquiries': return Inquiry;
+      case 'users': return User;
+      default: return null;
+    }
+  }
+  return null;
+}
+
+// Memory / Local Store Cache
+let localData = null;
+
+async function initData() {
+  const db = await connectDB();
+  if (db) {
+    const userCount = await User.countDocuments();
+    if (userCount === 0) {
+      console.log('Seeding initial MongoDB database...');
+      const seed = await getSeedData();
+      await User.insertMany(seed.users);
+      await Project.insertMany(seed.projects);
+      await Review.insertMany(seed.reviews);
+      await Blog.insertMany(seed.blogs);
+      await Media.insertMany(seed.media);
+      await Page.insertMany(seed.pages);
+      console.log('MongoDB successfully seeded with projects, blogs, reviews, and pages!');
+    }
+    return;
+  }
+
+  // Fallback Store
+  localData = getLocalStore();
+  if (!localData || !localData.users || localData.users.length === 0) {
+    console.log('Initializing local fallback data store...');
+    localData = await getSeedData();
+    saveLocalStore(localData);
+  }
+}
+
+// Ensure database initialization
+let initPromise = null;
+app.use(async (req, res, next) => {
+  if (!initPromise) {
+    initPromise = initData().catch((err) => console.error('Data init error:', err));
+  }
+  await initPromise;
+  next();
+});
+
+// Helper for local data operations
+function getLocalItems(key) {
+  if (!localData) localData = getLocalStore() || {};
+  return localData[key] || [];
+}
+
+function setLocalItems(key, items) {
+  if (!localData) localData = getLocalStore() || {};
+  localData[key] = items;
+  saveLocalStore(localData);
+}
+
+// ==========================================
+// AUTH MIDDLEWARE
+// ==========================================
+function authenticateAdmin(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  if (!authHeader) {
+    return res.status(401).json({ success: false, message: 'Authentication required' });
+  }
+
+  const token = authHeader.split(' ')[1];
+  if (!token) {
+    return res.status(401).json({ success: false, message: 'Invalid authorization token' });
+  }
+
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.user = decoded;
+    next();
+  } catch (err) {
+    return res.status(401).json({ success: false, message: 'Session expired. Please log in again.' });
+  }
+}
+
+// ==========================================
+// 1. AUTHENTICATION ROUTES
+// ==========================================
+app.post(['/api/v1/auth/login', '/api/v1/admin/auth/login'], async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(422).json({ success: false, message: 'Email and password are required' });
+    }
+
+    let user = null;
+    const UserMod = await getCollection('users');
+    if (UserMod) {
+      user = await UserMod.findOne({ email: email.toLowerCase().trim() });
+    } else {
+      user = getLocalItems('users').find((u) => u.email.toLowerCase() === email.toLowerCase().trim());
+    }
+
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Invalid credentials provided.' });
+    }
+
+    const isValid = await bcrypt.compare(password, user.passwordHash || user.password);
+    if (!isValid) {
+      return res.status(401).json({ success: false, message: 'Invalid credentials provided.' });
+    }
+
+    const token = jwt.sign(
+      {
+        id: user._id || user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role || 'super_admin',
+        permissions: user.permissions || ['*'],
+      },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    const safeUser = {
+      id: user._id || user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role || 'super_admin',
+      permissions: user.permissions || ['*'],
+    };
+
+    return res.json({
+      success: true,
+      token,
+      user: safeUser,
+      database: isMongoConfigured() ? 'MongoDB' : 'Local Fallback Store',
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get(['/api/v1/auth/me', '/api/v1/admin/auth/me'], authenticateAdmin, (req, res) => {
+  res.json({
+    success: true,
+    user: req.user,
+    database: isMongoConfigured() ? 'MongoDB' : 'Local Fallback Store',
+  });
+});
+
+app.post(['/api/v1/auth/logout', '/api/v1/admin/auth/logout'], (req, res) => {
+  res.json({ success: true, message: 'Successfully logged out' });
+});
+
+// ==========================================
+// 2. PUBLIC API (Website Endpoints)
+// ==========================================
+
+// Projects
+app.get(['/api/v1/public/projects', '/api/v1/projects'], async (req, res) => {
+  try {
+    const { category, status, search } = req.query;
+    const ProjectMod = await getCollection('projects');
+
+    if (ProjectMod) {
+      let query = { published: true };
+      if (category && category !== 'All') query.category = category;
+      if (status && status !== 'All') query.status = status;
+      if (search) {
+        query.$or = [
+          { name: { $regex: search, $options: 'i' } },
+          { location: { $regex: search, $options: 'i' } },
+          { tagline: { $regex: search, $options: 'i' } },
+        ];
+      }
+      const list = await ProjectMod.find(query).sort({ order: 1, createdAt: -1 });
+      return res.json({ success: true, data: list });
+    }
+
+    let list = getLocalItems('projects').filter((p) => p.published !== false);
+    if (category && category !== 'All') list = list.filter((p) => p.category === category);
+    if (status && status !== 'All') list = list.filter((p) => p.status.toLowerCase() === status.toLowerCase());
+    if (search) {
+      const q = search.toLowerCase();
+      list = list.filter((p) => p.name.toLowerCase().includes(q) || p.location.toLowerCase().includes(q));
+    }
+    return res.json({ success: true, data: list });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get(['/api/v1/public/projects/:slug', '/api/v1/projects/:slug'], async (req, res) => {
+  try {
+    const { slug } = req.params;
+    const ProjectMod = await getCollection('projects');
+    if (ProjectMod) {
+      const project = await ProjectMod.findOne({ slug });
+      if (!project) return res.status(404).json({ success: false, message: 'Project not found' });
+      return res.json({ success: true, data: project });
+    }
+
+    const project = getLocalItems('projects').find((p) => p.slug === slug);
+    if (!project) return res.status(404).json({ success: false, message: 'Project not found' });
+    return res.json({ success: true, data: project });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Reviews / Testimonials
+app.get(['/api/v1/public/testimonials', '/api/v1/testimonials'], async (req, res) => {
+  try {
+    const ReviewMod = await getCollection('reviews');
+    if (ReviewMod) {
+      const list = await ReviewMod.find({ approved: true }).sort({ order: 1, createdAt: -1 });
+      return res.json({ success: true, data: list });
+    }
+    const list = getLocalItems('reviews').filter((r) => r.approved !== false);
+    return res.json({ success: true, data: list });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Blogs & Articles
+app.get(['/api/v1/public/blogs', '/api/v1/blogs'], async (req, res) => {
+  try {
+    const { tag, search } = req.query;
+    const BlogMod = await getCollection('blogs');
+    if (BlogMod) {
+      let query = { status: 'published' };
+      if (tag) query.tags = tag;
+      if (search) {
+        query.$or = [
+          { title: { $regex: search, $options: 'i' } },
+          { excerpt: { $regex: search, $options: 'i' } },
+          { content: { $regex: search, $options: 'i' } },
+        ];
+      }
+      const list = await BlogMod.find(query).sort({ publishedAt: -1 });
+      return res.json({ success: true, data: list });
+    }
+
+    let list = getLocalItems('blogs').filter((b) => b.status === 'published');
+    if (tag) list = list.filter((b) => b.tags?.includes(tag));
+    if (search) {
+      const q = search.toLowerCase();
+      list = list.filter((b) => b.title.toLowerCase().includes(q) || b.excerpt.toLowerCase().includes(q));
+    }
+    return res.json({ success: true, data: list });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get(['/api/v1/public/blogs/:slug', '/api/v1/blogs/:slug'], async (req, res) => {
+  try {
+    const { slug } = req.params;
+    const BlogMod = await getCollection('blogs');
+    if (BlogMod) {
+      const blog = await BlogMod.findOne({ slug });
+      if (!blog) return res.status(404).json({ success: false, message: 'Article not found' });
+      return res.json({ success: true, data: blog });
+    }
+
+    const blog = getLocalItems('blogs').find((b) => b.slug === slug);
+    if (!blog) return res.status(404).json({ success: false, message: 'Article not found' });
+    return res.json({ success: true, data: blog });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Dynamic Pages & Custom Sections Resolution
+app.get('/api/v1/public/pages/resolve', async (req, res) => {
+  try {
+    const reqPath = req.query.path || '/';
+    const PageMod = await getCollection('pages');
+    if (PageMod) {
+      const page = await PageMod.findOne({ path: reqPath, status: 'published' });
+      if (page) return res.json({ success: true, data: page });
+    } else {
+      const page = getLocalItems('pages').find((p) => p.path === reqPath && p.status === 'published');
+      if (page) return res.json({ success: true, data: page });
+    }
+    return res.status(404).json({ success: false, message: 'Dynamic CMS page not found for path ' + reqPath });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/v1/public/pages/:slug', async (req, res) => {
+  try {
+    const { slug } = req.params;
+    const PageMod = await getCollection('pages');
+    if (PageMod) {
+      const page = await PageMod.findOne({ slug });
+      if (page) return res.json({ success: true, data: page });
+    } else {
+      const page = getLocalItems('pages').find((p) => p.slug === slug);
+      if (page) return res.json({ success: true, data: page });
+    }
+    return res.status(404).json({ success: false, message: 'Page not found' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Inquiries Submission
+app.post(['/api/v1/public/inquiries', '/api/v1/inquiries'], async (req, res) => {
+  try {
+    const { name, email, phone, company, message, category, honeypot } = req.body;
+    if (honeypot) return res.json({ success: true, message: 'Thank you for reaching out.' }); // Spam trap
+
+    if (!name || !email || !message) {
+      return res.status(422).json({ success: false, message: 'Name, email, and message are required.' });
+    }
+
+    const item = {
+      id: 'inq_' + Date.now(),
+      name,
+      email,
+      phone: phone || '',
+      company: company || '',
+      message,
+      category: category || 'General Inquiry',
+      status: 'new',
+      createdAt: new Date(),
+    };
+
+    const InquiryMod = await getCollection('inquiries');
+    if (InquiryMod) {
+      await InquiryMod.create(item);
+    } else {
+      const inquiries = getLocalItems('inquiries');
+      inquiries.unshift(item);
+      setLocalItems('inquiries', inquiries);
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: 'Inquiry received successfully. Our engineering desk will connect with you shortly.',
+      id: item.id,
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// 3. ADMIN MANAGEMENT ROUTES (CRUD)
+// ==========================================
+
+// Dashboard Stats
+app.get('/api/v1/admin/dashboard', authenticateAdmin, async (req, res) => {
+  try {
+    const ProjectMod = await getCollection('projects');
+    const ReviewMod = await getCollection('reviews');
+    const BlogMod = await getCollection('blogs');
+    const InquiryMod = await getCollection('inquiries');
+    const PageMod = await getCollection('pages');
+
+    let stats = {};
+    if (ProjectMod) {
+      stats = {
+        projectsCount: await ProjectMod.countDocuments(),
+        reviewsCount: await ReviewMod.countDocuments(),
+        blogsCount: await BlogMod.countDocuments(),
+        inquiriesCount: await InquiryMod.countDocuments(),
+        pagesCount: await PageMod.countDocuments(),
+        recentInquiries: await InquiryMod.find().sort({ createdAt: -1 }).limit(5),
+      };
+    } else {
+      stats = {
+        projectsCount: getLocalItems('projects').length,
+        reviewsCount: getLocalItems('reviews').length,
+        blogsCount: getLocalItems('blogs').length,
+        inquiriesCount: getLocalItems('inquiries').length,
+        pagesCount: getLocalItems('pages').length,
+        recentInquiries: getLocalItems('inquiries').slice(0, 5),
+      };
+    }
+
+    return res.json({
+      success: true,
+      data: stats,
+      database: isMongoConfigured() ? 'MongoDB Atlas' : 'Local Data Store',
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Projects Admin CRUD
+app.get('/api/v1/admin/projects', authenticateAdmin, async (req, res) => {
+  const ProjectMod = await getCollection('projects');
+  if (ProjectMod) {
+    const list = await ProjectMod.find().sort({ order: 1, createdAt: -1 });
+    return res.json({ success: true, data: list });
+  }
+  return res.json({ success: true, data: getLocalItems('projects') });
+});
+
+app.post('/api/v1/admin/projects', authenticateAdmin, async (req, res) => {
+  try {
+    const body = req.body;
+    if (!body.name || !body.image) {
+      return res.status(422).json({ success: false, message: 'Project name and image are required.' });
+    }
+    const slug = body.slug || body.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const newProject = { ...body, slug, id: 'prj_' + Date.now(), createdAt: new Date() };
+
+    const ProjectMod = await getCollection('projects');
+    if (ProjectMod) {
+      const created = await ProjectMod.create(newProject);
+      return res.status(201).json({ success: true, data: created, message: 'Project created successfully' });
+    }
+
+    const list = getLocalItems('projects');
+    list.push(newProject);
+    setLocalItems('projects', list);
+    return res.status(201).json({ success: true, data: newProject, message: 'Project created successfully' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/v1/admin/projects/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const body = req.body;
+    const ProjectMod = await getCollection('projects');
+
+    if (ProjectMod) {
+      const updated = await ProjectMod.findByIdAndUpdate(id, body, { new: true });
+      return res.json({ success: true, data: updated, message: 'Project updated successfully' });
+    }
+
+    const list = getLocalItems('projects');
+    const index = list.findIndex((p) => p.id === id || p._id === id);
+    if (index === -1) return res.status(404).json({ success: false, message: 'Project not found' });
+    list[index] = { ...list[index], ...body, updatedAt: new Date() };
+    setLocalItems('projects', list);
+    return res.json({ success: true, data: list[index], message: 'Project updated successfully' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/v1/admin/projects/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const ProjectMod = await getCollection('projects');
+    if (ProjectMod) {
+      await ProjectMod.findByIdAndDelete(id);
+      return res.json({ success: true, message: 'Project deleted' });
+    }
+
+    let list = getLocalItems('projects');
+    list = list.filter((p) => p.id !== id && p._id !== id);
+    setLocalItems('projects', list);
+    return res.json({ success: true, message: 'Project deleted' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Reviews / Testimonials Admin CRUD
+app.get('/api/v1/admin/testimonials', authenticateAdmin, async (req, res) => {
+  const ReviewMod = await getCollection('reviews');
+  if (ReviewMod) {
+    const list = await ReviewMod.find().sort({ order: 1, createdAt: -1 });
+    return res.json({ success: true, data: list });
+  }
+  return res.json({ success: true, data: getLocalItems('reviews') });
+});
+
+app.post('/api/v1/admin/testimonials', authenticateAdmin, async (req, res) => {
+  try {
+    const body = req.body;
+    if (!body.author || !body.content) {
+      return res.status(422).json({ success: false, message: 'Author and review content are required.' });
+    }
+    const newRev = { ...body, id: 'rev_' + Date.now(), createdAt: new Date() };
+    const ReviewMod = await getCollection('reviews');
+    if (ReviewMod) {
+      const created = await ReviewMod.create(newRev);
+      return res.status(201).json({ success: true, data: created, message: 'Review added successfully' });
+    }
+
+    const list = getLocalItems('reviews');
+    list.push(newRev);
+    setLocalItems('reviews', list);
+    return res.status(201).json({ success: true, data: newRev, message: 'Review added successfully' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/v1/admin/testimonials/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const body = req.body;
+    const ReviewMod = await getCollection('reviews');
+    if (ReviewMod) {
+      const updated = await ReviewMod.findByIdAndUpdate(id, body, { new: true });
+      return res.json({ success: true, data: updated, message: 'Review updated' });
+    }
+
+    const list = getLocalItems('reviews');
+    const index = list.findIndex((r) => r.id === id || r._id === id);
+    if (index === -1) return res.status(404).json({ success: false, message: 'Review not found' });
+    list[index] = { ...list[index], ...body, updatedAt: new Date() };
+    setLocalItems('reviews', list);
+    return res.json({ success: true, data: list[index], message: 'Review updated' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/v1/admin/testimonials/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const ReviewMod = await getCollection('reviews');
+    if (ReviewMod) {
+      await ReviewMod.findByIdAndDelete(id);
+      return res.json({ success: true, message: 'Review deleted' });
+    }
+
+    let list = getLocalItems('reviews');
+    list = list.filter((r) => r.id !== id && r._id !== id);
+    setLocalItems('reviews', list);
+    return res.json({ success: true, message: 'Review deleted' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Blogs & Articles Admin CRUD
+app.get('/api/v1/admin/blogs', authenticateAdmin, async (req, res) => {
+  const BlogMod = await getCollection('blogs');
+  if (BlogMod) {
+    const list = await BlogMod.find().sort({ publishedAt: -1, createdAt: -1 });
+    return res.json({ success: true, data: list });
+  }
+  return res.json({ success: true, data: getLocalItems('blogs') });
+});
+
+app.post('/api/v1/admin/blogs', authenticateAdmin, async (req, res) => {
+  try {
+    const body = req.body;
+    if (!body.title || !body.content) {
+      return res.status(422).json({ success: false, message: 'Article title and content are required.' });
+    }
+    const slug = body.slug || body.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const newBlog = {
+      ...body,
+      slug,
+      id: 'blg_' + Date.now(),
+      publishedAt: body.publishedAt || new Date(),
+      createdAt: new Date(),
+    };
+
+    const BlogMod = await getCollection('blogs');
+    if (BlogMod) {
+      const created = await BlogMod.create(newBlog);
+      return res.status(201).json({ success: true, data: created, message: 'Article published successfully' });
+    }
+
+    const list = getLocalItems('blogs');
+    list.unshift(newBlog);
+    setLocalItems('blogs', list);
+    return res.status(201).json({ success: true, data: newBlog, message: 'Article published successfully' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/v1/admin/blogs/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const body = req.body;
+    const BlogMod = await getCollection('blogs');
+    if (BlogMod) {
+      const updated = await BlogMod.findByIdAndUpdate(id, body, { new: true });
+      return res.json({ success: true, data: updated, message: 'Article updated successfully' });
+    }
+
+    const list = getLocalItems('blogs');
+    const index = list.findIndex((b) => b.id === id || b._id === id);
+    if (index === -1) return res.status(404).json({ success: false, message: 'Article not found' });
+    list[index] = { ...list[index], ...body, updatedAt: new Date() };
+    setLocalItems('blogs', list);
+    return res.json({ success: true, data: list[index], message: 'Article updated successfully' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/v1/admin/blogs/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const BlogMod = await getCollection('blogs');
+    if (BlogMod) {
+      await BlogMod.findByIdAndDelete(id);
+      return res.json({ success: true, message: 'Article deleted' });
+    }
+
+    let list = getLocalItems('blogs');
+    list = list.filter((b) => b.id !== id && b._id !== id);
+    setLocalItems('blogs', list);
+    return res.json({ success: true, message: 'Article deleted' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Media Library Admin CRUD
+app.get('/api/v1/admin/media', authenticateAdmin, async (req, res) => {
+  const MediaMod = await getCollection('media');
+  if (MediaMod) {
+    const list = await MediaMod.find().sort({ createdAt: -1 });
+    return res.json({ success: true, data: list });
+  }
+  return res.json({ success: true, data: getLocalItems('media') });
+});
+
+app.post('/api/v1/admin/media', authenticateAdmin, async (req, res) => {
+  try {
+    const { title, url, category, alt } = req.body;
+    if (!url) return res.status(422).json({ success: false, message: 'Image URL is required' });
+
+    const newMedia = {
+      id: 'med_' + Date.now(),
+      title: title || 'Image Asset',
+      url,
+      category: category || 'portfolio',
+      alt: alt || title || 'Asset',
+      createdAt: new Date(),
+    };
+
+    const MediaMod = await getCollection('media');
+    if (MediaMod) {
+      const created = await MediaMod.create(newMedia);
+      return res.status(201).json({ success: true, data: created, message: 'Image added to media library' });
+    }
+
+    const list = getLocalItems('media');
+    list.unshift(newMedia);
+    setLocalItems('media', list);
+    return res.status(201).json({ success: true, data: newMedia, message: 'Image added to media library' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Dynamic CMS Pages & Custom Section Builder CRUD
+app.get('/api/v1/admin/pages', authenticateAdmin, async (req, res) => {
+  const PageMod = await getCollection('pages');
+  if (PageMod) {
+    const list = await PageMod.find().sort({ createdAt: -1 });
+    return res.json({ success: true, data: list });
+  }
+  return res.json({ success: true, data: getLocalItems('pages') });
+});
+
+app.get('/api/v1/admin/pages/:id', authenticateAdmin, async (req, res) => {
+  const { id } = req.params;
+  const PageMod = await getCollection('pages');
+  if (PageMod) {
+    const page = await PageMod.findById(id);
+    if (!page) return res.status(404).json({ success: false, message: 'Page not found' });
+    return res.json({ success: true, data: page });
+  }
+  const page = getLocalItems('pages').find((p) => p.id === id || p._id === id);
+  if (!page) return res.status(404).json({ success: false, message: 'Page not found' });
+  return res.json({ success: true, data: page });
+});
+
+app.post('/api/v1/admin/pages', authenticateAdmin, async (req, res) => {
+  try {
+    const body = req.body;
+    if (!body.title || !body.path) {
+      return res.status(422).json({ success: false, message: 'Page title and route path are required.' });
+    }
+    const slug = body.slug || body.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const newPage = {
+      ...body,
+      slug,
+      id: 'pg_' + Date.now(),
+      sections: body.sections || [],
+      createdAt: new Date(),
+    };
+
+    const PageMod = await getCollection('pages');
+    if (PageMod) {
+      const created = await PageMod.create(newPage);
+      return res.status(201).json({ success: true, data: created, message: 'Page created successfully' });
+    }
+
+    const list = getLocalItems('pages');
+    list.push(newPage);
+    setLocalItems('pages', list);
+    return res.status(201).json({ success: true, data: newPage, message: 'Page created successfully' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/v1/admin/pages/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const body = req.body;
+    const PageMod = await getCollection('pages');
+    if (PageMod) {
+      const updated = await PageMod.findByIdAndUpdate(id, body, { new: true });
+      return res.json({ success: true, data: updated, message: 'Page updated successfully' });
+    }
+
+    const list = getLocalItems('pages');
+    const index = list.findIndex((p) => p.id === id || p._id === id);
+    if (index === -1) return res.status(404).json({ success: false, message: 'Page not found' });
+    list[index] = { ...list[index], ...body, updatedAt: new Date() };
+    setLocalItems('pages', list);
+    return res.json({ success: true, data: list[index], message: 'Page updated successfully' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Add New Section to Page (Feature: Create new section in any page)
+app.post('/api/v1/admin/pages/:id/sections', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { type, data, order } = req.body;
+    if (!type) return res.status(422).json({ success: false, message: 'Section type is required' });
+
+    const newSection = {
+      id: 'sec_' + Date.now(),
+      type,
+      order: order !== undefined ? order : 99,
+      isVisible: true,
+      data: data || {},
+    };
+
+    const PageMod = await getCollection('pages');
+    if (PageMod) {
+      const page = await PageMod.findById(id);
+      if (!page) return res.status(404).json({ success: false, message: 'Page not found' });
+      page.sections.push(newSection);
+      page.sections.sort((a, b) => a.order - b.order);
+      await page.save();
+      return res.status(201).json({ success: true, data: page, message: 'Section added to page' });
+    }
+
+    const list = getLocalItems('pages');
+    const page = list.find((p) => p.id === id || p._id === id);
+    if (!page) return res.status(404).json({ success: false, message: 'Page not found' });
+    if (!page.sections) page.sections = [];
+    page.sections.push(newSection);
+    page.sections.sort((a, b) => a.order - b.order);
+    setLocalItems('pages', list);
+    return res.status(201).json({ success: true, data: page, message: 'Section added to page' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Update Specific Section in a Page
+app.put('/api/v1/admin/pages/:id/sections/:sectionId', authenticateAdmin, async (req, res) => {
+  try {
+    const { id, sectionId } = req.params;
+    const { data, isVisible, order } = req.body;
+
+    const PageMod = await getCollection('pages');
+    if (PageMod) {
+      const page = await PageMod.findById(id);
+      if (!page) return res.status(404).json({ success: false, message: 'Page not found' });
+      const sec = page.sections.find((s) => s.id === sectionId);
+      if (!sec) return res.status(404).json({ success: false, message: 'Section not found' });
+      if (data !== undefined) sec.data = data;
+      if (isVisible !== undefined) sec.isVisible = isVisible;
+      if (order !== undefined) sec.order = order;
+      await page.save();
+      return res.json({ success: true, data: page, message: 'Section updated successfully' });
+    }
+
+    const list = getLocalItems('pages');
+    const page = list.find((p) => p.id === id || p._id === id);
+    if (!page) return res.status(404).json({ success: false, message: 'Page not found' });
+    const sec = page.sections?.find((s) => s.id === sectionId);
+    if (!sec) return res.status(404).json({ success: false, message: 'Section not found' });
+    if (data !== undefined) sec.data = data;
+    if (isVisible !== undefined) sec.isVisible = isVisible;
+    if (order !== undefined) sec.order = order;
+    setLocalItems('pages', list);
+    return res.json({ success: true, data: page, message: 'Section updated successfully' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Delete Section from Page
+app.delete('/api/v1/admin/pages/:id/sections/:sectionId', authenticateAdmin, async (req, res) => {
+  try {
+    const { id, sectionId } = req.params;
+    const PageMod = await getCollection('pages');
+    if (PageMod) {
+      const page = await PageMod.findById(id);
+      if (!page) return res.status(404).json({ success: false, message: 'Page not found' });
+      page.sections = page.sections.filter((s) => s.id !== sectionId);
+      await page.save();
+      return res.json({ success: true, data: page, message: 'Section removed' });
+    }
+
+    const list = getLocalItems('pages');
+    const page = list.find((p) => p.id === id || p._id === id);
+    if (!page) return res.status(404).json({ success: false, message: 'Page not found' });
+    page.sections = (page.sections || []).filter((s) => s.id !== sectionId);
+    setLocalItems('pages', list);
+    return res.json({ success: true, data: page, message: 'Section removed' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Inquiries Admin CRUD
+app.get('/api/v1/admin/inquiries', authenticateAdmin, async (req, res) => {
+  const InquiryMod = await getCollection('inquiries');
+  if (InquiryMod) {
+    const list = await InquiryMod.find().sort({ createdAt: -1 });
+    return res.json({ success: true, data: list });
+  }
+  return res.json({ success: true, data: getLocalItems('inquiries') });
+});
+
+app.put('/api/v1/admin/inquiries/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+    const InquiryMod = await getCollection('inquiries');
+    if (InquiryMod) {
+      const updated = await InquiryMod.findByIdAndUpdate(id, { status }, { new: true });
+      return res.json({ success: true, data: updated });
+    }
+
+    const list = getLocalItems('inquiries');
+    const index = list.findIndex((i) => i.id === id || i._id === id);
+    if (index === -1) return res.status(404).json({ success: false, message: 'Inquiry not found' });
+    list[index].status = status;
+    setLocalItems('inquiries', list);
+    return res.json({ success: true, data: list[index] });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Standalone local server runner
+if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+  const PORT = process.env.PORT || 8000;
+  app.listen(PORT, () => {
+    console.log(`Bothra Buildtech Dynamic API server running on port ${PORT}`);
+    console.log(`Database: ${isMongoConfigured() ? 'MongoDB' : 'Local Fallback File Store'}`);
+  });
+}
+
+// Export for Vercel Serverless Function
+export default app;

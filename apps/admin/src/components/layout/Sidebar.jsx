@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   FileText,
+  BookOpen,
   Menu,
   Building2,
   Briefcase,
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
   { label: 'Pages', path: '/pages', icon: FileText, permission: 'pages.view' },
   { label: 'Navigation Menus', path: '/navigation', icon: Menu, permission: 'navigation.manage' },
   { label: 'Projects', path: '/projects', icon: Building2, permission: 'projects.manage' },
+  { label: 'Blogs & Articles', path: '/blogs', icon: BookOpen, permission: null },
   { label: 'Group Companies', path: '/companies', icon: Briefcase, permission: 'companies.manage' },
   { label: 'Founders', path: '/founders', icon: Users, permission: 'founders.manage' },
   { label: 'Other Businesses', path: '/businesses', icon: Layers, permission: 'businesses.manage' },

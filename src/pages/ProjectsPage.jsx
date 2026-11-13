@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero.jsx'
 import HorizontalProjects from '../components/sections/HorizontalProjects.jsx'
 import TestimonialMarquee from '../components/sections/TestimonialMarquee.jsx'
 import useReveal from '../animations/useReveal.js'
-import { projects, projectStatuses, statusDescriptions } from '../data/projects.js'
+import { projects as defaultProjects, projectStatuses, statusDescriptions } from '../data/projects.js'
+import apiClient from '../services/apiClient.js'
 
 const statusRoutes = {
   All: '/projects',
@@ -18,27 +19,57 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
   useReveal()
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
+  const [projectList, setProjectList] = useState(defaultProjects)
+
+  useEffect(() => {
+    let mounted = true
+    apiClient.get('/public/projects')
+      .then((res) => {
+        const data = res?.data?.data || res?.data
+        if (mounted && Array.isArray(data) && data.length > 0) {
+          const mapped = data.map((item) => ({
+            slug: item.slug,
+            name: item.name || item.title,
+            tagline: item.tagline || item.excerpt || '',
+            category: item.category || 'Commercial',
+            status: item.status || 'Ongoing',
+            location: item.location || 'Rajasthan, India',
+            description: item.description || item.excerpt || '',
+            image: item.image || item.featured_image || '/architecture-white-tower.jpg',
+            specs: item.specs || item.meta?.specs || {
+              area: item.area || '50,000 sq ft',
+              year: item.year || '2026',
+              type: item.type || item.category || 'Commercial',
+            },
+            features: item.features || [],
+          }))
+          setProjectList(mapped)
+        }
+      })
+      .catch(() => {})
+    return () => { mounted = false }
+  }, [])
 
   const handleStatusClick = (status) => {
     navigate(statusRoutes[status] || '/projects')
   }
 
   const completedProjects = useMemo(
-    () => projects.filter((p) => p.status === 'Completed'),
-    []
+    () => projectList.filter((p) => p.status === 'Completed'),
+    [projectList]
   )
   const ongoingProjects = useMemo(
-    () => projects.filter((p) => p.status === 'Ongoing'),
-    []
+    () => projectList.filter((p) => p.status === 'Ongoing'),
+    [projectList]
   )
   const upcomingProjects = useMemo(
-    () => projects.filter((p) => p.status === 'Upcoming'),
-    []
+    () => projectList.filter((p) => p.status === 'Upcoming'),
+    [projectList]
   )
 
   // Filter based on status and search query
   const filteredProjects = useMemo(() => {
-    let result = projects
+    let result = projectList
     if (initialStatus !== 'All') {
       result = result.filter(
         (p) => p.status.toLowerCase() === initialStatus.toLowerCase()
@@ -56,7 +87,7 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
       )
     }
     return result
-  }, [initialStatus, searchQuery])
+  }, [projectList, initialStatus, searchQuery])
 
   const currentDescription = statusDescriptions[initialStatus] || statusDescriptions.All
   const isSearchActive = searchQuery.trim().length > 0
