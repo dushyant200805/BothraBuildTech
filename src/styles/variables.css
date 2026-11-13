@@ -8,7 +8,7 @@
 :root {
   font-family: 'Instrument Sans', system-ui, sans-serif;
   --font-heading: 'Archivo', 'Instrument Sans', system-ui, sans-serif;
-  --font-display-stretch: 125%;
+  --font-display-stretch: 114%;
 
   --marble: #F7F7F4;
   --limewash: #EDEFF1;
@@ -32,13 +32,13 @@
   --text-primary: var(--ink);
   --text-muted: var(--stone);
   --border-color: #D9DCE1;
-  --section-spacing: clamp(5rem, 9vw, 8.5rem);
-  --shadow-card: 0 1px 2px rgb(21 26 35 / 6%), 0 18px 40px -24px rgb(21 26 35 / 28%);
-  --header-bg: rgb(247 247 244 / 82%);
+  --section-spacing: clamp(4.5rem, 7vw, 7rem);
+  --shadow-card: 0 1px 3px rgb(21 26 35 / 4%), 0 14px 32px -16px rgb(21 26 35 / 16%);
+  --header-bg: rgb(247 247 244 / 88%);
   --overlay-bg: var(--marble);
   --page-transition-panel: var(--indigo-deep);
   --page-transition-border: rgb(211 165 116 / 22%);
-  --radius-sm: 2px;
+  --radius-sm: 3px;
   --radius-md: 6px;
   --radius-lg: 10px;
   --ease-out: cubic-bezier(.2, .75, .25, 1);

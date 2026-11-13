@@ -118,15 +118,15 @@ test.describe('Final Production Comprehensive Verification', () => {
 
     // Ensure page content is fully hydrated
     await page.waitForLoadState('networkidle');
-    const waLink = page.locator('a[href*="wa.me"]');
+    const waLink = page.locator('.contact-pill-item[href*="wa.me"]');
     await expect(waLink).toBeVisible({ timeout: 10000 });
     await expect(waLink).toHaveAttribute('href', /911412378900/);
 
-    const telLink = page.locator('a[href^="tel:"]').first();
+    const telLink = page.locator('.contact-pill-item[href^="tel:"]');
     await expect(telLink).toBeVisible();
     await expect(telLink).toHaveAttribute('href', 'tel:+911412378900');
 
-    const mailLink = page.locator('a[href^="mailto:"]').first();
+    const mailLink = page.locator('.contact-pill-item[href^="mailto:"]');
     await expect(mailLink).toBeVisible();
     await expect(mailLink).toHaveAttribute('href', 'mailto:contact@bothrabuildtech.com');
 

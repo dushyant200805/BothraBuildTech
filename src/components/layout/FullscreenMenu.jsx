@@ -117,6 +117,12 @@ export default function FullscreenMenu({ open, onClose }) {
               <Link className="text-link" to="/contact" onClick={onClose}>
                 Start a conversation <ArrowUpRight size={15} />
               </Link>
+              <a className="text-link" href="tel:+911412378900">
+                Direct: +91 141 237 8900 <ArrowUpRight size={15} />
+              </a>
+              <a className="text-link" href="https://wa.me/911412378900?text=Hello%20Bothra%20Buildtech%2C%20I%20would%20like%20to%20inquire%20about%20your%20projects" target="_blank" rel="noopener noreferrer">
+                WhatsApp Relationship Desk <ArrowUpRight size={15} />
+              </a>
               <small>Delivering engineering excellence across Eastern India.</small>
             </div>
           </aside>
