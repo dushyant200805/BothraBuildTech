@@ -1,22 +1,22 @@
 export const founders = [
   {
-    name: 'ANNA DEAN',
-    role: 'Founder & Managing Director',
+    name: 'Shri M. C. Bothra',
+    role: 'Founder & Chairman Emeritus',
     image: '/owner-1.jpg',
   },
   {
-    name: 'CHRIS MEZY',
-    role: 'Co-Founder & Chief Architect',
+    name: 'Rajesh Bothra',
+    role: 'Managing Director',
     image: '/owner-2.jpg',
   },
   {
-    name: 'LESLIE SCHNIDER',
-    role: 'Director of Engineering',
+    name: 'Amit Bothra',
+    role: 'Director - Infrastructure & Projects',
     image: '/owner-3.jpg',
   },
   {
-    name: 'JIM BRICKTON',
-    role: 'Head of Development',
+    name: 'Ankit Bothra',
+    role: 'Director - Finance & Business Strategy',
     image: '/owner-4.jpg',
   },
 ]

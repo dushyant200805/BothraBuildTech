@@ -11,7 +11,22 @@ node_modules
 dist
 dist-ssr
 *.local
+# Test outputs
 test-results
+playwright-report
+blob-report
+.phpunit.result.cache
+
+# Backend framework caches
+apps/api/storage/framework/cache/data/*
+!apps/api/storage/framework/cache/data/.gitignore
+apps/api/storage/framework/views/*.php
+apps/api/storage/framework/sessions/*
+!apps/api/storage/framework/sessions/.gitignore
+apps/api/storage/framework/testing/*
+!apps/api/storage/framework/testing/.gitignore
+apps/api/bootstrap/cache/*.php
+!apps/api/bootstrap/cache/.gitignore
 .env
 .env.*
 !.env.example
