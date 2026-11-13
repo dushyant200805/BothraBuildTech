@@ -1,0 +1,95 @@
+import React, { useState, useEffect } from 'react';
+import { Menu as MenuIcon, Sun, Moon, LogOut } from 'lucide-react';
+import authService from '../../services/authService';
+
+export default function TopNav({ onToggleSidebar }) {
+  const user = authService.getCurrentUser();
+  const [theme, setTheme] = useState('light');
+
+  useEffect(() => {
+    const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const saved = localStorage.getItem('bothra_admin_theme') || (systemDark ? 'dark' : 'light');
+    setTheme(saved);
+    document.documentElement.setAttribute('data-theme', saved);
+    if (saved === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    const next = theme === 'light' ? 'dark' : 'light';
+    setTheme(next);
+    localStorage.setItem('bothra_admin_theme', next);
+    document.documentElement.setAttribute('data-theme', next);
+    if (next === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  };
+
+  const handleLogout = () => {
+    if (window.confirm('Are you sure you want to log out of the administration console?')) {
+      authService.logout();
+    }
+  };
+
+  return (
+    <header className="h-16 px-6 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 z-30 transition-colors">
+      <div className="flex items-center gap-4">
+        <button
+          type="button"
+          onClick={onToggleSidebar}
+          className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden"
+          aria-label="Toggle Navigation"
+        >
+          <MenuIcon className="w-5 h-5" />
+        </button>
+
+        <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span>Bothra Buildtech CMS Production Console</span>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        {/* Theme Toggle */}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+        >
+          {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-amber-400" />}
+        </button>
+
+        {/* User Badge */}
+        <div className="flex items-center gap-3 pl-3 border-l border-slate-200 dark:border-slate-800">
+          <div className="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-amber-400 flex items-center justify-center font-bold text-xs">
+            {user?.name ? user.name[0].toUpperCase() : 'A'}
+          </div>
+          <div className="hidden md:block text-left">
+            <span className="block text-xs font-bold text-slate-900 dark:text-white leading-tight">
+              {user?.name || 'Administrator'}
+            </span>
+            <span className="block text-[10px] text-indigo-600 dark:text-amber-400 font-semibold uppercase tracking-wider">
+              {user?.role_name || user?.role || 'Super Admin'}
+            </span>
+          </div>
+        </div>
+
+        {/* Logout */}
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="p-2 ml-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+          title="Sign out"
+        >
+          <LogOut className="w-4 h-4" />
+        </button>
+      </div>
+    </header>
+  );
+}

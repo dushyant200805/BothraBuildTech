@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#F7F7F4" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&family=Instrument+Sans:wdth,wght@100,400..700&display=swap" />
+    <script>
+      (() => {
+        let stored = null;
+        try { stored = localStorage.getItem('bothra-theme'); } catch { /* storage unavailable */ }
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored === 'light' || stored === 'dark' ? stored : (prefersDark ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <meta name="description" content="Bothra Buildtech: building spaces and shaping tomorrow." />
+    <meta property="og:title" content="Bothra Buildtech" />
+    <meta property="og:description" content="A construction and development brand." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/city-office-skyline.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Bothra Buildtech | Building spaces. Shaping tomorrow.</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

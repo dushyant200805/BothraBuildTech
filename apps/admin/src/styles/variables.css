@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --admin-primary: #1e1b4b; /* Deep Indigo Navy */
+  --admin-primary-hover: #312e81;
+  --admin-accent: #f59e0b; /* Amber */
+  --admin-bg: #f8fafc;
+  --admin-card: #ffffff;
+  --admin-border: #e2e8f0;
+  --admin-text: #0f172a;
+  --admin-text-muted: #64748b;
+  --admin-sidebar-bg: #0f172a;
+  --admin-sidebar-text: #e2e8f0;
+}
+
+.dark,
+[data-theme="dark"] {
+  --admin-bg: #090d16;
+  --admin-card: #0f172a;
+  --admin-border: #1e293b;
+  --admin-text: #f8fafc;
+  --admin-text-muted: #94a3b8;
+  --admin-sidebar-bg: #030712;
+  --admin-sidebar-text: #f8fafc;
+}
