@@ -4,24 +4,59 @@ import { Link } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero.jsx'
 import TestimonialMarquee from '../components/sections/TestimonialMarquee.jsx'
 import { buildMailto, site } from '../data/site.js'
+import contactService from '../services/contactService.js'
 
 export default function ContactPage() {
-  const [submitted, setSubmitted] = useState(false)
+  const [submissionState, setSubmissionState] = useState(null)
   const [submitting, setSubmitting] = useState(false)
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     const form = event.currentTarget
     if (!form.reportValidity()) return
-    setSubmitting(true)
+
     const values = new FormData(form)
+    // Honeypot spam check: if filled, quietly reject
+    if (values.get('b_website_hp')) return
+
+    setSubmitting(true)
     const name = String(values.get('name') || '').trim()
     const email = String(values.get('email') || '').trim()
+    const phone = String(values.get('phone') || '').trim()
     const message = String(values.get('message') || '').trim()
 
-    window.location.href = buildMailto(`Inquiry from ${name}`, `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`)
-    setSubmitted(true)
-    setTimeout(() => setSubmitting(false), 800)
+    try {
+      const res = await contactService.submitInquiry({
+        name,
+        email,
+        phone,
+        message,
+        subject: `Website Inquiry from ${name}`,
+      })
+
+      if (res && res.success) {
+        setSubmissionState({
+          type: 'backend_success',
+          message: res.message || 'Thank you! Your inquiry has been registered with our relationship desk.',
+        })
+        form.reset()
+      } else {
+        // Fallback to mailto when backend endpoint is unconfigured or unreachable
+        window.location.href = buildMailto(`Inquiry from ${name}`, `Name: ${name}\nEmail: ${email}\nPhone: ${phone}\n\nMessage:\n${message}`)
+        setSubmissionState({
+          type: 'mailto_fallback',
+          message: 'Your email application should open with your inquiry. No message has been sent from this website.',
+        })
+      }
+    } catch {
+      window.location.href = buildMailto(`Inquiry from ${name}`, `Name: ${name}\nEmail: ${email}\nPhone: ${phone}\n\nMessage:\n${message}`)
+      setSubmissionState({
+        type: 'mailto_fallback',
+        message: 'Your email application should open with your inquiry. No message has been sent from this website.',
+      })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -72,6 +107,23 @@ export default function ContactPage() {
               </div>
 
               <div className="contact-field-group">
+                <label htmlFor="contact-phone">Phone number (optional)</label>
+                <input
+                  id="contact-phone"
+                  name="phone"
+                  type="tel"
+                  placeholder="Enter Phone Number"
+                  autoComplete="tel"
+                />
+              </div>
+
+              {/* Invisible spam honeypot trap */}
+              <div style={{ display: 'none' }} aria-hidden="true">
+                <label htmlFor="contact-hp">Leave this empty</label>
+                <input id="contact-hp" name="b_website_hp" type="text" tabIndex={-1} autoComplete="off" />
+              </div>
+
+              <div className="contact-field-group">
                 <label htmlFor="contact-message">Message</label>
                 <textarea
                   id="contact-message"
@@ -96,12 +148,12 @@ export default function ContactPage() {
               </div>
 
               <button type="submit" className="contact-submit-btn" disabled={submitting}>
-                {submitting ? 'Opening email…' : 'Prepare email'}
+                {submitting ? 'Submitting…' : 'Prepare email'}
               </button>
 
               <p id="contact-status-note" role="status" className="contact-status-note">
-                {submitted
-                  ? 'Your email application should open with your inquiry. No message has been sent from this website.'
+                {submissionState
+                  ? submissionState.message
                   : 'This frontend does not submit or store your information.'}
               </p>
             </form>
