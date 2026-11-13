@@ -52,7 +52,18 @@ const DEFAULT_BLOGS = [
 
 export default function BlogsPage() {
   useReveal()
-  const [blogs, setBlogs] = useState(DEFAULT_BLOGS)
+  const [blogs, setBlogs] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('bothra_admin_blogs');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch {}
+    }
+    return DEFAULT_BLOGS;
+  })
   const [activeTag, setActiveTag] = useState('All')
   const [searchQuery, setSearchQuery] = useState('')
   const [loading, setLoading] = useState(false)
@@ -68,7 +79,15 @@ export default function BlogsPage() {
           setBlogs(items)
         }
       } catch (err) {
-        // graceful offline fallback to DEFAULT_BLOGS
+        if (typeof window !== 'undefined') {
+          try {
+            const stored = localStorage.getItem('bothra_admin_blogs');
+            if (stored) {
+              const parsed = JSON.parse(stored);
+              if (Array.isArray(parsed) && parsed.length > 0) setBlogs(parsed);
+            }
+          } catch {}
+        }
       } finally {
         if (isMounted) setLoading(false)
       }

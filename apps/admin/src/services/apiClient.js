@@ -181,7 +181,38 @@ export async function apiRequest(endpoint, options = {}) {
     }
   }
 
-  // 5. Dashboard Stats
+  // 5. Activity Logs
+  if (cleanEndpoint.startsWith('/activity-logs')) {
+    const logs = getStoredItems('activity_logs', SEED_FALLBACK.activityLogs || []);
+    return {
+      success: true,
+      data: logs,
+      pagination: {
+        total: logs.length,
+        current_page: 1,
+        last_page: 1,
+        per_page: 20,
+      },
+    };
+  }
+
+  // 6. Website Content
+  if (cleanEndpoint.startsWith('/content')) {
+    let content = getStoredItems('website_content', SEED_FALLBACK.websiteContent || []);
+    if (method === 'GET') {
+      return { success: true, data: content };
+    }
+    if (method === 'PUT' || method === 'POST') {
+      const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
+      const key = cleanEndpoint.split('/').pop();
+      const updatedValue = body.value !== undefined ? body.value : (typeof body === 'string' ? body : body);
+      content = content.map((item) => (item.key === key ? { ...item, value: updatedValue } : item));
+      setStoredItems('website_content', content);
+      return { success: true, data: content };
+    }
+  }
+
+  // 7. Dashboard Stats
   if (cleanEndpoint.includes('/dashboard')) {
     return {
       success: true,

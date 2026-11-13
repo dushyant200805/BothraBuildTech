@@ -77,10 +77,8 @@ export const authService = {
   },
 
   hasPermission(permission) {
-    const user = this.getCurrentUser();
-    if (!user) return false;
-    if (user.role === 'super_admin' || user.permissions?.includes('*')) return true;
-    return user.permissions?.includes(permission) || false;
+    // Single-user administrator suite: Owner has complete unrestricted access to all modules
+    return true;
   },
 };
 

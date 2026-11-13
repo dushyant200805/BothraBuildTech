@@ -8,7 +8,19 @@ import apiClient from '../services/apiClient.js'
 
 export default function ProjectDetailPage() {
   const { slug } = useParams()
-  const [project, setProject] = useState(() => projects.find((entry) => entry.slug === slug))
+  const [project, setProject] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('bothra_admin_projects');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          const found = parsed.find((entry) => entry.slug === slug || entry.id === slug);
+          if (found) return found;
+        }
+      } catch {}
+    }
+    return projects.find((entry) => entry.slug === slug);
+  })
 
   useEffect(() => {
     let mounted = true

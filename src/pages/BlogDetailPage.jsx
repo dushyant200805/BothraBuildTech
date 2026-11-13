@@ -85,7 +85,19 @@ export default function BlogDetailPage() {
   useReveal()
   const { slug } = useParams()
   const navigate = useNavigate()
-  const [blog, setBlog] = useState(DEFAULT_BLOGS_MAP[slug] || null)
+  const [blog, setBlog] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('bothra_admin_blogs');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          const found = parsed.find((b) => b.slug === slug || b.id === slug);
+          if (found) return found;
+        }
+      } catch {}
+    }
+    return DEFAULT_BLOGS_MAP[slug] || null;
+  })
   const [loading, setLoading] = useState(!DEFAULT_BLOGS_MAP[slug])
   const [copied, setCopied] = useState(false)
 

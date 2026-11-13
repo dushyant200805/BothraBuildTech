@@ -19,7 +19,18 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
   useReveal()
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
-  const [projectList, setProjectList] = useState(defaultProjects)
+  const [projectList, setProjectList] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('bothra_admin_projects');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch {}
+    }
+    return defaultProjects;
+  })
 
   useEffect(() => {
     let mounted = true
@@ -46,7 +57,17 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
           setProjectList(mapped)
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (typeof window !== 'undefined') {
+          try {
+            const stored = localStorage.getItem('bothra_admin_projects');
+            if (stored) {
+              const parsed = JSON.parse(stored);
+              if (Array.isArray(parsed) && parsed.length > 0) setProjectList(parsed);
+            }
+          } catch {}
+        }
+      })
     return () => { mounted = false }
   }, [])
 

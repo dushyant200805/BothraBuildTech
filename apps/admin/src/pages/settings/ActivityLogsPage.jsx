@@ -18,9 +18,13 @@ export default function ActivityLogsPage() {
       if (entityFilter) params.entity_type = entityFilter;
 
       const res = await contentService.getActivityLogs(params);
-      if (res.success) {
-        setLogs(res.data);
-        setPagination(res.pagination);
+      if (res && res.success) {
+        const list = Array.isArray(res.data) ? res.data : [];
+        setLogs(list);
+        setPagination(res.pagination || { total: list.length, last_page: 1 });
+      } else {
+        setLogs([]);
+        setPagination({ total: 0, last_page: 1 });
       }
     } catch (err) {
       console.error('Failed to load activity logs', err);
@@ -107,7 +111,7 @@ export default function ActivityLogsPage() {
         </div>
 
         <span className="text-xs text-slate-500 dark:text-slate-400">
-          Showing {logs.length} of {pagination.total} events
+          Showing {logs.length} of {pagination?.total ?? logs.length} events
         </span>
       </div>
 
@@ -172,7 +176,7 @@ export default function ActivityLogsPage() {
         )}
 
         {/* Pagination controls */}
-        {pagination.last_page > 1 && (
+        {(pagination?.last_page || 1) > 1 && (
           <div className="p-4 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-900/50">
             <button
               disabled={page <= 1}
@@ -182,10 +186,10 @@ export default function ActivityLogsPage() {
               Previous
             </button>
             <span className="text-xs text-slate-600 dark:text-slate-400">
-              Page {page} of {pagination.last_page}
+              Page {page} of {pagination?.last_page || 1}
             </span>
             <button
-              disabled={page >= pagination.last_page}
+              disabled={page >= (pagination?.last_page || 1)}
               onClick={() => setPage(page + 1)}
               className="px-3 py-1 text-xs border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40"
             >
