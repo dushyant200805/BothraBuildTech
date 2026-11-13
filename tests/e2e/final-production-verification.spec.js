@@ -211,4 +211,40 @@ test.describe('Final Production Comprehensive Verification', () => {
     await bttButton.click();
     await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 5000 }).toBeLessThan(50);
   });
+
+  test('hero text and descriptions maintain high contrast white text in light mode', async ({ page }) => {
+    const testCases = [
+      { path: '/', headingSelector: '.home-hero h1', descSelector: '.hero-bottom p' },
+      { path: '/about-us', headingSelector: '.page-hero h1', descSelector: '.page-hero__content p' },
+      { path: '/about-us/founders', headingSelector: '.page-hero h1', descSelector: '.page-hero__content p' },
+      { path: '/projects', headingSelector: '.page-hero h1', descSelector: '.page-hero__content p' },
+      { path: '/other-businesses', headingSelector: '.page-hero h1', descSelector: '.page-hero__content p' },
+      { path: '/contact', headingSelector: '.page-hero h1', descSelector: '.page-hero__content p' },
+      { path: '/', headingSelector: '.contact-band h2', descSelector: '.contact-band p', scroll: true },
+    ];
+
+    for (const tc of testCases) {
+      await page.goto(tc.path);
+      await page.waitForLoadState('networkidle');
+
+      // Force Light Mode
+      await page.evaluate(() => {
+        localStorage.setItem('bothra-theme', 'light');
+        document.documentElement.setAttribute('data-theme', 'light');
+      });
+
+      if (tc.scroll) {
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await page.waitForTimeout(300);
+      }
+
+      const headingColor = await page.locator(tc.headingSelector).first().evaluate(el => window.getComputedStyle(el).color);
+      const descColor = await page.locator(tc.descSelector).first().evaluate(el => window.getComputedStyle(el).color);
+
+      // Verify heading is pure white (#FFFFFF / rgb(255, 255, 255))
+      expect(headingColor).toBe('rgb(255, 255, 255)');
+      // Verify description is high contrast white (> 200 in all RGB channels)
+      expect(descColor).toMatch(/rgba?\(255,\s*255,\s*255/);
+    }
+  });
 });

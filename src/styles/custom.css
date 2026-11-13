@@ -3693,3 +3693,120 @@ body:has(.home-hero) .site-header:not(.is-scrolled) .desktop-nav button:hover {
     font-size: 1.75rem;
   }
 }
+
+
+/* ==========================================================================
+   Hero & Dark Section Contrast Standards (Light & Dark Theme Parity)
+   Guarantees that headings, body copy, and subtitles rendered over dark
+   architectural imagery/overlays are always crisp, high-contrast white.
+   ========================================================================== */
+
+/* Home Hero Text Contrast */
+.home-hero,
+.home-hero h1,
+.home-hero h1 span,
+.home-hero .home-hero__typed-line,
+.home-hero .hero-content h1 {
+  color: #FFFFFF !important;
+}
+.home-hero h1 em {
+  color: var(--sandstone-light, #D3A574) !important;
+}
+.home-hero p,
+.home-hero .hero-bottom p,
+.home-hero .hero-content p {
+  color: rgba(255, 255, 255, 0.90) !important;
+}
+.home-hero .eyebrow {
+  color: var(--sandstone-light, #D3A574) !important;
+}
+.home-hero .eyebrow::before {
+  background: var(--sandstone-light, #D3A574) !important;
+}
+
+/* Interior Page Hero Text Contrast (About, Founders, Projects, Businesses, Contact, Details, Legal) */
+.page-hero,
+.page-hero h1,
+.page-hero .typewriter-heading,
+.page-hero .typewriter-heading__output,
+.page-hero .typewriter-heading__reserve,
+.page-hero .page-hero__content h1 {
+  color: #FFFFFF !important;
+}
+.page-hero p,
+.page-hero .page-hero__content p {
+  color: rgba(255, 255, 255, 0.90) !important;
+}
+.page-hero .eyebrow {
+  color: var(--sandstone-light, #D3A574) !important;
+}
+.page-hero .eyebrow::before {
+  background: var(--sandstone-light, #D3A574) !important;
+}
+.page-hero-caption {
+  color: rgba(255, 255, 255, 0.78) !important;
+}
+
+/* Contact Band Contrast ("Let's build what's next.") */
+.contact-band,
+.contact-band h2,
+.contact-band .contact-band-inner h2 {
+  color: #FFFFFF !important;
+}
+.contact-band p,
+.contact-band .contact-band-inner p {
+  color: rgba(255, 255, 255, 0.90) !important;
+}
+.contact-band .eyebrow {
+  color: var(--sandstone-light, #D3A574) !important;
+}
+.contact-band .eyebrow::before {
+  background: var(--sandstone-light, #D3A574) !important;
+}
+
+/* Statement Band Contrast */
+.statement-band,
+.statement-band h2,
+.statement-grid h2 {
+  color: #F1F2F5 !important;
+}
+.statement-band p,
+.statement-grid p {
+  color: rgba(241, 242, 245, 0.88) !important;
+}
+.statement-band .eyebrow {
+  color: var(--sandstone-light, #D3A574) !important;
+}
+
+/* 404 Not Found Hero Contrast */
+.not-found,
+.not-found h1 {
+  color: #FFFFFF !important;
+}
+.not-found p {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+.not-found .eyebrow {
+  color: var(--sandstone-light, #D3A574) !important;
+}
+.not-found-caption {
+  color: rgba(255, 255, 255, 0.78) !important;
+}
+
+/* Empty Project State */
+.project-empty,
+.project-empty h3 {
+  color: #FFFFFF !important;
+}
+.project-empty p {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+/* Header over Hero in un-scrolled state */
+body:has(.home-hero) .site-header:not(.is-scrolled) .desktop-nav a,
+body:has(.home-hero) .site-header:not(.is-scrolled) .desktop-nav button {
+  color: rgba(255, 255, 255, 0.92);
+}
+body:has(.home-hero) .site-header:not(.is-scrolled) .wordmark {
+  color: #FFFFFF;
+}
