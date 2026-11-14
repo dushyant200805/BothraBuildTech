@@ -33,19 +33,23 @@ export default function AssetSelectorModal({
   onClose,
   assetType = 'project',
   sectionTitle = 'Section',
-  assignedIds = [],
+  assignedIds,
+  assignedAssetIds,
+  onSave,
   onSaveAssignments,
 }) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedIds, setSelectedIds] = useState(assignedIds || []);
+  const [selectedIds, setSelectedIds] = useState([]);
   const [allAssets, setAllAssets] = useState([]);
 
   useEffect(() => {
-    setSelectedIds(assignedIds || []);
-  }, [assignedIds, isOpen]);
+    if (!isOpen) return;
+    const initial = assignedIds || assignedAssetIds || [];
+    setSelectedIds(Array.isArray(initial) ? [...initial] : []);
+  }, [isOpen]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (!isOpen || typeof window === 'undefined') return;
     try {
       const raw = localStorage.getItem('bothra_admin_assets');
       if (raw) {
@@ -93,8 +97,11 @@ export default function AssetSelectorModal({
   };
 
   const handleSave = () => {
-    onSaveAssignments(selectedIds);
-    onClose();
+    const saveFn = onSave || onSaveAssignments;
+    if (saveFn) {
+      saveFn(selectedIds);
+    }
+    if (onClose) onClose();
   };
 
   const Icon = TYPE_ICONS[assetType] || Boxes;

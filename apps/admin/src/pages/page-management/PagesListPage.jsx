@@ -234,7 +234,7 @@ export default function PagesListPage() {
     if (!pages || pages.length === 0) return;
 
     const matched = findMatchingPage(currentRouteSlug, pages);
-    if (matched && matched.id !== selectedPageId) {
+    if (matched && matched.id !== activePage?.id) {
       setSelectedPageId(matched.id);
       const deepClone = JSON.parse(JSON.stringify(matched));
       setActivePage(deepClone);
@@ -244,7 +244,7 @@ export default function PagesListPage() {
       setExpandedSections({ 0: true });
       loadVersions(matched.id);
     }
-  }, [currentRouteSlug, pages]);
+  }, [currentRouteSlug, pages, activePage?.id]);
 
   const findMatchingPage = (slugOrId, list) => {
     if (!slugOrId || !list || list.length === 0) return list[0];
@@ -283,22 +283,26 @@ export default function PagesListPage() {
       setAllAssets(loadedAssets);
 
       const matched = findMatchingPage(currentRouteSlug, loadedPages);
-      setSelectedPageId(matched?.id || 'pg_home');
-      const clone = JSON.parse(JSON.stringify(matched || SEED_PAGES[0]));
-      setActivePage(clone);
-      setLastSavedSnapshot(JSON.parse(JSON.stringify(clone)));
-      setUndoStack([]);
-      setRedoStack([]);
-
-      // Load versions for initial page
-      loadVersions(matched?.id || 'pg_home');
+      if (matched) {
+        setSelectedPageId(matched.id);
+        const clone = JSON.parse(JSON.stringify(matched));
+        setActivePage(clone);
+        setLastSavedSnapshot(JSON.parse(JSON.stringify(clone)));
+        setUndoStack([]);
+        setRedoStack([]);
+        loadVersions(matched.id);
+      }
     } catch (err) {
       console.error('Failed to load CMS data:', err);
       setPages(SEED_PAGES);
       setAllAssets(SEED_FALLBACK.assets || []);
-      setActivePage(JSON.parse(JSON.stringify(SEED_PAGES[0])));
-      setLastSavedSnapshot(JSON.parse(JSON.stringify(SEED_PAGES[0])));
-      loadVersions('pg_home');
+      const matched = findMatchingPage(currentRouteSlug, SEED_PAGES);
+      if (matched) {
+        setSelectedPageId(matched.id);
+        setActivePage(JSON.parse(JSON.stringify(matched)));
+        setLastSavedSnapshot(JSON.parse(JSON.stringify(matched)));
+        loadVersions(matched.id);
+      }
     } finally {
       setLoading(false);
     }

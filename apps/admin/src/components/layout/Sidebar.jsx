@@ -37,10 +37,11 @@ export default function Sidebar({ isOpen, onClose }) {
 
   // Check if a path is currently active
   const isPageActive = (path) => {
-    if (path === '/dashboard') return currentPath === '/dashboard';
+    if (path === '/dashboard') return currentPath === '/dashboard' || currentPath === '/';
+    if (path === '/pages/home') return currentPath === '/pages/home' || currentPath === '/pages';
     if (path === '/pages/about-us') return currentPath === '/pages/about-us' || currentPath.includes('selected=pg_about');
     if (path === '/pages/founders') return currentPath === '/pages/founders' || currentPath.includes('selected=pg_founders');
-    return currentPath.startsWith(path);
+    return currentPath === path || currentPath.startsWith(`${path}/`);
   };
 
   return (
@@ -135,25 +136,34 @@ export default function Sidebar({ isOpen, onClose }) {
           {/* 3. About Us (Expandable Nested Navigation) */}
           <div>
             <div
-              className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all cursor-pointer ${
+              className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${
                 isPageActive('/pages/about-us') || isPageActive('/pages/founders')
                   ? 'bg-slate-800/80 text-white font-semibold'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
               }`}
-              onClick={() => {
-                if (isCollapsed) setIsCollapsed(false);
-                setAboutUsExpanded(!aboutUsExpanded);
-              }}
-              title="About Us"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <NavLink
+                to="/pages/about-us"
+                onClick={() => {
+                  setAboutUsExpanded(true);
+                  if (onClose) onClose();
+                }}
+                className="flex items-center gap-3 min-w-0 flex-1"
+                title="About Us"
+              >
                 <Building className="w-4 h-4 flex-shrink-0 text-slate-400" />
                 {!isCollapsed && <span className="truncate">About Us</span>}
-              </div>
+              </NavLink>
+
               {!isCollapsed && (
                 <button
                   type="button"
-                  className="p-0.5 rounded text-slate-400 hover:text-white"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setAboutUsExpanded(!aboutUsExpanded);
+                  }}
+                  className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/60"
+                  title={aboutUsExpanded ? 'Collapse Subpages' : 'Expand Subpages'}
                 >
                   {aboutUsExpanded ? (
                     <ChevronDown className="w-3.5 h-3.5" />
