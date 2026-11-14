@@ -337,13 +337,22 @@ export default function PagesListPage() {
                     {/* Actions */}
                     <td className="py-4 px-6 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        {/* Edit */}
+                        {/* Edit Settings */}
                         <Link
                           to={`/pages/${p.id}/edit`}
                           className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                          title="Edit Page"
+                          title="Edit Page Settings"
                         >
                           <Edit2 className="w-4 h-4" />
+                        </Link>
+
+                        {/* Direct Page Builder Sections */}
+                        <Link
+                          to={`/pages/${p.id}/edit?tab=builder`}
+                          className="p-1.5 rounded-lg text-indigo-600 dark:text-amber-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors"
+                          title="Edit & Reorder Sections"
+                        >
+                          <Layers className="w-4 h-4" />
                         </Link>
 
                         {/* Preview */}

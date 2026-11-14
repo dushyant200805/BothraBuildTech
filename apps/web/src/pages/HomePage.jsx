@@ -1,10 +1,12 @@
 import { ArrowUpRight, Plus } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { cubicBezier, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import Button from '../components/ui/Button.jsx'
 import ParallaxRevealImage from '../components/ui/ParallaxRevealImage.jsx'
 import TestimonialMarquee from '../components/sections/TestimonialMarquee.jsx'
+import SectionRenderer from '../components/cms/SectionRenderer.jsx'
+import pagesService from '../services/pagesService.js'
 import useReveal from '../animations/useReveal.js'
 import useTypewriter from '../animations/useTypewriter.js'
 import { groupBusinesses } from '../data/groupBusinesses.js'
@@ -26,7 +28,7 @@ const featuredProjects = ['Completed', 'Ongoing', 'Upcoming']
 const heroHeadingLines = ['BUILDING', 'SPACES.', 'SHAPING TOMORROW.']
 const cinematicEase = cubicBezier(0.25, 0.1, 0.25, 1)
 
-export default function HomePage() {
+function StaticHomeFallback() {
   useReveal()
   const [openFaq, setOpenFaq] = useState(0)
   const { visibleText, isTyping } = useTypewriter(heroHeadingLines.join(''))
@@ -157,4 +159,39 @@ export default function HomePage() {
 
     <section className="contact-band" style={{ '--contact-image': `url(${photos.hero})`, color: '#FFFFFF' }}><div className="wrap contact-band-inner" style={{ color: '#FFFFFF' }}><span className="eyebrow" style={{ color: 'var(--sandstone-light, #D3A574)' }}>Start a conversation</span><h2 style={{ color: '#FFFFFF' }}>Let’s build<br />what’s next.</h2><p style={{ color: 'rgba(255, 255, 255, 0.92)' }}>For project or company inquiries, reach out to our team.</p><Button to="/contact" variant="light">Contact us</Button></div></section>
   </>
+}
+
+export default function HomePage() {
+  const [cmsPage, setCmsPage] = useState(null)
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadCmsData = async () => {
+      try {
+        const res = await pagesService.getPageBySlug('home');
+        if (isMounted && res?.success && res.data) {
+          setCmsPage(res.data);
+        }
+      } catch {}
+    };
+    loadCmsData();
+
+    const handleUpdate = () => {
+      loadCmsData();
+    };
+    window.addEventListener('storage', handleUpdate);
+    window.addEventListener('bothra_cms_update', handleUpdate);
+
+    return () => {
+      isMounted = false;
+      window.removeEventListener('storage', handleUpdate);
+      window.removeEventListener('bothra_cms_update', handleUpdate);
+    };
+  }, []);
+
+  if (cmsPage?.sections && Array.isArray(cmsPage.sections) && cmsPage.sections.length > 0) {
+    return <SectionRenderer sections={cmsPage.sections} />;
+  }
+
+  return <StaticHomeFallback />;
 }

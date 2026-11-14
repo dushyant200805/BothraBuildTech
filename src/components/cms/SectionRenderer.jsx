@@ -43,6 +43,20 @@ const SECTION_COMPONENTS = {
   spacer: SpacerSection,
 };
 
+const TYPE_ALIASES = {
+  'hero-banner': 'hero',
+  'horizontal-projects': 'featured_projects',
+  'project-preview': 'featured_projects',
+  'testimonial-marquee': 'testimonials',
+  'contact-band': 'cta',
+  'statement-band': 'cta',
+  'process-steps': 'timeline',
+  'process-section': 'timeline',
+  'group-preview': 'business_showcase',
+  'faq-accordion': 'faq',
+  'faq-section': 'faq',
+};
+
 export default function SectionRenderer({ sections = [] }) {
   if (!sections || !Array.isArray(sections) || sections.length === 0) {
     return null;
@@ -51,25 +65,28 @@ export default function SectionRenderer({ sections = [] }) {
   return (
     <div className="cms-sections-container">
       {sections.map((section, index) => {
-        // Only render enabled sections
-        if (section.is_enabled === false) return null;
+        // Only render enabled / visible sections
+        const isEnabled = section.is_enabled !== false && section.is_active !== false && section.isVisible !== false;
+        if (!isEnabled) return null;
 
-        const Component = SECTION_COMPONENTS[section.section_type];
+        const rawType = section.section_type || section.type || '';
+        const normalizedType = TYPE_ALIASES[rawType] || rawType;
+        const Component = SECTION_COMPONENTS[normalizedType];
         if (!Component) {
-          console.warn(`[CMS] Unknown section type: ${section.section_type}`);
+          console.warn(`[CMS] Unknown section type: ${rawType}`);
           return null;
         }
 
-        const data = section.section_data || {};
+        const data = section.section_data || section.config || section.data || {};
         return (
-          <section
+          <div
             key={section.id || index}
-            className={`cms-section cms-section--${section.section_type}`}
+            className={`cms-section cms-section--${normalizedType}`}
             data-section-index={index}
-            data-section-type={section.section_type}
+            data-section-type={normalizedType}
           >
             <Component data={data} index={index} />
-          </section>
+          </div>
         );
       })}
     </div>

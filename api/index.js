@@ -324,7 +324,7 @@ app.get('/api/v1/public/pages/:slug', async (req, res) => {
       const page = await PageMod.findOne({ slug });
       if (page) return res.json({ success: true, data: page });
     } else {
-      const page = getLocalItems('pages').find((p) => p.slug === slug);
+      const page = getLocalItems('pages').find((p) => p.slug === slug || (slug === 'home' && (p.path === '/' || p.id === 'page_1' || p.id === 'pg_home')));
       if (page) return res.json({ success: true, data: page });
     }
     return res.status(404).json({ success: false, message: 'Page not found' });
@@ -464,7 +464,7 @@ app.put('/api/v1/admin/projects/:id', authenticateAdmin, async (req, res) => {
     }
 
     const list = getLocalItems('projects');
-    const index = list.findIndex((p) => p.id === id || p._id === id);
+    const index = list.findIndex((p) => p.id === id || p._id === id || p.slug === id);
     if (index === -1) return res.status(404).json({ success: false, message: 'Project not found' });
     list[index] = { ...list[index], ...body, updatedAt: new Date() };
     setLocalItems('projects', list);
@@ -699,7 +699,7 @@ app.get('/api/v1/admin/pages/:id', authenticateAdmin, async (req, res) => {
     if (!page) return res.status(404).json({ success: false, message: 'Page not found' });
     return res.json({ success: true, data: page });
   }
-  const page = getLocalItems('pages').find((p) => p.id === id || p._id === id);
+  const page = getLocalItems('pages').find((p) => p.id === id || p._id === id || p.slug === id);
   if (!page) return res.status(404).json({ success: false, message: 'Page not found' });
   return res.json({ success: true, data: page });
 });
@@ -745,7 +745,7 @@ app.put('/api/v1/admin/pages/:id', authenticateAdmin, async (req, res) => {
     }
 
     const list = getLocalItems('pages');
-    const index = list.findIndex((p) => p.id === id || p._id === id);
+    const index = list.findIndex((p) => p.id === id || p._id === id || p.slug === id);
     if (index === -1) return res.status(404).json({ success: false, message: 'Page not found' });
     list[index] = { ...list[index], ...body, updatedAt: new Date() };
     setLocalItems('pages', list);

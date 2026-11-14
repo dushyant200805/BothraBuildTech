@@ -9,11 +9,18 @@ export default function SectionConfigModal({ isOpen, onClose, section, onSave })
 
   useEffect(() => {
     if (section) {
-      setFormData({ ...(section.section_data || {}) });
+      const initial = { ...(section.section_data || section.config || section.data || {}) };
+      if (initial.title && !initial.heading) initial.heading = initial.title;
+      if (initial.tagline && !initial.subheading) initial.subheading = initial.tagline;
+      if (initial.eyebrow && !initial.subheading) initial.subheading = initial.eyebrow;
+      if (initial.subtitle && !initial.subheading) initial.subheading = initial.subtitle;
+      setFormData(initial);
     }
   }, [section]);
 
   if (!isOpen || !section) return null;
+
+  const rawType = section.section_type || section.type || 'section';
 
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -33,124 +40,150 @@ export default function SectionConfigModal({ isOpen, onClose, section, onSave })
   const renderFields = () => {
     return (
       <div className="space-y-4">
-        {/* Universal Heading field if applicable */}
-        {'heading' in (section.section_data || {}) && (
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-              Section Heading
-            </label>
-            <input
-              type="text"
-              value={formData.heading || ''}
-              onChange={(e) => handleChange('heading', e.target.value)}
-              className="admin-input"
-              placeholder="Enter section heading"
-            />
-          </div>
-        )}
+        {/* Universal Heading field */}
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+            Section Heading / Title
+          </label>
+          <input
+            type="text"
+            value={formData.heading ?? formData.title ?? ''}
+            onChange={(e) => {
+              handleChange('heading', e.target.value);
+              handleChange('title', e.target.value);
+            }}
+            className="admin-input"
+            placeholder="Enter section heading"
+          />
+        </div>
 
-        {/* Subheading */}
-        {'subheading' in (section.section_data || {}) && (
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-              Subheading / Eyebrow
-            </label>
-            <input
-              type="text"
-              value={formData.subheading || ''}
-              onChange={(e) => handleChange('subheading', e.target.value)}
-              className="admin-input"
-              placeholder="e.g. Sustainable Construction"
-            />
-          </div>
-        )}
+        {/* Subheading / Eyebrow */}
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+            Subheading / Eyebrow Badge
+          </label>
+          <input
+            type="text"
+            value={formData.subheading ?? formData.eyebrow ?? formData.tagline ?? ''}
+            onChange={(e) => {
+              handleChange('subheading', e.target.value);
+              handleChange('eyebrow', e.target.value);
+            }}
+            className="admin-input"
+            placeholder="e.g. A construction & development brand"
+          />
+        </div>
 
         {/* Description or Content */}
-        {('description' in (section.section_data || {}) || 'content' in (section.section_data || {})) && (
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+            Description / Text Content
+          </label>
+          <textarea
+            rows={4}
+            value={formData.description ?? formData.content ?? ''}
+            onChange={(e) => {
+              handleChange('description', e.target.value);
+              handleChange('content', e.target.value);
+            }}
+            className="admin-input resize-none"
+            placeholder="Enter descriptive copy..."
+          />
+        </div>
+
+        {/* Image / Background URL with Media Picker */}
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+            Image / Background Photo
+          </label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={formData.backgroundImage ?? formData.imageUrl ?? formData.image ?? ''}
+              onChange={(e) => {
+                handleChange('backgroundImage', e.target.value);
+                handleChange('imageUrl', e.target.value);
+              }}
+              className="admin-input flex-1"
+              placeholder="/city-office-skyline.jpg or https://..."
+            />
+            <button
+              type="button"
+              onClick={() => openPicker(formData.backgroundImage !== undefined ? 'backgroundImage' : 'imageUrl')}
+              className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1.5"
+            >
+              <ImageIcon className="w-4 h-4" />
+              <span>Select</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Primary Action Button */}
+        <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-              Description / Text Content
+              Primary Button Text
             </label>
-            <textarea
-              rows={4}
-              value={formData.description || formData.content || ''}
+            <input
+              type="text"
+              value={formData.buttonLabel ?? formData.primaryBtnLabel ?? ''}
               onChange={(e) => {
-                if ('description' in formData) handleChange('description', e.target.value);
-                else handleChange('content', e.target.value);
+                handleChange('buttonLabel', e.target.value);
+                handleChange('primaryBtnLabel', e.target.value);
               }}
-              className="admin-input resize-none"
-              placeholder="Enter descriptive copy..."
+              className="admin-input"
+              placeholder="e.g. Explore projects"
             />
           </div>
-        )}
-
-        {/* Image URL with Media Picker */}
-        {('imageUrl' in (section.section_data || {}) || 'backgroundImage' in (section.section_data || {})) && (
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-              Image / Background
+              Destination URL
             </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={formData.imageUrl || formData.backgroundImage || ''}
-                onChange={(e) => {
-                  if ('imageUrl' in (section.section_data || {})) handleChange('imageUrl', e.target.value);
-                  else handleChange('backgroundImage', e.target.value);
-                }}
-                className="admin-input flex-1"
-                placeholder="/residential-project.webp"
-              />
-              <button
-                type="button"
-                onClick={() => openPicker('imageUrl' in (section.section_data || {}) ? 'imageUrl' : 'backgroundImage')}
-                className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1.5"
-              >
-                <ImageIcon className="w-4 h-4" />
-                <span>Select</span>
-              </button>
-            </div>
+            <input
+              type="text"
+              value={formData.buttonUrl ?? formData.primaryBtnUrl ?? ''}
+              onChange={(e) => {
+                handleChange('buttonUrl', e.target.value);
+                handleChange('primaryBtnUrl', e.target.value);
+              }}
+              className="admin-input"
+              placeholder="/projects"
+            />
           </div>
-        )}
+        </div>
 
-        {/* Buttons */}
-        {('buttonLabel' in (section.section_data || {}) || 'primaryBtnLabel' in (section.section_data || {})) && (
+        {/* Secondary Action Button (Hero & CTA) */}
+        {(rawType === 'hero' || rawType === 'cta') && (
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                Button Label
+                Secondary Button Text
               </label>
               <input
                 type="text"
-                value={formData.buttonLabel || formData.primaryBtnLabel || ''}
-                onChange={(e) => {
-                  if ('buttonLabel' in (section.section_data || {})) handleChange('buttonLabel', e.target.value);
-                  else handleChange('primaryBtnLabel', e.target.value);
-                }}
+                value={formData.secondaryBtnLabel ?? ''}
+                onChange={(e) => handleChange('secondaryBtnLabel', e.target.value)}
                 className="admin-input"
-                placeholder="Explore Projects"
+                placeholder="e.g. Discover our story"
               />
             </div>
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                Destination Link
+                Secondary Destination URL
               </label>
               <input
                 type="text"
-                value={formData.buttonUrl || formData.primaryBtnUrl || ''}
-                onChange={(e) => {
-                  if ('buttonUrl' in (section.section_data || {})) handleChange('buttonUrl', e.target.value);
-                  else handleChange('primaryBtnUrl', e.target.value);
-                }}
+                value={formData.secondaryBtnUrl ?? ''}
+                onChange={(e) => handleChange('secondaryBtnUrl', e.target.value)}
                 className="admin-input"
-                placeholder="/projects"
+                placeholder="/about-us"
               />
             </div>
           </div>
         )}
 
         {/* Section specific layouts (Image placement, alignment, themes) */}
-        {'imagePlacement' in (section.section_data || {}) && (
+        {('imagePlacement' in formData || rawType === 'text_image') && (
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
               Image Placement
@@ -166,7 +199,7 @@ export default function SectionConfigModal({ isOpen, onClose, section, onSave })
           </div>
         )}
 
-        {'textAlign' in (section.section_data || {}) && (
+        {('textAlign' in formData || rawType === 'hero') && (
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
               Text Alignment
@@ -182,7 +215,7 @@ export default function SectionConfigModal({ isOpen, onClose, section, onSave })
           </div>
         )}
 
-        {'bgTheme' in (section.section_data || {}) && (
+        {('bgTheme' in formData || rawType === 'cta') && (
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
               Background Theme

@@ -6,6 +6,7 @@ import { resolveImageUrl } from '../../utils/url';
 export default function TextImageSection({ data = {} }) {
   const {
     heading = '',
+    subheading = '',
     content = '',
     imageUrl = '/commercial-complex.webp',
     imagePlacement = 'right',
@@ -28,6 +29,11 @@ export default function TextImageSection({ data = {} }) {
         <div className={`grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center ${isImageRight ? '' : 'lg:grid-flow-dense'}`}>
           <div className={isImageRight ? 'order-1' : 'order-1 lg:order-2'}>
             <div className="space-y-6">
+              {subheading && (
+                <span className="eyebrow" style={{ color: 'var(--sandstone-light, #D3A574)' }}>
+                  {subheading}
+                </span>
+              )}
               <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white leading-snug">
                 {heading}
               </h2>

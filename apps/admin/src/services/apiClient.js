@@ -18,7 +18,9 @@ function getStoredItems(key, fallback = []) {
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = localStorage.getItem(`bothra_admin_${key}`);
-    return raw ? JSON.parse(raw) : fallback;
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length === 0 ? fallback : parsed;
   } catch {
     return fallback;
   }
@@ -28,6 +30,7 @@ function setStoredItems(key, items) {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(`bothra_admin_${key}`, JSON.stringify(items));
+    window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key, items } }));
   } catch {}
 }
 
@@ -53,12 +56,17 @@ export async function apiRequest(endpoint, options = {}) {
     const res = await fetch(url, { ...options, headers });
 
     if (res.ok) {
-      const data = await res.json().catch(() => null);
-      return {
-        success: true,
-        status: res.status,
-        ...data,
-      };
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const data = await res.json().catch(() => null);
+        if (data && typeof data === 'object') {
+          return {
+            success: true,
+            status: res.status,
+            ...data,
+          };
+        }
+      }
     }
   } catch (err) {
     // Network / serverless offline - handled by resilient store fallback below
@@ -162,9 +170,16 @@ export async function apiRequest(endpoint, options = {}) {
       const idMatch = cleanEndpoint.match(/^\/pages\/([^/?]+)/);
       const id = idMatch ? idMatch[1] : null;
       const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
-      items = items.map((pg) => (pg.id === id || pg._id === id ? { ...pg, ...body } : pg));
+      items = items.map((pg) => (pg.id === id || pg._id === id || pg.slug === id ? { ...pg, ...body } : pg));
       setStoredItems('pages', items);
       return { success: true, data: body };
+    }
+    if (method === 'DELETE') {
+      const idMatch = cleanEndpoint.match(/^\/pages\/([^/?]+)/);
+      const id = idMatch ? idMatch[1] : null;
+      items = items.filter((pg) => pg.id !== id && pg._id !== id && pg.slug !== id);
+      setStoredItems('pages', items);
+      return { success: true, message: 'Page deleted successfully' };
     }
   }
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Save,
@@ -29,7 +29,8 @@ export default function PageEditorPage() {
   const navigate = useNavigate();
   const isNew = !id;
 
-  const [activeTab, setActiveTab] = useState('general'); // general, builder, seo, navigation, publishing
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'general'); // general, builder, seo, navigation, publishing
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ type: null, text: '' });

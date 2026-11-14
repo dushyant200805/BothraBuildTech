@@ -36,9 +36,21 @@ export async function apiRequest(endpoint, options = {}) {
   try {
     const res = await fetch(url, config);
     clearTimeout(timeoutId);
-    const data = await res.json().catch(() => null);
+    const contentType = res.headers.get('content-type') || '';
+
+    if (res.ok && contentType.includes('application/json')) {
+      const data = await res.json().catch(() => null);
+      if (data && typeof data === 'object') {
+        return {
+          success: true,
+          status: res.status,
+          ...data,
+        };
+      }
+    }
 
     if (!res.ok) {
+      const data = await res.json().catch(() => null);
       return {
         success: false,
         status: res.status,
@@ -48,9 +60,11 @@ export async function apiRequest(endpoint, options = {}) {
     }
 
     return {
-      success: true,
+      success: false,
       status: res.status,
-      ...data,
+      message: 'Unexpected non-JSON response from API endpoint',
+      data: null,
+      isNetworkError: true,
     };
   } catch (err) {
     clearTimeout(timeoutId);

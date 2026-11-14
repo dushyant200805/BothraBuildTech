@@ -11,8 +11,9 @@ export default function SectionItemCard({
   onToggleEnabled,
   onRemove,
 }) {
-  const data = section.section_data || {};
-  const previewTitle = data.heading || data.caption || data.overlayText || section.section_type;
+  const data = section.section_data || section.config || section.data || {};
+  const rawType = section.section_type || section.type || 'section';
+  const previewTitle = data.heading || data.title || data.caption || data.overlayText || section.label || rawType;
 
   return (
     <div className={`p-4 rounded-xl border transition-all flex items-center justify-between gap-4 ${
@@ -50,7 +51,7 @@ export default function SectionItemCard({
         <div>
           <div className="flex items-center gap-2">
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-600 dark:text-amber-400">
-              {section.section_type.replace('_', ' ')}
+              {rawType.replace(/[-_]/g, ' ')}
             </span>
             {section.is_enabled === false && (
               <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-800 text-slate-500 font-medium">
