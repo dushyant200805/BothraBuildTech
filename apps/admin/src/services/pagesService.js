@@ -54,6 +54,22 @@ export const pagesService = {
   async createPreview(id) {
     return apiClient.post(`/admin/pages/${id}/preview`);
   },
+
+  async getVersions(pageId) {
+    return apiClient.get(`/admin/pages/${pageId}/versions`);
+  },
+
+  async createVersion(pageId, data) {
+    return apiClient.post(`/admin/pages/${pageId}/versions`, data);
+  },
+
+  async restoreVersion(pageId, versionId) {
+    return apiClient.post(`/admin/pages/${pageId}/restore-version`, { version_id: versionId });
+  },
+
+  async restoreSection(pageId, versionId, sectionId) {
+    return apiClient.post(`/admin/pages/${pageId}/restore-section`, { version_id: versionId, section_id: sectionId });
+  },
 };
 
 export default pagesService;

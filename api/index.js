@@ -3,7 +3,7 @@ import cors from 'cors';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { connectDB, isMongoConfigured, getLocalStore, saveLocalStore } from './db.js';
-import { Project, Review, Blog, Media, Page, Inquiry, User } from './models.js';
+import { Project, Review, Blog, Media, Page, Inquiry, User, ContentVersion } from './models.js';
 import { getSeedData } from './seed.js';
 
 const app = express();
@@ -25,6 +25,7 @@ async function getCollection(name) {
       case 'blogs': return Blog;
       case 'media': return Media;
       case 'pages': return Page;
+      case 'versions': return ContentVersion;
       case 'inquiries': return Inquiry;
       case 'users': return User;
       default: return null;
@@ -763,6 +764,158 @@ app.put('/api/v1/admin/pages/:id', authenticateAdmin, async (req, res) => {
     list[index] = { ...list[index], ...body, updatedAt: new Date() };
     setLocalItems('pages', list);
     return res.json({ success: true, data: list[index], message: 'Page updated successfully' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// CONTENT VERSION HISTORY & ROLLBACK ENDPOINTS
+// ==========================================
+app.get('/api/v1/admin/pages/:id/versions', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const VerMod = await getCollection('versions');
+    if (VerMod) {
+      const versions = await VerMod.find({ pageId: id }).sort({ versionNumber: -1 });
+      return res.json({ success: true, data: versions });
+    }
+    const versions = (getLocalItems('versions') || []).filter((v) => v.pageId === id).sort((a, b) => b.versionNumber - a.versionNumber);
+    return res.json({ success: true, data: versions });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/v1/admin/pages/:id/versions', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const body = req.body;
+    const VerMod = await getCollection('versions');
+
+    let highestVer = 0;
+    if (VerMod) {
+      const latest = await VerMod.findOne({ pageId: id }).sort({ versionNumber: -1 });
+      if (latest) highestVer = latest.versionNumber;
+    } else {
+      const list = (getLocalItems('versions') || []).filter((v) => v.pageId === id);
+      if (list.length > 0) highestVer = Math.max(...list.map((v) => v.versionNumber));
+    }
+
+    const newVersion = {
+      id: `ver_${id}_${Date.now()}`,
+      pageId: id,
+      pageTitle: body.pageTitle || 'Page',
+      versionNumber: highestVer + 1,
+      status: body.status || 'published',
+      summary: body.summary || `Version ${highestVer + 1} update`,
+      changes: body.changes || [],
+      snapshot: body.snapshot,
+      author: req.user?.name || 'Administrator',
+      createdAt: new Date(),
+    };
+
+    if (VerMod) {
+      const created = await VerMod.create(newVersion);
+      return res.status(201).json({ success: true, data: created, message: 'Version snapshot saved' });
+    }
+
+    const allVers = getLocalItems('versions') || [];
+    allVers.unshift(newVersion);
+    setLocalItems('versions', allVers);
+    return res.status(201).json({ success: true, data: newVersion, message: 'Version snapshot saved' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/v1/admin/pages/:id/restore-version', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { version_id } = req.body;
+    const VerMod = await getCollection('versions');
+    const PageMod = await getCollection('pages');
+
+    let targetVersion = null;
+    let currentVerNumber = 1;
+
+    if (VerMod) {
+      targetVersion = await VerMod.findOne({ pageId: id, $or: [{ id: version_id }, { versionNumber: Number(version_id) }] });
+      const latest = await VerMod.findOne({ pageId: id }).sort({ versionNumber: -1 });
+      if (latest) currentVerNumber = latest.versionNumber;
+    } else {
+      const list = (getLocalItems('versions') || []).filter((v) => v.pageId === id);
+      targetVersion = list.find((v) => v.id === version_id || String(v.versionNumber) === String(version_id));
+      if (list.length > 0) currentVerNumber = Math.max(...list.map((v) => v.versionNumber));
+    }
+
+    if (!targetVersion || !targetVersion.snapshot) {
+      return res.status(404).json({ success: false, message: 'Historical version snapshot not found' });
+    }
+
+    let activePage = null;
+    if (PageMod) {
+      activePage = await PageMod.findById(id);
+    } else {
+      activePage = getLocalItems('pages').find((p) => p.id === id || p.slug === id);
+    }
+
+    const backupVersion = {
+      id: `ver_${id}_backup_${Date.now()}`,
+      pageId: id,
+      pageTitle: activePage?.title || targetVersion.pageTitle,
+      versionNumber: currentVerNumber + 1,
+      status: 'draft',
+      summary: `Backup created before rolling back to Version ${targetVersion.versionNumber}`,
+      changes: [{ field: 'rollback', sectionId: 'all', sectionLabel: 'Full Page', changeType: 'backup', oldValue: 'pre-restore', newValue: 'restored' }],
+      snapshot: activePage ? JSON.parse(JSON.stringify(activePage)) : targetVersion.snapshot,
+      author: req.user?.name || 'Administrator',
+      createdAt: new Date(),
+    };
+
+    const restoredPageData = {
+      ...JSON.parse(JSON.stringify(targetVersion.snapshot)),
+      updatedAt: new Date(),
+    };
+
+    if (PageMod) {
+      await PageMod.findByIdAndUpdate(id, restoredPageData);
+    } else {
+      const pages = getLocalItems('pages');
+      const idx = pages.findIndex((p) => p.id === id || p.slug === id);
+      if (idx >= 0) pages[idx] = { ...pages[idx], ...restoredPageData };
+      setLocalItems('pages', pages);
+    }
+
+    const restoredVersionRecord = {
+      id: `ver_${id}_restored_${Date.now()}`,
+      pageId: id,
+      pageTitle: restoredPageData.title,
+      versionNumber: currentVerNumber + 2,
+      status: 'restored',
+      summary: `Restored from Version ${targetVersion.versionNumber}`,
+      changes: targetVersion.changes || [],
+      snapshot: restoredPageData,
+      author: req.user?.name || 'Administrator',
+      restoredFromVersion: targetVersion.versionNumber,
+      createdAt: new Date(),
+    };
+
+    if (VerMod) {
+      await VerMod.create(backupVersion);
+      await VerMod.create(restoredVersionRecord);
+    } else {
+      const allVers = getLocalItems('versions') || [];
+      allVers.unshift(restoredVersionRecord, backupVersion);
+      setLocalItems('versions', allVers);
+    }
+
+    return res.json({
+      success: true,
+      data: restoredPageData,
+      version: restoredVersionRecord,
+      message: `Successfully rolled back to Version ${targetVersion.versionNumber}`,
+    });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

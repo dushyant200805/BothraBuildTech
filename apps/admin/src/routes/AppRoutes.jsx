@@ -61,6 +61,14 @@ export default function AppRoutes() {
           }
         />
         <Route
+          path="pages/:pageSlug"
+          element={
+            <ProtectedRoute permission="pages.view">
+              <PagesListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="pages/new"
           element={
             <ProtectedRoute permission="pages.create">
@@ -107,16 +115,22 @@ export default function AppRoutes() {
           }
         />
 
-        {/* Redirect redundant legacy standalone modules directly to Website Pages CMS */}
+        {/* Direct page shortcuts routing straight to dedicated page editors */}
+        <Route path="home" element={<Navigate to="/pages/home" replace />} />
+        <Route path="about-us" element={<Navigate to="/pages/about-us" replace />} />
+        <Route path="services" element={<Navigate to="/pages/services" replace />} />
+        <Route path="projects" element={<Navigate to="/pages/projects" replace />} />
+        <Route path="insights" element={<Navigate to="/pages/blogs" replace />} />
+        <Route path="blogs" element={<Navigate to="/pages/blogs" replace />} />
+        <Route path="companies" element={<Navigate to="/pages/other-businesses" replace />} />
+        <Route path="founders" element={<Navigate to="/pages/founders" replace />} />
+        <Route path="businesses" element={<Navigate to="/pages/other-businesses" replace />} />
+        <Route path="other-businesses" element={<Navigate to="/pages/other-businesses" replace />} />
+        <Route path="contact" element={<Navigate to="/pages/contact" replace />} />
+        <Route path="testimonials" element={<Navigate to="/pages/home" replace />} />
+        <Route path="faqs" element={<Navigate to="/pages/home" replace />} />
         <Route path="navigation" element={<Navigate to="/pages" replace />} />
-        <Route path="projects" element={<Navigate to="/pages?selected=pg_projects" replace />} />
-        <Route path="blogs" element={<Navigate to="/pages?selected=pg_blogs" replace />} />
-        <Route path="companies" element={<Navigate to="/pages?selected=pg_businesses" replace />} />
-        <Route path="founders" element={<Navigate to="/pages?selected=pg_founders" replace />} />
-        <Route path="businesses" element={<Navigate to="/pages?selected=pg_businesses" replace />} />
-        <Route path="testimonials" element={<Navigate to="/pages?selected=pg_home" replace />} />
-        <Route path="faqs" element={<Navigate to="/pages?selected=pg_home" replace />} />
-        <Route path="inquiries" element={<Navigate to="/pages?selected=pg_contact" replace />} />
+        <Route path="inquiries" element={<Navigate to="/pages/contact" replace />} />
         <Route path="content" element={<Navigate to="/pages" replace />} />
         <Route path="users" element={<Navigate to="/dashboard" replace />} />
         <Route path="logs" element={<Navigate to="/dashboard" replace />} />

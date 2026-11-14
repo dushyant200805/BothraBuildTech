@@ -1,5 +1,5 @@
 // Resilient Admin API Client with Dual Backend & Local Fallback Store
-import { SEED_FALLBACK } from './fallbackData';
+import { SEED_FALLBACK, SEED_VERSIONS } from './fallbackData';
 
 export function getApiBaseUrl() {
   if (import.meta.env.VITE_API_BASE_URL) {
@@ -167,6 +167,148 @@ export async function apiRequest(endpoint, options = {}) {
       const id = idMatch ? idMatch[1] : null;
       const page = items.find((pg) => pg.id === id || pg._id === id || pg.slug === id) || items[0];
       return { success: true, data: { preview_url: `${page.path || '/'}` } };
+    }
+
+    // Version History Endpoints
+    if (cleanEndpoint.includes('/versions')) {
+      const idMatch = cleanEndpoint.match(/^\/pages\/([^/?]+)\/versions/);
+      const pageId = idMatch ? idMatch[1] : null;
+      let versions = getStoredItems(`versions_${pageId}`, SEED_VERSIONS[pageId] || []);
+
+      const page = items.find((pg) => pg.id === pageId || pg.slug === pageId);
+      if (versions.length > 0 && page && !versions[0].snapshot) {
+        versions = versions.map((v) => ({
+          ...v,
+          snapshot: v.snapshot || JSON.parse(JSON.stringify(page)),
+        }));
+        setStoredItems(`versions_${pageId}`, versions);
+      }
+
+      if (method === 'GET') {
+        const verIdMatch = cleanEndpoint.match(/\/versions\/([^/?]+)/);
+        if (verIdMatch && verIdMatch[1] !== 'versions') {
+          const v = versions.find((ver) => ver.id === verIdMatch[1] || String(ver.versionNumber) === verIdMatch[1]);
+          return { success: true, data: v || versions[0] };
+        }
+        return { success: true, data: versions };
+      }
+
+      if (method === 'POST') {
+        const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
+        const newVerNum = (versions[0]?.versionNumber || versions.length) + 1;
+        const newVersion = {
+          id: `ver_${pageId}_${Date.now()}`,
+          pageId,
+          pageTitle: body.pageTitle || page?.title || 'Page',
+          versionNumber: newVerNum,
+          status: body.status || 'published',
+          summary: body.summary || `Version ${newVerNum} update`,
+          changes: body.changes || [],
+          snapshot: body.snapshot || JSON.parse(JSON.stringify(page || body)),
+          author: body.author || 'Administrator',
+          createdAt: new Date().toISOString(),
+        };
+        versions = [newVersion, ...versions];
+        setStoredItems(`versions_${pageId}`, versions);
+        return { success: true, data: newVersion };
+      }
+    }
+
+    if (cleanEndpoint.includes('/restore-version')) {
+      const idMatch = cleanEndpoint.match(/^\/pages\/([^/?]+)\/restore-version/);
+      const pageId = idMatch ? idMatch[1] : null;
+      const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
+      const versionId = body.version_id;
+
+      let versions = getStoredItems(`versions_${pageId}`, SEED_VERSIONS[pageId] || []);
+      const targetVersion = versions.find((v) => v.id === versionId || String(v.versionNumber) === String(versionId));
+      if (!targetVersion || !targetVersion.snapshot) {
+        return { success: false, message: 'Version snapshot not found' };
+      }
+
+      const activePage = items.find((pg) => pg.id === pageId || pg.slug === pageId);
+
+      const backupVerNum = (versions[0]?.versionNumber || versions.length) + 1;
+      const backupVersion = {
+        id: `ver_${pageId}_backup_${Date.now()}`,
+        pageId,
+        pageTitle: activePage?.title || 'Page',
+        versionNumber: backupVerNum,
+        status: 'draft',
+        summary: `Pre-rollback backup before restoring Version ${targetVersion.versionNumber}`,
+        changes: [{ field: 'rollback', sectionId: 'all', sectionLabel: 'Full Page', changeType: 'backup', oldValue: 'pre-restore', newValue: 'restored' }],
+        snapshot: JSON.parse(JSON.stringify(activePage || targetVersion.snapshot)),
+        author: 'Administrator',
+        createdAt: new Date().toISOString(),
+      };
+
+      const restoredPage = {
+        ...JSON.parse(JSON.stringify(targetVersion.snapshot)),
+        updatedAt: new Date().toISOString(),
+      };
+
+      const restoredVerNum = backupVerNum + 1;
+      const restoredVersionRecord = {
+        id: `ver_${pageId}_restored_${Date.now()}`,
+        pageId,
+        pageTitle: restoredPage.title,
+        versionNumber: restoredVerNum,
+        status: 'restored',
+        summary: `Restored from Version ${targetVersion.versionNumber}`,
+        changes: targetVersion.changes || [],
+        snapshot: JSON.parse(JSON.stringify(restoredPage)),
+        author: 'Administrator',
+        restoredFromVersion: targetVersion.versionNumber,
+        createdAt: new Date().toISOString(),
+      };
+
+      versions = [restoredVersionRecord, backupVersion, ...versions];
+      setStoredItems(`versions_${pageId}`, versions);
+
+      items = items.map((pg) => (pg.id === pageId || pg.slug === pageId ? restoredPage : pg));
+      setStoredItems('pages', items);
+
+      return {
+        success: true,
+        data: restoredPage,
+        version: restoredVersionRecord,
+        message: `Successfully restored Version ${targetVersion.versionNumber}`,
+      };
+    }
+
+    if (cleanEndpoint.includes('/restore-section')) {
+      const idMatch = cleanEndpoint.match(/^\/pages\/([^/?]+)\/restore-section/);
+      const pageId = idMatch ? idMatch[1] : null;
+      const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
+      const { version_id, section_id } = body;
+
+      let versions = getStoredItems(`versions_${pageId}`, SEED_VERSIONS[pageId] || []);
+      const targetVersion = versions.find((v) => v.id === version_id || String(v.versionNumber) === String(version_id));
+      if (!targetVersion || !targetVersion.snapshot) {
+        return { success: false, message: 'Historical version snapshot not found' };
+      }
+
+      const historicalSection = targetVersion.snapshot.sections?.find((s) => s.id === section_id);
+      if (!historicalSection) {
+        return { success: false, message: 'Historical section not found in version snapshot' };
+      }
+
+      let activePage = items.find((pg) => pg.id === pageId || pg.slug === pageId);
+      if (!activePage) return { success: false, message: 'Active page not found' };
+
+      const updatedSections = [...(activePage.sections || [])];
+      const secIdx = updatedSections.findIndex((s) => s.id === section_id);
+      if (secIdx >= 0) {
+        updatedSections[secIdx] = JSON.parse(JSON.stringify(historicalSection));
+      } else {
+        updatedSections.push(JSON.parse(JSON.stringify(historicalSection)));
+      }
+
+      activePage = { ...activePage, sections: updatedSections, updatedAt: new Date().toISOString() };
+      items = items.map((pg) => (pg.id === pageId || pg.slug === pageId ? activePage : pg));
+      setStoredItems('pages', items);
+
+      return { success: true, data: activePage, message: `Restored section from Version ${targetVersion.versionNumber}` };
     }
     if (method === 'GET') {
       const idMatch = cleanEndpoint.match(/^\/pages\/([^/?]+)/);

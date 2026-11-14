@@ -937,7 +937,167 @@ export const SEED_PAGES = [
       },
     ],
   },
+  {
+    id: 'pg_services',
+    title: 'Services & Capabilities',
+    slug: 'services',
+    path: '/services',
+    template_key: 'standard',
+    status: 'published',
+    is_indexable: true,
+    seo: {
+      title: 'Services & Architectural Capabilities | Bothra Buildtech',
+      description: 'Comprehensive EPC contracting, turnkey civil construction, pre-engineered steel structures, and heritage conservation in Rajasthan.',
+      canonicalUrl: 'https://bothrabuildtech-mxx9-ten.vercel.app/services',
+      ogImage: '/office-glass-facade-amber.jpg',
+    },
+    sections: [
+      {
+        id: 'sec_services_hero',
+        section_type: 'hero',
+        label: 'Services Hero & Capabilities Banner',
+        is_enabled: true,
+        display_order: 1,
+        section_data: {
+          heading: 'Engineered Precision. Lasting Structures.',
+          subheading: 'Our Capabilities',
+          description: 'Turnkey civil contracting, bespoke sandstone architecture, and LEED-certified commercial infrastructure executed with 40 years of Rajasthan heritage.',
+          backgroundImage: '/office-glass-facade-amber.jpg',
+          buttonLabel: 'Inquire About Services',
+          buttonUrl: '/contact',
+          secondaryBtnLabel: 'View Projects',
+          secondaryBtnUrl: '/projects',
+        },
+      },
+      {
+        id: 'sec_services_core',
+        section_type: 'grid_features',
+        label: 'Core Construction Disciplines',
+        is_enabled: true,
+        display_order: 2,
+        section_data: {
+          heading: 'Multidisciplinary Building Capabilities',
+          subheading: 'What We Deliver',
+          description: 'From deep subterranean foundations to intricate stone carved envelopes, we manage the full lifecycle of complex developments.',
+        },
+      },
+    ],
+  },
 ];
+
+// Seed Historical Version Snapshots
+export const SEED_VERSIONS = {
+  pg_home: [
+    {
+      id: 'ver_home_3',
+      pageId: 'pg_home',
+      pageTitle: 'Home Page',
+      versionNumber: 3,
+      status: 'published',
+      summary: 'Updated hero copy and aligned project showcase gallery',
+      author: 'Administrator',
+      createdAt: '2026-11-14T06:30:00Z',
+      changes: [
+        { field: 'heading', sectionId: 'sec_home_hero', sectionLabel: 'Hero Section', changeType: 'modified', oldValue: 'BUILDING SPACES FOR RAJASTHAN', newValue: 'BUILDING SPACES. SHAPING TOMORROW.' },
+        { field: 'backgroundImage', sectionId: 'sec_home_hero', sectionLabel: 'Hero Section', changeType: 'modified', oldValue: '/dark-office-tower.jpg', newValue: '/city-office-skyline.jpg' },
+        { field: 'buttonLabel', sectionId: 'sec_home_hero', sectionLabel: 'Hero Section', changeType: 'modified', oldValue: 'Our Work', newValue: 'Explore projects' },
+        { field: 'is_enabled', sectionId: 'sec_home_statement', sectionLabel: 'Architectural Statement Band', changeType: 'modified', oldValue: true, newValue: true },
+      ],
+      snapshot: null, // loaded dynamically from active
+    },
+    {
+      id: 'ver_home_2',
+      pageId: 'pg_home',
+      pageTitle: 'Home Page',
+      versionNumber: 2,
+      status: 'published',
+      summary: 'Added testimonial marquee and FAQ accordion sections',
+      author: 'Administrator',
+      createdAt: '2026-11-12T15:45:00Z',
+      changes: [
+        { field: 'sections', sectionId: 'sec_home_faq', sectionLabel: 'FAQ Accordion', changeType: 'added', oldValue: null, newValue: 'Good to know FAQ section added with 4 entries' },
+        { field: 'sections', sectionId: 'sec_home_testimonials', sectionLabel: 'Client Testimonials', changeType: 'added', oldValue: null, newValue: 'Testimonial marquee enabled with verified reviews' },
+      ],
+      snapshot: null,
+    },
+    {
+      id: 'ver_home_1',
+      pageId: 'pg_home',
+      pageTitle: 'Home Page',
+      versionNumber: 1,
+      status: 'published',
+      summary: 'Initial baseline publication of Home Page',
+      author: 'System Initializer',
+      createdAt: '2026-11-10T10:00:00Z',
+      changes: [
+        { field: 'page', sectionId: 'root', sectionLabel: 'Home Page', changeType: 'added', oldValue: null, newValue: 'Initial structured page creation with 8 standard sections' },
+      ],
+      snapshot: null,
+    },
+  ],
+  pg_about: [
+    {
+      id: 'ver_about_2',
+      pageId: 'pg_about',
+      pageTitle: 'About Us',
+      versionNumber: 2,
+      status: 'published',
+      summary: 'Refined Rajasthan heritage craftsmanship narrative',
+      author: 'Administrator',
+      createdAt: '2026-11-13T14:20:00Z',
+      changes: [
+        { field: 'heading', sectionId: 'sec_about_story', sectionLabel: 'Our Story', changeType: 'modified', oldValue: 'Building with clarity.', newValue: 'Building with clarity, from the ground up.' },
+      ],
+      snapshot: null,
+    },
+    {
+      id: 'ver_about_1',
+      pageId: 'pg_about',
+      pageTitle: 'About Us',
+      versionNumber: 1,
+      status: 'published',
+      summary: 'Initial baseline publication',
+      author: 'System Initializer',
+      createdAt: '2026-11-10T10:00:00Z',
+      changes: [
+        { field: 'page', sectionId: 'root', sectionLabel: 'About Us', changeType: 'added', oldValue: null, newValue: 'Initial page creation' },
+      ],
+      snapshot: null,
+    },
+  ],
+  pg_founders: [
+    {
+      id: 'ver_fnd_1',
+      pageId: 'pg_founders',
+      pageTitle: 'Founders & Our Story',
+      versionNumber: 1,
+      status: 'published',
+      summary: 'Initial leadership roster baseline',
+      author: 'System Initializer',
+      createdAt: '2026-11-10T10:00:00Z',
+      changes: [
+        { field: 'page', sectionId: 'root', sectionLabel: 'Founders Page', changeType: 'added', oldValue: null, newValue: 'Initial page with 4 founder executive profiles' },
+      ],
+      snapshot: null,
+    },
+  ],
+  pg_projects: [
+    {
+      id: 'ver_prj_1',
+      pageId: 'pg_projects',
+      pageTitle: 'Projects Portfolio',
+      versionNumber: 1,
+      status: 'published',
+      summary: 'Initial project directory baseline',
+      author: 'System Initializer',
+      createdAt: '2026-11-10T10:00:00Z',
+      changes: [
+        { field: 'page', sectionId: 'root', sectionLabel: 'Projects Page', changeType: 'added', oldValue: null, newValue: 'Initial portfolio with Jaipur IT Park, Bothra Residency, Apex Hub' },
+      ],
+      snapshot: null,
+    },
+  ],
+};
 
 export const SEED_FALLBACK = {
   projects: SEED_PROJECTS,

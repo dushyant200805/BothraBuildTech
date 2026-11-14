@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useSearchParams, useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
   FileText,
   Search,
@@ -25,20 +25,151 @@ import {
   Briefcase,
   AlertTriangle,
   ArrowRight,
+  History,
+  Undo2,
+  Redo2,
+  Split,
+  ChevronRight,
 } from 'lucide-react';
 import pagesService from '../../services/pagesService';
 import { contentService, projectsService } from '../../services/contentService';
 import { SEED_PAGES, SEED_FALLBACK } from '../../services/fallbackData';
 import MediaPickerModal from '../../components/ui/MediaPickerModal';
 import SectionSelectorModal from '../../components/cms/SectionSelectorModal';
+import VersionHistoryDrawer from '../../components/history/VersionHistoryDrawer';
+import VersionComparisonModal from '../../components/history/VersionComparisonModal';
+import RestoreConfirmModal from '../../components/history/RestoreConfirmModal';
+import ImageHistoryModal from '../../components/history/ImageHistoryModal';
 import { getPublicWebsiteUrl, resolveImageUrl } from '../../utils/url';
 
+// Helper to compute structured diffs between two page snapshots
+function computePageDiff(oldPage, newPage) {
+  const changes = [];
+  if (!oldPage || !newPage) return { summary: 'Page snapshot saved', changes: [] };
+
+  // SEO changes
+  if (oldPage.seo?.title !== newPage.seo?.title) {
+    changes.push({
+      field: 'SEO Title',
+      changeType: 'modified',
+      previousValue: oldPage.seo?.title,
+      newValue: newPage.seo?.title,
+      details: 'Updated SEO meta title',
+    });
+  }
+  if (oldPage.seo?.description !== newPage.seo?.description) {
+    changes.push({
+      field: 'SEO Description',
+      changeType: 'modified',
+      previousValue: oldPage.seo?.description,
+      newValue: newPage.seo?.description,
+      details: 'Updated SEO meta description',
+    });
+  }
+  if (oldPage.seo?.ogImage !== newPage.seo?.ogImage) {
+    changes.push({
+      field: 'SEO Social Image',
+      changeType: 'image',
+      previousValue: oldPage.seo?.ogImage,
+      newValue: newPage.seo?.ogImage,
+      details: 'Replaced Open Graph share image',
+    });
+  }
+
+  // Section level changes
+  const oldSecs = oldPage.sections || [];
+  const newSecs = newPage.sections || [];
+
+  if (oldSecs.length !== newSecs.length) {
+    changes.push({
+      field: 'Sections Count',
+      changeType: newSecs.length > oldSecs.length ? 'added' : 'removed',
+      details: `${Math.abs(newSecs.length - oldSecs.length)} section(s) ${newSecs.length > oldSecs.length ? 'added' : 'removed'}`,
+    });
+  }
+
+  newSecs.forEach((ns, idx) => {
+    const os = oldSecs.find((s) => s.id === ns.id) || oldSecs[idx];
+    const secName = ns.label || ns.section_type || `Section ${idx + 1}`;
+
+    if (!os) {
+      changes.push({
+        field: `${secName} Added`,
+        changeType: 'added',
+        details: `Added new ${ns.section_type} section`,
+        sectionId: ns.id,
+      });
+      return;
+    }
+
+    if (os.is_enabled !== ns.is_enabled) {
+      changes.push({
+        field: `${secName} Visibility`,
+        changeType: 'visibility',
+        details: ns.is_enabled !== false ? 'Section enabled' : 'Section hidden',
+        sectionId: ns.id,
+      });
+    }
+
+    const od = os.section_data || {};
+    const nd = ns.section_data || {};
+
+    ['heading', 'subheading', 'description', 'content', 'title', 'subtitle'].forEach((f) => {
+      if (od[f] !== nd[f] && (od[f] !== undefined || nd[f] !== undefined)) {
+        changes.push({
+          field: `${secName} ${f}`,
+          changeType: 'text',
+          previousValue: od[f] || '(empty)',
+          newValue: nd[f] || '(empty)',
+          details: `Updated ${f}`,
+          sectionId: ns.id,
+        });
+      }
+    });
+
+    ['imageUrl', 'backgroundImage', 'secondaryImageUrl'].forEach((f) => {
+      if (od[f] !== nd[f] && (od[f] || nd[f])) {
+        changes.push({
+          field: `${secName} Image`,
+          changeType: 'image',
+          previousValue: od[f] || '(none)',
+          newValue: nd[f] || '(none)',
+          details: `Replaced image asset`,
+          sectionId: ns.id,
+        });
+      }
+    });
+
+    ['buttonLabel', 'buttonUrl', 'primaryBtnLabel', 'primaryBtnUrl', 'secondaryBtnLabel', 'secondaryBtnUrl'].forEach((f) => {
+      if (od[f] !== nd[f] && (od[f] !== undefined || nd[f] !== undefined)) {
+        changes.push({
+          field: `${secName} Button (${f})`,
+          changeType: 'link',
+          previousValue: od[f] || '(none)',
+          newValue: nd[f] || '(none)',
+          details: `Updated button or destination URL`,
+          sectionId: ns.id,
+        });
+      }
+    });
+  });
+
+  const summary = changes.length > 0
+    ? changes.slice(0, 3).map((c) => c.details || c.field).join('; ') + (changes.length > 3 ? ` (+${changes.length - 3} more)` : '')
+    : 'Page content revised';
+
+  return { summary, changes };
+}
+
 export default function PagesListPage() {
+  const { pageSlug } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedParam = searchParams.get('selected');
 
   const [pages, setPages] = useState([]);
-  const [selectedPageId, setSelectedPageId] = useState(selectedParam || 'pg_home');
+  const [selectedPageId, setSelectedPageId] = useState('pg_home');
   const [activeTab, setActiveTab] = useState('sections'); // 'sections', 'reusable', 'seo'
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -48,10 +179,6 @@ export default function PagesListPage() {
   // Expanded section indices for accordion view
   const [expandedSections, setExpandedSections] = useState({ 0: true });
 
-  // Modals
-  const [mediaPickerConfig, setMediaPickerConfig] = useState({ isOpen: false, targetField: null, sectionIdx: null });
-  const [showSectionSelector, setShowSectionSelector] = useState(false);
-
   // Reusable items states
   const [projectsList, setProjectsList] = useState([]);
   const [testimonialsList, setTestimonialsList] = useState([]);
@@ -59,18 +186,79 @@ export default function PagesListPage() {
   const [foundersList, setFoundersList] = useState([]);
   const [businessesList, setBusinessesList] = useState([]);
 
-  // Active page draft state
+  // Active page draft state & baseline for diffs
   const [activePage, setActivePage] = useState(null);
+  const [lastSavedSnapshot, setLastSavedSnapshot] = useState(null);
 
+  // In-Editor Undo / Redo history stack
+  const [undoStack, setUndoStack] = useState([]);
+  const [redoStack, setRedoStack] = useState([]);
+
+  // Version History & Rollback States
+  const [versions, setVersions] = useState([]);
+  const [versionsLoading, setVersionsLoading] = useState(false);
+  const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
+  const [isComparisonModalOpen, setIsComparisonModalOpen] = useState(false);
+  const [selectedComparisonVersion, setSelectedComparisonVersion] = useState(null);
+  const [isRestoreConfirmOpen, setIsRestoreConfirmOpen] = useState(false);
+  const [selectedVersionForRestore, setSelectedVersionForRestore] = useState(null);
+
+  // Image History State
+  const [isImageHistoryOpen, setIsImageHistoryOpen] = useState(false);
+  const [imageHistoryConfig, setImageHistoryConfig] = useState({ section: null, field: null, currentValue: '' });
+
+  // Media Picker & Section Selector Modals
+  const [mediaPickerConfig, setMediaPickerConfig] = useState({ isOpen: false, targetField: null, sectionIdx: null });
+  const [showSectionSelector, setShowSectionSelector] = useState(false);
+
+  // Initial load
   useEffect(() => {
     loadAllData();
   }, []);
 
+  // Determine current slug from route params or pathname
+  const currentRouteSlug = useMemo(() => {
+    if (pageSlug) return pageSlug.toLowerCase();
+    const path = location.pathname.replace(/^\/pages\/?/, '').replace(/^\//, '').toLowerCase();
+    if (path) return path;
+    if (selectedParam) return selectedParam.toLowerCase();
+    return 'home';
+  }, [pageSlug, location.pathname, selectedParam]);
+
+  // Sync selected page whenever currentRouteSlug changes or pages load
   useEffect(() => {
-    if (selectedParam && selectedParam !== selectedPageId) {
-      setSelectedPageId(selectedParam);
+    if (!pages || pages.length === 0) return;
+
+    const matched = findMatchingPage(currentRouteSlug, pages);
+    if (matched && matched.id !== selectedPageId) {
+      setSelectedPageId(matched.id);
+      const deepClone = JSON.parse(JSON.stringify(matched));
+      setActivePage(deepClone);
+      setLastSavedSnapshot(JSON.parse(JSON.stringify(matched)));
+      setUndoStack([]);
+      setRedoStack([]);
+      setExpandedSections({ 0: true });
+      loadVersions(matched.id);
     }
-  }, [selectedParam]);
+  }, [currentRouteSlug, pages]);
+
+  const findMatchingPage = (slugOrId, list) => {
+    if (!slugOrId || !list || list.length === 0) return list[0];
+    const s = slugOrId.toLowerCase().replace(/^\//, '');
+    return (
+      list.find(
+        (p) =>
+          p.id?.toLowerCase() === s ||
+          p.slug?.toLowerCase() === s ||
+          p.path?.toLowerCase().replace(/^\//, '') === s ||
+          (s === 'home' && (p.slug === 'home' || p.path === '/' || p.id === 'pg_home')) ||
+          (s === 'insights' && (p.slug === 'blogs' || p.id === 'pg_blogs')) ||
+          (s === 'our-story' && (p.slug === 'about-us' || p.id === 'pg_about')) ||
+          (s === 'founders' && (p.slug === 'founders' || p.id === 'pg_founders')) ||
+          (s === 'funders' && (p.slug === 'founders' || p.id === 'pg_founders'))
+      ) || list[0]
+    );
+  };
 
   const loadAllData = async () => {
     setLoading(true);
@@ -84,17 +272,21 @@ export default function PagesListPage() {
         contentService.getBusinesses(),
       ]);
 
-      const loadedPages = (pagesRes.success && pagesRes.data && pagesRes.data.length > 0)
-        ? pagesRes.data
-        : SEED_PAGES;
+      const loadedPages =
+        pagesRes.success && pagesRes.data && pagesRes.data.length > 0 ? pagesRes.data : SEED_PAGES;
 
       setPages(loadedPages);
 
-      // Select requested or first page
-      const initialId = selectedParam || selectedPageId || (loadedPages[0] && loadedPages[0].id) || 'pg_home';
-      const found = loadedPages.find((p) => p.id === initialId || p.slug === initialId) || loadedPages[0];
-      setSelectedPageId(found?.id || 'pg_home');
-      setActivePage(JSON.parse(JSON.stringify(found || SEED_PAGES[0])));
+      const matched = findMatchingPage(currentRouteSlug, loadedPages);
+      setSelectedPageId(matched?.id || 'pg_home');
+      const clone = JSON.parse(JSON.stringify(matched || SEED_PAGES[0]));
+      setActivePage(clone);
+      setLastSavedSnapshot(JSON.parse(JSON.stringify(clone)));
+      setUndoStack([]);
+      setRedoStack([]);
+
+      // Load versions for initial page
+      loadVersions(matched?.id || 'pg_home');
 
       // Reusable datasets
       setProjectsList(prjRes.data || SEED_FALLBACK.projects);
@@ -106,17 +298,97 @@ export default function PagesListPage() {
       console.error('Failed to load CMS data:', err);
       setPages(SEED_PAGES);
       setActivePage(JSON.parse(JSON.stringify(SEED_PAGES[0])));
+      setLastSavedSnapshot(JSON.parse(JSON.stringify(SEED_PAGES[0])));
+      loadVersions('pg_home');
     } finally {
       setLoading(false);
     }
   };
 
+  const loadVersions = async (pageId) => {
+    if (!pageId) return;
+    setVersionsLoading(true);
+    try {
+      const res = await pagesService.getVersions(pageId);
+      if (res.success && res.data) {
+        setVersions(res.data);
+      } else {
+        setVersions([]);
+      }
+    } catch (err) {
+      console.error('Failed to load version history:', err);
+      setVersions([]);
+    } finally {
+      setVersionsLoading(false);
+    }
+  };
+
   const selectPage = (page) => {
     setSelectedPageId(page.id);
-    setActivePage(JSON.parse(JSON.stringify(page)));
-    setSearchParams({ selected: page.id });
+    const clone = JSON.parse(JSON.stringify(page));
+    setActivePage(clone);
+    setLastSavedSnapshot(JSON.parse(JSON.stringify(page)));
+    setUndoStack([]);
+    setRedoStack([]);
     setExpandedSections({ 0: true });
+    loadVersions(page.id);
+
+    // Sync URL
+    const targetSlug = page.slug === 'home' ? 'home' : page.slug;
+    navigate(`/pages/${targetSlug}`);
   };
+
+  // State Mutator with In-Editor Undo / Redo tracking
+  const mutateActivePage = (updater) => {
+    if (!activePage) return;
+    const currentStateCopy = JSON.parse(JSON.stringify(activePage));
+    const nextState = typeof updater === 'function' ? updater(activePage) : updater;
+
+    setUndoStack((prev) => [...prev.slice(-40), currentStateCopy]);
+    setRedoStack([]);
+    setActivePage(nextState);
+  };
+
+  const handleUndo = useCallback(() => {
+    if (undoStack.length === 0 || !activePage) return;
+    const previous = undoStack[undoStack.length - 1];
+    setRedoStack((prev) => [...prev, JSON.parse(JSON.stringify(activePage))]);
+    setUndoStack((prev) => prev.slice(0, -1));
+    setActivePage(previous);
+    setStatusMessage({ type: 'info', text: 'Undid last change (Ctrl+Z)' });
+    setTimeout(() => setStatusMessage(null), 2000);
+  }, [undoStack, activePage]);
+
+  const handleRedo = useCallback(() => {
+    if (redoStack.length === 0 || !activePage) return;
+    const next = redoStack[redoStack.length - 1];
+    setUndoStack((prev) => [...prev, JSON.parse(JSON.stringify(activePage))]);
+    setRedoStack((prev) => prev.slice(0, -1));
+    setActivePage(next);
+    setStatusMessage({ type: 'info', text: 'Redid change (Ctrl+Y)' });
+    setTimeout(() => setStatusMessage(null), 2000);
+  }, [redoStack, activePage]);
+
+  // Keyboard shortcut listener for Ctrl+Z and Ctrl+Y
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // Don't intercept if user is typing in a textarea or input, unless Ctrl key is pressed
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
+        if (e.shiftKey) {
+          e.preventDefault();
+          handleRedo();
+        } else {
+          e.preventDefault();
+          handleUndo();
+        }
+      } else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleUndo, handleRedo]);
 
   // Section Management Handlers
   const toggleSectionExpand = (index) => {
@@ -125,52 +397,61 @@ export default function PagesListPage() {
 
   const handleSectionFieldChange = (index, field, value) => {
     if (!activePage) return;
-    const updated = { ...activePage };
-    const sec = updated.sections[index];
-    if (!sec) return;
-
-    if (!sec.section_data) sec.section_data = {};
-    sec.section_data[field] = value;
-    setActivePage(updated);
+    mutateActivePage((prev) => {
+      const updated = JSON.parse(JSON.stringify(prev));
+      const sec = updated.sections[index];
+      if (!sec) return prev;
+      if (!sec.section_data) sec.section_data = {};
+      sec.section_data[field] = value;
+      return updated;
+    });
   };
 
   const handleToggleSectionEnabled = (index) => {
     if (!activePage) return;
-    const updated = { ...activePage };
-    const sec = updated.sections[index];
-    if (sec) {
-      sec.is_enabled = sec.is_enabled === false ? true : false;
-      setActivePage(updated);
-    }
+    mutateActivePage((prev) => {
+      const updated = JSON.parse(JSON.stringify(prev));
+      const sec = updated.sections[index];
+      if (sec) {
+        sec.is_enabled = sec.is_enabled === false ? true : false;
+      }
+      return updated;
+    });
   };
 
   const handleMoveSection = (index, direction) => {
     if (!activePage) return;
-    const sections = [...activePage.sections];
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= sections.length) return;
+    mutateActivePage((prev) => {
+      const sections = [...prev.sections];
+      const targetIndex = direction === 'up' ? index - 1 : index + 1;
+      if (targetIndex < 0 || targetIndex >= sections.length) return prev;
 
-    const temp = sections[index];
-    sections[index] = sections[targetIndex];
-    sections[targetIndex] = temp;
+      const temp = sections[index];
+      sections[index] = sections[targetIndex];
+      sections[targetIndex] = temp;
 
-    // reindex display_order
-    sections.forEach((s, idx) => {
-      s.display_order = idx + 1;
+      sections.forEach((s, idx) => {
+        s.display_order = idx + 1;
+      });
+
+      return { ...prev, sections };
     });
-
-    setActivePage({ ...activePage, sections });
-    setExpandedSections({ [targetIndex]: true });
+    setExpandedSections({ [direction === 'up' ? index - 1 : index + 1]: true });
   };
 
   const handleRemoveSection = (index) => {
     if (!activePage) return;
-    if (window.confirm('Are you sure you want to remove this section?')) {
-      const sections = activePage.sections.filter((_, idx) => idx !== index);
-      sections.forEach((s, idx) => {
-        s.display_order = idx + 1;
+    const secName = activePage.sections[index]?.label || 'this section';
+    if (window.confirm(`Are you sure you want to remove ${secName}? (You can undo with Ctrl+Z)`)) {
+      mutateActivePage((prev) => {
+        const sections = prev.sections.filter((_, idx) => idx !== index);
+        sections.forEach((s, idx) => {
+          s.display_order = idx + 1;
+        });
+        return { ...prev, sections };
       });
-      setActivePage({ ...activePage, sections });
+      setStatusMessage({ type: 'info', text: `Removed section. Press Ctrl+Z to undo.` });
+      setTimeout(() => setStatusMessage(null), 3000);
     }
   };
 
@@ -191,14 +472,16 @@ export default function PagesListPage() {
       },
     };
 
-    const sections = [...(activePage.sections || []), newSection];
-    setActivePage({ ...activePage, sections });
-    setExpandedSections({ [sections.length - 1]: true });
+    mutateActivePage((prev) => {
+      const sections = [...(prev.sections || []), newSection];
+      return { ...prev, sections };
+    });
+    setExpandedSections({ [(activePage.sections?.length || 0)]: true });
     setStatusMessage({ type: 'success', text: `Added "${def.label}" section.` });
     setTimeout(() => setStatusMessage(null), 3000);
   };
 
-  // Media Selection Handler
+  // Media Picker Handler
   const openMediaPickerFor = (sectionIdx, targetField) => {
     setMediaPickerConfig({
       isOpen: true,
@@ -209,7 +492,7 @@ export default function PagesListPage() {
 
   const handleMediaSelected = (url) => {
     if (mediaPickerConfig.targetField === 'og_image') {
-      setActivePage((prev) => ({
+      mutateActivePage((prev) => ({
         ...prev,
         seo: { ...(prev.seo || {}), ogImage: url },
       }));
@@ -219,38 +502,88 @@ export default function PagesListPage() {
     setMediaPickerConfig({ isOpen: false, targetField: null, sectionIdx: null });
   };
 
-  // Save / Publish / Discard Handlers
+  // Image History Handler
+  const openImageHistoryFor = (section, field, currentValue) => {
+    setImageHistoryConfig({
+      section,
+      field,
+      currentValue: currentValue || '',
+    });
+    setIsImageHistoryOpen(true);
+  };
+
+  const handleRestoreHistoricalImage = (url) => {
+    if (imageHistoryConfig.section && imageHistoryConfig.field) {
+      const secIdx = (activePage.sections || []).findIndex((s) => s.id === imageHistoryConfig.section.id);
+      if (secIdx !== -1) {
+        handleSectionFieldChange(secIdx, imageHistoryConfig.field, url);
+        setStatusMessage({
+          type: 'success',
+          text: `Restored historical image for ${imageHistoryConfig.section.label || 'section'}.`,
+        });
+        setTimeout(() => setStatusMessage(null), 3000);
+      }
+    }
+  };
+
+  // Save / Publish with Version Snapshot Generation
   const handleSavePage = async (statusToSet = null) => {
     if (!activePage) return;
     setSaving(true);
 
+    const targetStatus = statusToSet || activePage.status || 'published';
     const payload = {
       ...activePage,
-      status: statusToSet || activePage.status || 'published',
+      status: targetStatus,
       updatedAt: new Date().toISOString(),
     };
 
-    const res = await pagesService.updatePage(activePage.id, payload);
-    setSaving(false);
+    // Calculate diff between lastSavedSnapshot and new payload
+    const { summary, changes } = computePageDiff(lastSavedSnapshot || activePage, payload);
 
-    if (res.success || res.data) {
-      // update local pages list
-      const updatedPages = pages.map((p) => (p.id === activePage.id ? payload : p));
-      setPages(updatedPages);
-      setActivePage(payload);
+    try {
+      // 1. Update the live page in database / storage
+      const res = await pagesService.updatePage(activePage.id, payload);
 
-      try {
-        localStorage.setItem('bothra_admin_pages', JSON.stringify(updatedPages));
-        window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key: 'pages', items: updatedPages } }));
-      } catch {}
+      if (res.success || res.data) {
+        // 2. Automatically record recoverable version snapshot
+        await pagesService.createVersion(activePage.id, {
+          snapshot: payload,
+          status: targetStatus,
+          summary: summary || `${targetStatus === 'published' ? 'Published' : 'Saved'} content revision`,
+          changes: changes || [],
+          author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
+        });
 
-      setStatusMessage({
-        type: 'success',
-        text: statusToSet === 'published' ? 'Page published live to public website!' : 'Draft changes saved successfully.',
-      });
-      setTimeout(() => setStatusMessage(null), 3500);
-    } else {
-      alert(res.message || 'Error saving page changes');
+        // 3. Update local pages list & dispatch live event for frontend
+        const updatedPages = pages.map((p) => (p.id === activePage.id ? payload : p));
+        setPages(updatedPages);
+        setActivePage(payload);
+        setLastSavedSnapshot(JSON.parse(JSON.stringify(payload)));
+        setUndoStack([]);
+        setRedoStack([]);
+
+        try {
+          localStorage.setItem('bothra_admin_pages', JSON.stringify(updatedPages));
+          window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key: 'pages', items: updatedPages } }));
+        } catch {}
+
+        // Reload version history list
+        await loadVersions(activePage.id);
+
+        setStatusMessage({
+          type: 'success',
+          text: targetStatus === 'published' ? 'Page published live to public website!' : 'Draft version saved successfully.',
+        });
+        setTimeout(() => setStatusMessage(null), 3500);
+      } else {
+        alert(res.message || 'Error saving page changes');
+      }
+    } catch (err) {
+      console.error('Error in save/publish flow:', err);
+      alert('Failed to save page changes.');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -259,8 +592,155 @@ export default function PagesListPage() {
       const original = pages.find((p) => p.id === selectedPageId) || SEED_PAGES.find((p) => p.id === selectedPageId);
       if (original) {
         setActivePage(JSON.parse(JSON.stringify(original)));
+        setLastSavedSnapshot(JSON.parse(JSON.stringify(original)));
+        setUndoStack([]);
+        setRedoStack([]);
         setStatusMessage({ type: 'info', text: 'Changes discarded.' });
         setTimeout(() => setStatusMessage(null), 2500);
+      }
+    }
+  };
+
+  // Rollback / Restore Version Handlers
+  const openCompareModal = (version) => {
+    setSelectedComparisonVersion(version);
+    setIsComparisonModalOpen(true);
+  };
+
+  const promptRestoreVersion = (version) => {
+    setSelectedVersionForRestore(version);
+    setIsRestoreConfirmOpen(true);
+  };
+
+  const handleConfirmRestore = async (version) => {
+    if (!version || !activePage) return;
+
+    try {
+      // 1. Create a safety backup version of the current active page before rolling back
+      await pagesService.createVersion(activePage.id, {
+        snapshot: activePage,
+        status: activePage.status || 'draft',
+        summary: `Pre-restore safety backup (prior to Version ${version.versionNumber})`,
+        changes: [{ field: 'Safety Backup', changeType: 'modified', details: `Automatic backup before restoring Version ${version.versionNumber}` }],
+        author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
+      });
+
+      // 2. Perform restore
+      const res = await pagesService.restoreVersion(activePage.id, version.id || version._id);
+
+      const restoredSnapshot = res.data?.snapshot || version.snapshot || version;
+      if (restoredSnapshot) {
+        const payload = {
+          ...restoredSnapshot,
+          id: activePage.id,
+          slug: activePage.slug,
+          updatedAt: new Date().toISOString(),
+        };
+
+        // Update database
+        await pagesService.updatePage(activePage.id, payload);
+
+        // Update state
+        setActivePage(payload);
+        setLastSavedSnapshot(JSON.parse(JSON.stringify(payload)));
+        setUndoStack([]);
+        setRedoStack([]);
+
+        const updatedPages = pages.map((p) => (p.id === activePage.id ? payload : p));
+        setPages(updatedPages);
+
+        try {
+          localStorage.setItem('bothra_admin_pages', JSON.stringify(updatedPages));
+          window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key: 'pages', items: updatedPages } }));
+        } catch {}
+
+        await loadVersions(activePage.id);
+
+        setIsRestoreConfirmOpen(false);
+        setIsHistoryDrawerOpen(false);
+        setIsComparisonModalOpen(false);
+
+        setStatusMessage({
+          type: 'success',
+          text: `Successfully restored Version ${version.versionNumber}! Prior state was backed up safely.`,
+        });
+        setTimeout(() => setStatusMessage(null), 4000);
+      }
+    } catch (err) {
+      console.error('Failed to restore version:', err);
+      alert('Failed to restore version snapshot.');
+    }
+  };
+
+  const handleRestoreSection = async (version, sectionId) => {
+    if (!version || !sectionId || !activePage) return;
+
+    const sourceSection = (version.snapshot?.sections || []).find((s) => s.id === sectionId);
+    if (!sourceSection) {
+      alert('Section not found in selected version snapshot.');
+      return;
+    }
+
+    if (window.confirm(`Restore "${sourceSection.label || sourceSection.section_type}" from Version ${version.versionNumber}?`)) {
+      try {
+        // Safety backup of current state
+        await pagesService.createVersion(activePage.id, {
+          snapshot: activePage,
+          status: activePage.status || 'draft',
+          summary: `Pre-restore safety backup (prior to section restore from Version ${version.versionNumber})`,
+          changes: [{ field: 'Section Backup', changeType: 'modified', details: `Automatic backup before restoring section from Version ${version.versionNumber}` }],
+          author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
+        });
+
+        // Mutate current sections
+        const updatedSections = [...activePage.sections];
+        const existingIdx = updatedSections.findIndex((s) => s.id === sectionId || s.section_type === sourceSection.section_type);
+
+        if (existingIdx !== -1) {
+          updatedSections[existingIdx] = JSON.parse(JSON.stringify(sourceSection));
+        } else {
+          updatedSections.push(JSON.parse(JSON.stringify(sourceSection)));
+        }
+
+        const payload = {
+          ...activePage,
+          sections: updatedSections,
+          updatedAt: new Date().toISOString(),
+        };
+
+        await pagesService.updatePage(activePage.id, payload);
+
+        // Record restore section version note
+        await pagesService.createVersion(activePage.id, {
+          snapshot: payload,
+          status: activePage.status || 'published',
+          summary: `Restored section "${sourceSection.label || sourceSection.section_type}" from Version ${version.versionNumber}`,
+          changes: [{ field: sourceSection.label || sourceSection.section_type, changeType: 'modified', details: `Restored from Version ${version.versionNumber}` }],
+          author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
+        });
+
+        setActivePage(payload);
+        setLastSavedSnapshot(JSON.parse(JSON.stringify(payload)));
+
+        const updatedPages = pages.map((p) => (p.id === activePage.id ? payload : p));
+        setPages(updatedPages);
+
+        try {
+          localStorage.setItem('bothra_admin_pages', JSON.stringify(updatedPages));
+          window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key: 'pages', items: updatedPages } }));
+        } catch {}
+
+        await loadVersions(activePage.id);
+        setIsHistoryDrawerOpen(false);
+
+        setStatusMessage({
+          type: 'success',
+          text: `Section "${sourceSection.label || sourceSection.section_type}" restored successfully!`,
+        });
+        setTimeout(() => setStatusMessage(null), 3500);
+      } catch (err) {
+        console.error('Failed to restore section:', err);
+        alert('Failed to restore section.');
       }
     }
   };
@@ -327,7 +807,7 @@ export default function PagesListPage() {
         {/* ========================================================= */}
         {/* LEFT COLUMN: All 9 Website Pages Discoverable List */}
         {/* ========================================================= */}
-        <div className="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+        <div className="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden flex flex-col">
           {/* List Header */}
           <div className="p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
             <div className="flex items-center justify-between mb-3">
@@ -354,7 +834,7 @@ export default function PagesListPage() {
           </div>
 
           {/* Pages Scroll List */}
-          <div className="divide-y divide-slate-100 dark:divide-slate-800/80 max-h-[750px] overflow-y-auto">
+          <div className="divide-y divide-slate-100 dark:border-slate-800/80 max-h-[750px] overflow-y-auto">
             {filteredPages.map((page) => {
               const isSelected = activePage && activePage.id === page.id;
               const sectionsCount = page.sections ? page.sections.length : 0;
@@ -408,13 +888,13 @@ export default function PagesListPage() {
         {/* ========================================================= */}
         {/* RIGHT COLUMN: Active Page Structured Section & Content Editor */}
         {/* ========================================================= */}
-        <div className="lg:col-span-8 space-y-6">
+        <div className="lg:col-span-9 space-y-6">
           {activePage ? (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-              {/* Selected Page Header */}
-              <div className="p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              {/* Selected Page Header with Toolbar */}
+              <div className="p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2.5 flex-wrap">
                     <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
                       {activePage.title}
                     </h2>
@@ -432,22 +912,62 @@ export default function PagesListPage() {
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 mt-1">
-                    Last updated: {new Date(activePage.updatedAt || Date.now()).toLocaleTimeString()} • Manage sections, headings, images, and links.
+                    Last updated: {new Date(activePage.updatedAt || Date.now()).toLocaleTimeString()} • {versions.length} version snapshot(s) preserved.
                   </p>
                 </div>
 
-                {/* Top Action Buttons */}
+                {/* Actions Toolbar */}
                 <div className="flex items-center gap-2 flex-wrap">
+                  {/* Undo / Redo */}
+                  <div className="flex items-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-0.5 shadow-2xs">
+                    <button
+                      type="button"
+                      disabled={undoStack.length === 0}
+                      onClick={handleUndo}
+                      className="px-2.5 py-1.5 rounded text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-1"
+                      title="Undo change (Ctrl+Z)"
+                    >
+                      <Undo2 className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Undo</span>
+                    </button>
+                    <div className="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-0.5" />
+                    <button
+                      type="button"
+                      disabled={redoStack.length === 0}
+                      onClick={handleRedo}
+                      className="px-2.5 py-1.5 rounded text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-1"
+                      title="Redo change (Ctrl+Y)"
+                    >
+                      <Redo2 className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Redo</span>
+                    </button>
+                  </div>
+
+                  {/* Version History Button */}
+                  <button
+                    type="button"
+                    onClick={() => setIsHistoryDrawerOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs font-bold border border-indigo-200/70 dark:border-indigo-800/80 transition-colors shadow-2xs"
+                  >
+                    <History className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                    <span>Version History</span>
+                    <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-indigo-200/70 dark:bg-indigo-800 text-indigo-800 dark:text-indigo-200">
+                      {versions.length}
+                    </span>
+                  </button>
+
+                  {/* Preview / View Live */}
                   <a
                     href={getPageLiveUrl(activePage)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 text-xs font-semibold transition-all"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition-all"
                   >
-                    <span>View Live</span>
+                    <span>Preview</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
 
+                  {/* Discard */}
                   <button
                     type="button"
                     onClick={handleDiscardChanges}
@@ -455,18 +975,20 @@ export default function PagesListPage() {
                     title="Reset to saved state"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Discard</span>
+                    <span>Reset</span>
                   </button>
 
+                  {/* Save Draft */}
                   <button
                     type="button"
                     disabled={saving}
                     onClick={() => handleSavePage('draft')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300 text-xs font-semibold disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-semibold disabled:opacity-50"
                   >
                     <span>Save Draft</span>
                   </button>
 
+                  {/* Publish Changes */}
                   <button
                     type="button"
                     disabled={saving}
@@ -546,6 +1068,8 @@ export default function PagesListPage() {
                         const data = section.section_data || {};
                         const rawType = section.section_type || 'section';
                         const isEnabled = section.is_enabled !== false;
+                        const currentImg = data.backgroundImage || data.imageUrl || data.image || '';
+                        const imgField = data.backgroundImage !== undefined ? 'backgroundImage' : 'imageUrl';
 
                         return (
                           <div
@@ -646,7 +1170,7 @@ export default function PagesListPage() {
                                     onChange={(e) => {
                                       const updated = { ...activePage };
                                       updated.sections[idx].label = e.target.value;
-                                      setActivePage(updated);
+                                      mutateActivePage(updated);
                                     }}
                                     className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
                                     placeholder="e.g. Hero Section (Typewriter & Parallax)"
@@ -695,41 +1219,90 @@ export default function PagesListPage() {
                                   />
                                 </div>
 
-                                {/* Image with Media Library Picker */}
+                                {/* Primary Image with Media Library & Image History */}
                                 <div>
                                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
-                                    Image Asset / Background Photography
+                                    Primary Image Asset / Background Photography
                                   </label>
-                                  <div className="flex gap-2 items-center">
+                                  <div className="flex gap-2 items-center flex-wrap sm:flex-nowrap">
                                     <input
                                       type="text"
-                                      value={data.backgroundImage || data.imageUrl || data.image || ''}
-                                      onChange={(e) => {
-                                        const val = e.target.value;
-                                        handleSectionFieldChange(idx, data.backgroundImage !== undefined ? 'backgroundImage' : 'imageUrl', val);
-                                      }}
-                                      className="flex-1 text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white font-mono outline-none focus:border-indigo-500"
+                                      value={currentImg}
+                                      onChange={(e) => handleSectionFieldChange(idx, imgField, e.target.value)}
+                                      className="flex-1 min-w-[200px] text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white font-mono outline-none focus:border-indigo-500"
                                       placeholder="/city-office-skyline.jpg or https://..."
                                     />
                                     <button
                                       type="button"
-                                      onClick={() => openMediaPickerFor(idx, data.backgroundImage !== undefined ? 'backgroundImage' : 'imageUrl')}
-                                      className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+                                      onClick={() => openMediaPickerFor(idx, imgField)}
+                                      className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs shrink-0"
                                     >
                                       <ImageIcon className="w-3.5 h-3.5" />
-                                      <span>Select from Media Library</span>
+                                      <span>Media Library</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openImageHistoryFor(section, imgField, currentImg)}
+                                      className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 shrink-0"
+                                      title="View previously used images for this section and restore"
+                                    >
+                                      <History className="w-3.5 h-3.5 text-indigo-500" />
+                                      <span>Image History</span>
                                     </button>
                                   </div>
-                                  {(data.backgroundImage || data.imageUrl || data.image) && (
+                                  {currentImg && (
                                     <div className="mt-2 w-28 h-16 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100">
                                       <img
-                                        src={resolveImageUrl(data.backgroundImage || data.imageUrl || data.image)}
+                                        src={resolveImageUrl(currentImg)}
                                         alt="Section preview"
                                         className="w-full h-full object-cover"
                                       />
                                     </div>
                                   )}
                                 </div>
+
+                                {/* Secondary Image (if present or supported) */}
+                                {data.secondaryImageUrl !== undefined && (
+                                  <div>
+                                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                      Secondary Image Asset
+                                    </label>
+                                    <div className="flex gap-2 items-center flex-wrap sm:flex-nowrap">
+                                      <input
+                                        type="text"
+                                        value={data.secondaryImageUrl || ''}
+                                        onChange={(e) => handleSectionFieldChange(idx, 'secondaryImageUrl', e.target.value)}
+                                        className="flex-1 min-w-[200px] text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white font-mono outline-none focus:border-indigo-500"
+                                        placeholder="/blue-glass-tower-angle.jpg"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => openMediaPickerFor(idx, 'secondaryImageUrl')}
+                                        className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs shrink-0"
+                                      >
+                                        <ImageIcon className="w-3.5 h-3.5" />
+                                        <span>Media Library</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => openImageHistoryFor(section, 'secondaryImageUrl', data.secondaryImageUrl)}
+                                        className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 shrink-0"
+                                      >
+                                        <History className="w-3.5 h-3.5 text-indigo-500" />
+                                        <span>Image History</span>
+                                      </button>
+                                    </div>
+                                    {data.secondaryImageUrl && (
+                                      <div className="mt-2 w-28 h-16 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100">
+                                        <img
+                                          src={resolveImageUrl(data.secondaryImageUrl)}
+                                          alt="Secondary preview"
+                                          className="w-full h-full object-cover"
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
 
                                 {/* Section Action Buttons */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800/60">
@@ -740,7 +1313,7 @@ export default function PagesListPage() {
                                     <input
                                       type="text"
                                       value={data.buttonLabel || data.primaryBtnLabel || ''}
-                                      onChange={(e) => handleSectionFieldChange(idx, 'buttonLabel', e.target.value)}
+                                      onChange={(e) => handleSectionFieldChange(idx, data.primaryBtnLabel !== undefined ? 'primaryBtnLabel' : 'buttonLabel', e.target.value)}
                                       className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
                                       placeholder="e.g. Explore projects"
                                     />
@@ -752,7 +1325,7 @@ export default function PagesListPage() {
                                     <input
                                       type="text"
                                       value={data.buttonUrl || data.primaryBtnUrl || ''}
-                                      onChange={(e) => handleSectionFieldChange(idx, 'buttonUrl', e.target.value)}
+                                      onChange={(e) => handleSectionFieldChange(idx, data.primaryBtnUrl !== undefined ? 'primaryBtnUrl' : 'buttonUrl', e.target.value)}
                                       className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-mono"
                                       placeholder="/projects or https://..."
                                     />
@@ -992,7 +1565,7 @@ export default function PagesListPage() {
                       type="text"
                       value={activePage.seo?.title || activePage.seo_title || ''}
                       onChange={(e) => {
-                        setActivePage({
+                        mutateActivePage({
                           ...activePage,
                           seo: { ...(activePage.seo || {}), title: e.target.value },
                           seo_title: e.target.value,
@@ -1011,7 +1584,7 @@ export default function PagesListPage() {
                       rows={3}
                       value={activePage.seo?.description || activePage.seo_description || ''}
                       onChange={(e) => {
-                        setActivePage({
+                        mutateActivePage({
                           ...activePage,
                           seo: { ...(activePage.seo || {}), description: e.target.value },
                           seo_description: e.target.value,
@@ -1031,7 +1604,7 @@ export default function PagesListPage() {
                         type="text"
                         value={activePage.seo?.canonicalUrl || activePage.canonical_url || ''}
                         onChange={(e) => {
-                          setActivePage({
+                          mutateActivePage({
                             ...activePage,
                             seo: { ...(activePage.seo || {}), canonicalUrl: e.target.value },
                             canonical_url: e.target.value,
@@ -1050,7 +1623,7 @@ export default function PagesListPage() {
                           type="text"
                           value={activePage.seo?.ogImage || activePage.og_image || ''}
                           onChange={(e) => {
-                            setActivePage({
+                            mutateActivePage({
                               ...activePage,
                               seo: { ...(activePage.seo || {}), ogImage: e.target.value },
                               og_image: e.target.value,
@@ -1077,7 +1650,7 @@ export default function PagesListPage() {
                       id="indexableToggle"
                       checked={activePage.is_indexable !== false}
                       onChange={(e) => {
-                        setActivePage({ ...activePage, is_indexable: e.target.checked });
+                        mutateActivePage({ ...activePage, is_indexable: e.target.checked });
                       }}
                       className="w-4 h-4 text-indigo-600 rounded"
                     />
@@ -1095,6 +1668,49 @@ export default function PagesListPage() {
           )}
         </div>
       </div>
+
+      {/* Version History Drawer */}
+      <VersionHistoryDrawer
+        isOpen={isHistoryDrawerOpen}
+        onClose={() => setIsHistoryDrawerOpen(false)}
+        page={activePage}
+        versions={versions}
+        loading={versionsLoading}
+        onCompare={openCompareModal}
+        onRestoreVersion={promptRestoreVersion}
+        onRestoreSection={handleRestoreSection}
+      />
+
+      {/* Version Comparison Modal (Before & After Visual Diff) */}
+      <VersionComparisonModal
+        isOpen={isComparisonModalOpen}
+        onClose={() => setIsComparisonModalOpen(false)}
+        historicalVersion={selectedComparisonVersion}
+        currentSnapshot={activePage}
+        onRestoreVersion={(v) => {
+          setIsComparisonModalOpen(false);
+          promptRestoreVersion(v);
+        }}
+      />
+
+      {/* Restore Confirmation Modal */}
+      <RestoreConfirmModal
+        isOpen={isRestoreConfirmOpen}
+        onClose={() => setIsRestoreConfirmOpen(false)}
+        version={selectedVersionForRestore}
+        onConfirm={handleConfirmRestore}
+      />
+
+      {/* Image History Modal */}
+      <ImageHistoryModal
+        isOpen={isImageHistoryOpen}
+        onClose={() => setIsImageHistoryOpen(false)}
+        section={imageHistoryConfig.section}
+        field={imageHistoryConfig.field}
+        currentValue={imageHistoryConfig.currentValue}
+        versions={versions}
+        onSelectHistoricalImage={handleRestoreHistoricalImage}
+      />
 
       {/* Media Picker Modal */}
       <MediaPickerModal

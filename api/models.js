@@ -134,6 +134,35 @@ const UserSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// 8. Content Version History & Rollback Schema
+const ContentChangeSchema = new mongoose.Schema(
+  {
+    field: { type: String, required: true },
+    sectionId: { type: String, default: '' },
+    sectionLabel: { type: String, default: '' },
+    changeType: { type: String, default: 'modified' }, // 'modified', 'added', 'removed', 'reordered', 'restored'
+    oldValue: { type: mongoose.Schema.Types.Mixed, default: null },
+    newValue: { type: mongoose.Schema.Types.Mixed, default: null },
+  },
+  { _id: false }
+);
+
+const ContentVersionSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true, unique: true },
+    pageId: { type: String, required: true, index: true },
+    pageTitle: { type: String, required: true },
+    versionNumber: { type: Number, required: true },
+    status: { type: String, enum: ['draft', 'published', 'restored'], default: 'published' },
+    summary: { type: String, default: 'Content snapshot' },
+    changes: [ContentChangeSchema],
+    snapshot: { type: mongoose.Schema.Types.Mixed, required: true },
+    author: { type: String, default: 'Administrator' },
+    restoredFromVersion: { type: Number, default: null },
+  },
+  { timestamps: true }
+);
+
 // Avoid recompiling existing models in hot-reload or serverless
 export const Project = mongoose.models.Project || mongoose.model('Project', ProjectSchema);
 export const Review = mongoose.models.Review || mongoose.model('Review', ReviewSchema);
@@ -142,3 +171,4 @@ export const Media = mongoose.models.Media || mongoose.model('Media', MediaSchem
 export const Page = mongoose.models.Page || mongoose.model('Page', PageSchema);
 export const Inquiry = mongoose.models.Inquiry || mongoose.model('Inquiry', InquirySchema);
 export const User = mongoose.models.User || mongoose.model('User', UserSchema);
+export const ContentVersion = mongoose.models.ContentVersion || mongoose.model('ContentVersion', ContentVersionSchema);
