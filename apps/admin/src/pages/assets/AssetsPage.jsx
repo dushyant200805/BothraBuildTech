@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import {
   Boxes,
@@ -52,7 +53,6 @@ const WEBSITE_PAGES = [
   { id: 'Home', label: 'Home Page' },
   { id: 'About Us', label: 'About Us' },
   { id: 'Founders', label: 'Founders & Leadership' },
-  { id: 'Services', label: 'Services' },
   { id: 'Projects', label: 'Projects' },
   { id: 'Insights', label: 'Insights & Blogs' },
   { id: 'Other Businesses', label: 'Other Businesses' },
@@ -245,7 +245,14 @@ export default function AssetsPage() {
 
   // Open Edit Modal
   const openEditModal = (asset) => {
-    setEditingAsset(JSON.parse(JSON.stringify(asset)));
+    const clone = JSON.parse(JSON.stringify(asset));
+    if (!clone.data) clone.data = {};
+    if (!clone.assignedPages) clone.assignedPages = [];
+    if (!clone.title) clone.title = clone.name || clone.data.author || clone.data.question || '';
+    if (!clone.description) clone.description = clone.content || clone.data.answer || clone.data.bio || '';
+    if (!clone.image) clone.image = '';
+    if (!clone.category) clone.category = 'General';
+    setEditingAsset(clone);
     setIsCreating(false);
     setIsEditModalOpen(true);
   };
@@ -291,20 +298,32 @@ export default function AssetsPage() {
       return;
     }
 
+    const toSave = { ...editingAsset };
+    toSave.data = { ...(toSave.data || {}) };
+    if (toSave.type === 'testimonial') {
+      toSave.data.author = toSave.title;
+      toSave.data.content = toSave.description;
+    } else if (toSave.type === 'faq') {
+      toSave.data.question = toSave.title;
+      toSave.data.answer = toSave.description;
+    } else if (toSave.type === 'founder') {
+      toSave.data.bio = toSave.description;
+    }
+
     try {
       if (isCreating) {
-        const res = await assetsService.createAsset(editingAsset);
-        const created = res.data || editingAsset;
+        const res = await assetsService.createAsset(toSave);
+        const created = res.data || toSave;
         const nextAssets = [created, ...assets];
         setAssets(nextAssets);
         notifyUpdate('assets', nextAssets);
         setStatusMessage({ type: 'success', text: `Created new asset "${created.title}".` });
       } else {
-        await assetsService.updateAsset(editingAsset.id, editingAsset);
-        const nextAssets = assets.map((a) => (a.id === editingAsset.id ? editingAsset : a));
+        await assetsService.updateAsset(toSave.id, toSave);
+        const nextAssets = assets.map((a) => (a.id === toSave.id ? toSave : a));
         setAssets(nextAssets);
         notifyUpdate('assets', nextAssets);
-        setStatusMessage({ type: 'success', text: `Updated "${editingAsset.title}" across all pages.` });
+        setStatusMessage({ type: 'success', text: `Updated "${toSave.title}" across all pages.` });
       }
 
       setIsEditModalOpen(false);
@@ -400,7 +419,7 @@ export default function AssetsPage() {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6">
       {/* Toast Notification */}
       {statusMessage && (
         <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between border border-emerald-200 dark:border-emerald-800/60 shadow-sm animate-fade-in">
@@ -708,22 +727,22 @@ export default function AssetsPage() {
       </div>
 
       {/* ========================================================================= */}
-      {/* Edit / Create Asset Modal */}
+      {/* Edit / Create Asset Modal (Portaled & Viewport-Constrained) */}
       {/* ========================================================================= */}
-      {isEditModalOpen && editingAsset && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
+      {isEditModalOpen && editingAsset && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col max-h-[82vh] overflow-hidden">
             {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-950/60">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 border border-indigo-200 dark:border-indigo-800/80 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                  <Boxes className="w-5 h-5" />
+            <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-950/60 shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 border border-indigo-200 dark:border-indigo-800/80 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+                  <Boxes className="w-3.5 h-3.5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    {isCreating ? 'Create Reusable Asset' : `Edit Asset: ${editingAsset.title}`}
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                    {isCreating ? 'Create Reusable Asset' : `Edit Asset: ${editingAsset.title || 'Untitled'}`}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
                     Edits made here update all pages referencing this asset automatically.
                   </p>
                 </div>
@@ -731,30 +750,29 @@ export default function AssetsPage() {
               <button
                 type="button"
                 onClick={() => setIsEditModalOpen(false)}
-                className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Modal Form Body */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3">
               {/* Type & Category */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
                     Asset Type
                   </label>
                   <select
                     disabled={!isCreating}
                     value={editingAsset.type}
                     onChange={(e) => setEditingAsset({ ...editingAsset, type: e.target.value })}
-                    className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
+                    className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
                   >
                     <option value="project">Project Card</option>
                     <option value="testimonial">Testimonial Card</option>
                     <option value="faq">FAQ Question & Answer</option>
-                    <option value="service">Service & Discipline</option>
                     <option value="founder">Founder & Leadership</option>
                     <option value="business">Group Venture Affiliate</option>
                     <option value="stat">Key Stat / Number Badge</option>
@@ -762,58 +780,159 @@ export default function AssetsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
                     Category Tag
                   </label>
                   <input
                     type="text"
                     value={editingAsset.category || ''}
                     onChange={(e) => setEditingAsset({ ...editingAsset, category: e.target.value })}
-                    className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
-                    placeholder="e.g. Commercial, Residential, Architecture"
+                    className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
+                    placeholder="e.g. Commercial, Residential, Heritage"
                   />
                 </div>
               </div>
 
               {/* Title / Name */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                  Title / Primary Name
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                  {editingAsset.type === 'faq' ? 'FAQ Question' : editingAsset.type === 'testimonial' ? 'Client / Author Name' : 'Asset Title / Primary Name'}
                 </label>
                 <input
                   type="text"
-                  value={editingAsset.title}
+                  value={editingAsset.title || ''}
                   onChange={(e) => setEditingAsset({ ...editingAsset, title: e.target.value })}
-                  className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white font-semibold"
+                  className="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white font-semibold"
                   placeholder="e.g. Jaipur IT Park or Vikramaditya Rathore"
                 />
               </div>
 
+              {/* Type-Specific Helper Fields */}
+              {editingAsset.type === 'testimonial' && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Role / Designation</label>
+                    <input
+                      type="text"
+                      value={editingAsset.data?.role || ''}
+                      onChange={(e) => setEditingAsset({ ...editingAsset, data: { ...(editingAsset.data || {}), role: e.target.value } })}
+                      className="w-full text-xs px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                      placeholder="e.g. Managing Director"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Company Name</label>
+                    <input
+                      type="text"
+                      value={editingAsset.data?.company || ''}
+                      onChange={(e) => setEditingAsset({ ...editingAsset, data: { ...(editingAsset.data || {}), company: e.target.value } })}
+                      className="w-full text-xs px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                      placeholder="e.g. Singhania Logistics"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Star Rating</label>
+                    <select
+                      value={editingAsset.data?.rating || 5}
+                      onChange={(e) => setEditingAsset({ ...editingAsset, data: { ...(editingAsset.data || {}), rating: Number(e.target.value) } })}
+                      className="w-full text-xs px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    >
+                      <option value={5}>★★★★★ (5 Stars)</option>
+                      <option value={4}>★★★★☆ (4 Stars)</option>
+                      <option value={3}>★★★☆☆ (3 Stars)</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {editingAsset.type === 'project' && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Location</label>
+                    <input
+                      type="text"
+                      value={editingAsset.data?.location || ''}
+                      onChange={(e) => setEditingAsset({ ...editingAsset, data: { ...(editingAsset.data || {}), location: e.target.value } })}
+                      className="w-full text-xs px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                      placeholder="e.g. Jaipur, Rajasthan"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Year / Timeline</label>
+                    <input
+                      type="text"
+                      value={editingAsset.data?.year || ''}
+                      onChange={(e) => setEditingAsset({ ...editingAsset, data: { ...(editingAsset.data || {}), year: e.target.value } })}
+                      className="w-full text-xs px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                      placeholder="e.g. 2024"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Project Status</label>
+                    <select
+                      value={editingAsset.data?.status || 'Completed'}
+                      onChange={(e) => setEditingAsset({ ...editingAsset, data: { ...(editingAsset.data || {}), status: e.target.value } })}
+                      className="w-full text-xs px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    >
+                      <option value="Completed">Completed</option>
+                      <option value="Ongoing">Ongoing</option>
+                      <option value="Upcoming">Upcoming</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {editingAsset.type === 'founder' && (
+                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800">
+                  <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Executive Designation / Role</label>
+                  <input
+                    type="text"
+                    value={editingAsset.data?.role || ''}
+                    onChange={(e) => setEditingAsset({ ...editingAsset, data: { ...(editingAsset.data || {}), role: e.target.value } })}
+                    className="w-full text-xs px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    placeholder="e.g. Founder & Chairman"
+                  />
+                </div>
+              )}
+
+              {editingAsset.type === 'business' && (
+                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800">
+                  <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Venture Website / Link URL</label>
+                  <input
+                    type="text"
+                    value={editingAsset.data?.link || ''}
+                    onChange={(e) => setEditingAsset({ ...editingAsset, data: { ...(editingAsset.data || {}), link: e.target.value } })}
+                    className="w-full text-xs px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    placeholder="e.g. /other-businesses or https://..."
+                  />
+                </div>
+              )}
+
               {/* Description / Content Body */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                  Description / Body Text / Quote / Answer
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                  {editingAsset.type === 'faq' ? 'FAQ Answer' : editingAsset.type === 'testimonial' ? 'Testimonial Quote' : 'Description / Narrative'}
                 </label>
                 <textarea
-                  rows={3}
-                  value={editingAsset.description}
+                  rows={2}
+                  value={editingAsset.description || ''}
                   onChange={(e) => setEditingAsset({ ...editingAsset, description: e.target.value })}
-                  className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white resize-none leading-relaxed"
+                  className="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white resize-none leading-relaxed"
                   placeholder="Descriptive details or client perspective quote..."
                 />
               </div>
 
               {/* Image Asset with Media Library */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
                   Featured Image / Photography Asset
                 </label>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
                   <input
                     type="text"
                     value={editingAsset.image || ''}
                     onChange={(e) => setEditingAsset({ ...editingAsset, image: e.target.value })}
-                    className="flex-1 text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-slate-900 dark:text-white"
+                    className="flex-1 text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-slate-900 dark:text-white"
                     placeholder="/city-office-skyline.jpg or https://..."
                   />
                   <button
@@ -822,40 +941,37 @@ export default function AssetsPage() {
                       setMediaPickerTarget('image');
                       setIsMediaPickerOpen(true);
                     }}
-                    className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold"
+                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0 shadow-xs transition-colors"
                   >
-                    Select from Media Library
+                    Browse Media
                   </button>
+                  {editingAsset.image && (
+                    <div className="w-12 h-8 rounded-md overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900 shrink-0">
+                      <img
+                        src={resolveImageUrl(editingAsset.image)}
+                        alt="Preview"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
                 </div>
-                {editingAsset.image && (
-                  <div className="mt-2 w-28 h-16 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100">
-                    <img
-                      src={resolveImageUrl(editingAsset.image)}
-                      alt="Preview"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                )}
               </div>
 
               {/* Assigned Website Pages Multi-Checkbox */}
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
                   Assign To Website Pages
                 </label>
-                <p className="text-xs text-slate-400 mb-2">
-                  Select which pages feature this asset. Removing a page here detaches it without deleting the asset.
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                   {WEBSITE_PAGES.map((page) => {
                     const isChecked = (editingAsset.assignedPages || []).includes(page.id);
                     return (
                       <label
                         key={page.id}
-                        className={`flex items-center gap-2 p-2 rounded-lg border text-xs cursor-pointer transition-all ${
+                        className={`flex items-center gap-1.5 p-1.5 rounded-md border text-[11px] cursor-pointer transition-all ${
                           isChecked
                             ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-400 text-indigo-700 dark:text-indigo-300 font-bold'
-                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50'
                         }`}
                       >
                         <input
@@ -868,7 +984,7 @@ export default function AssetsPage() {
                               : current.filter((p) => p !== page.id);
                             setEditingAsset({ ...editingAsset, assignedPages: next });
                           }}
-                          className="w-3.5 h-3.5 text-indigo-600 rounded"
+                          className="w-3 h-3 text-indigo-600 rounded"
                         />
                         <span className="truncate">{page.label}</span>
                       </label>
@@ -878,104 +994,105 @@ export default function AssetsPage() {
               </div>
 
               {/* Status Toggle */}
-              <div className="flex items-center gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <input
                   type="checkbox"
                   id="assetActiveToggle"
                   checked={editingAsset.isActive !== false}
                   onChange={(e) => setEditingAsset({ ...editingAsset, isActive: e.target.checked })}
-                  className="w-4 h-4 text-indigo-600 rounded"
+                  className="w-3.5 h-3.5 text-indigo-600 rounded"
                 />
-                <label htmlFor="assetActiveToggle" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="assetActiveToggle" className="text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
                   Active Asset (Visible on assigned frontend sections)
                 </label>
               </div>
             </div>
 
             {/* Modal Footer */}
-            <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex items-center justify-between">
+            <div className="px-4 py-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex items-center justify-between shrink-0">
               <button
                 type="button"
                 onClick={() => setIsEditModalOpen(false)}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300"
+                className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleSaveModalAsset}
-                className="px-5 py-2 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/30"
+                className="px-4 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs transition-colors"
               >
-                {isCreating ? 'Create Asset' : 'Save Asset Changes'}
+                {isCreating ? 'Create Asset' : 'Save Changes'}
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ========================================================================= */}
-      {/* Asset Version History Drawer */}
+      {/* Asset Version History Drawer (Portaled & Fixed to Viewport) */}
       {/* ========================================================================= */}
-      {isVersionDrawerOpen && selectedAssetForHistory && (
-        <div className="fixed inset-0 z-50 overflow-hidden flex justify-end animate-fade-in">
+      {isVersionDrawerOpen && selectedAssetForHistory && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[100] overflow-hidden flex justify-end animate-fade-in">
           <div
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity"
             onClick={() => setIsVersionDrawerOpen(false)}
           />
 
-          <div className="relative w-full max-w-xl bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col h-full z-10">
+          <div className="relative w-full max-w-md bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col h-full z-10">
             {/* Drawer Header */}
-            <div className="px-6 py-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-950/60">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 border border-indigo-200 dark:border-indigo-800/80 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                  <History className="w-5 h-5" />
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-950/60 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 border border-indigo-200 dark:border-indigo-800/80 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+                  <History className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight">
                     Asset Version History
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    {selectedAssetForHistory.title} • Roll back with 1 click
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                    {selectedAssetForHistory.title}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsVersionDrawerOpen(false)}
-                className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Versions List */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
               {versionsLoading ? (
-                <div className="py-16 text-center text-slate-400 text-xs">
-                  <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                <div className="py-12 text-center text-slate-400 text-xs">
+                  <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                   Loading version timeline...
                 </div>
               ) : assetVersions.length === 0 ? (
-                <div className="py-12 text-center text-slate-400 text-xs border border-dashed border-slate-200 dark:border-slate-800 rounded-xl p-6">
+                <div className="py-8 text-center text-slate-400 text-xs border border-dashed border-slate-200 dark:border-slate-800 rounded-xl p-4">
                   No previous versions recorded for this asset yet. Edits made in the CMS generate recoverable snapshots automatically.
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-2.5">
                   {assetVersions.map((v, index) => {
                     const isLatest = index === 0;
 
                     return (
                       <div
                         key={v.id || v._id}
-                        className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs space-y-2"
+                        className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs space-y-1.5"
                       >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
                             <span className="font-bold text-xs text-slate-900 dark:text-white">
                               Version {v.versionNumber}
                             </span>
                             {isLatest && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300">
+                              <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300">
                                 Current
                               </span>
                             )}
@@ -985,21 +1102,21 @@ export default function AssetsPage() {
                             <button
                               type="button"
                               onClick={() => handleRestoreAssetVersion(v)}
-                              className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1 shadow-xs"
+                              className="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1 shadow-xs"
                             >
-                              <RotateCcw className="w-3 h-3" />
+                              <RotateCcw className="w-2.5 h-2.5" />
                               Restore
                             </button>
                           )}
                         </div>
 
-                        <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                        <p className="text-xs text-slate-700 dark:text-slate-300">
                           {v.summary || 'Asset parameter update'}
                         </p>
 
-                        <div className="flex items-center gap-2 text-[10px] text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">
-                          <Clock className="w-3 h-3" />
-                          <span>{new Date(v.createdAt).toLocaleString()}</span>
+                        <div className="flex items-center gap-2 text-[9px] text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">
+                          <Clock className="w-2.5 h-2.5" />
+                          <span>{new Date(v.createdAt).toLocaleDateString()}</span>
                           <span>•</span>
                           <span>by {v.author || 'Administrator'}</span>
                         </div>
@@ -1011,21 +1128,22 @@ export default function AssetsPage() {
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex items-center justify-between text-xs text-slate-500">
-              <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-                <ShieldAlert className="w-4 h-4 shrink-0" />
+            <div className="px-4 py-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex items-center justify-between text-xs text-slate-500 shrink-0">
+              <div className="flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
                 <span>Zero data loss rollback</span>
               </div>
               <button
                 type="button"
                 onClick={() => setIsVersionDrawerOpen(false)}
-                className="px-3.5 py-1.5 font-semibold rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                className="px-3 py-1 font-semibold rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs"
               >
                 Close
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Media Picker Modal */}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Upload, Check, Search, Image as ImageIcon } from 'lucide-react';
 import { mediaService } from '../../services/contentService';
 import { SEED_MEDIA } from '../../services/fallbackData';
@@ -62,57 +63,63 @@ export default function MediaPickerModal({ isOpen, onClose, onSelect, currentUrl
 
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-3xl h-[650px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+  const modalContent = (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
+      <div className="w-full max-w-3xl max-h-[80vh] h-[480px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-amber-400 flex items-center justify-center">
-              <ImageIcon className="w-4 h-4" />
+        <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-950/60 shrink-0">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <ImageIcon className="w-3.5 h-3.5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Media Library Picker</h3>
-              <p className="text-xs text-slate-500">Select an existing asset or upload a new photo</p>
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                Media Library Picker
+              </h3>
+              <p className="text-[10px] text-slate-500">Select an existing asset or upload a new photo</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
-            <X className="w-5 h-5" />
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Search & Upload Bar */}
-        <div className="p-4 bg-slate-50 dark:bg-slate-950/50 border-b border-slate-200 dark:border-slate-800 space-y-3">
-          <div className="flex items-center gap-4">
+        <div className="px-4 py-2 bg-slate-50/80 dark:bg-slate-950/40 border-b border-slate-200 dark:border-slate-800 space-y-1.5 shrink-0">
+          <div className="flex items-center gap-2.5">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-400" />
               <input
                 type="text"
                 placeholder="Search by title, filename, or usage..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white outline-none focus:border-indigo-500"
               />
             </div>
 
-            <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition-all">
-              <Upload className="w-3.5 h-3.5" />
-              <span>{uploading ? 'Uploading...' : 'Upload File'}</span>
+            <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition-all shrink-0">
+              <Upload className="w-3 h-3" />
+              <span>{uploading ? 'Uploading...' : 'Upload'}</span>
               <input type="file" accept="image/*,application/pdf" onChange={handleFileUpload} className="hidden" disabled={uploading} />
             </label>
           </div>
 
           {/* Category Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px]">
+          <div className="flex items-center gap-1 overflow-x-auto pb-0.5 text-[10px]">
             {categories.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setCategoryFilter(cat)}
-                className={`px-2.5 py-1 rounded-md font-medium whitespace-nowrap transition-colors ${
+                className={`px-2 py-0.5 rounded-md font-medium whitespace-nowrap transition-colors ${
                   categoryFilter === cat
                     ? 'bg-indigo-600 text-white font-semibold'
-                    : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300'
+                    : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700'
                 }`}
               >
                 {cat === 'all' ? 'All Assets' : cat}
@@ -122,7 +129,7 @@ export default function MediaPickerModal({ isOpen, onClose, onSelect, currentUrl
         </div>
 
         {/* Image Grid */}
-        <div className="flex-1 overflow-y-auto p-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+        <div className="flex-1 overflow-y-auto p-3 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
           {itemsToDisplay.map((img, i) => {
             const rawUrl = img.url || img.file_url;
             const isChosen = selected === rawUrl;
@@ -130,31 +137,38 @@ export default function MediaPickerModal({ isOpen, onClose, onSelect, currentUrl
               <div
                 key={img.id || i}
                 onClick={() => setSelected(rawUrl)}
-                className={`group relative rounded-xl overflow-hidden cursor-pointer border-2 transition-all flex flex-col justify-between ${
-                  isChosen ? 'border-indigo-600 shadow-md ring-2 ring-indigo-500/20' : 'border-slate-200 dark:border-slate-800 hover:border-indigo-400'
+                className={`group relative rounded-lg overflow-hidden cursor-pointer border transition-all flex flex-col justify-between ${
+                  isChosen
+                    ? 'border-indigo-600 ring-2 ring-indigo-500/25 shadow-xs bg-indigo-50/20 dark:bg-indigo-950/20'
+                    : 'border-slate-200 dark:border-slate-800 hover:border-indigo-400 bg-white dark:bg-slate-900'
                 }`}
               >
-                <div className="h-28 w-full bg-slate-100 dark:bg-slate-800 relative overflow-hidden">
-                  <img src={resolveImageUrl(rawUrl)} alt={img.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                <div className="h-20 w-full bg-slate-100 dark:bg-slate-800 relative overflow-hidden">
+                  <img
+                    src={resolveImageUrl(rawUrl)}
+                    alt={img.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                    loading="lazy"
+                  />
                   {img.dimensions && (
-                    <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[9px] font-mono">
+                    <span className="absolute bottom-1 right-1 px-1 py-0.2 rounded bg-black/70 text-white text-[8px] font-mono leading-none">
                       {img.dimensions}
                     </span>
                   )}
                 </div>
-                <div className="p-2 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800">
-                  <div className="text-[11px] font-semibold truncate text-slate-900 dark:text-white">
+                <div className="p-1.5 border-t border-slate-100 dark:border-slate-800/80">
+                  <div className="text-[10px] font-semibold truncate text-slate-900 dark:text-white leading-tight">
                     {img.title}
                   </div>
                   {img.usedIn && (
-                    <div className="text-[10px] text-slate-400 truncate mt-0.5">
-                      Used in: {img.usedIn}
+                    <div className="text-[9px] text-slate-400 truncate mt-0.5">
+                      {img.usedIn}
                     </div>
                   )}
                 </div>
                 {isChosen && (
-                  <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-md">
-                    <Check className="w-3.5 h-3.5" />
+                  <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+                    <Check className="w-3 h-3" />
                   </div>
                 )}
               </div>
@@ -163,15 +177,15 @@ export default function MediaPickerModal({ isOpen, onClose, onSelect, currentUrl
         </div>
 
         {/* Footer */}
-        <div className="p-4 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
-          <div className="text-xs text-slate-500 truncate max-w-md">
-            Selected: <span className="font-mono text-slate-800 dark:text-slate-200">{selected || 'None'}</span>
+        <div className="px-4 py-2 bg-slate-50/80 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+          <div className="text-[11px] text-slate-500 truncate max-w-sm">
+            Selected: <span className="font-mono text-slate-800 dark:text-slate-200 font-semibold">{selected ? selected.split('/').pop() : 'None'}</span>
           </div>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200 dark:hover:bg-slate-800"
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
             >
               Cancel
             </button>
@@ -182,7 +196,7 @@ export default function MediaPickerModal({ isOpen, onClose, onSelect, currentUrl
                 onSelect(selected);
                 onClose();
               }}
-              className="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold"
+              className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition-colors"
             >
               Confirm Selection
             </button>
@@ -191,4 +205,6 @@ export default function MediaPickerModal({ isOpen, onClose, onSelect, currentUrl
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }
