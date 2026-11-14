@@ -1,0 +1,208 @@
+import { useState, useEffect, useMemo } from 'react';
+import apiClient from '../services/apiClient';
+
+/**
+ * useCmsPage - Seamless Dynamic CMS hydration hook for frontend pages.
+ * Fetches page sections, reusable components, and SEO metadata from MongoDB / CMS store
+ * while preserving 100% of the authentic architectural UI, animations, and typography.
+ */
+export function useCmsPage(pathOrSlug) {
+  const [cmsPage, setCmsPage] = useState(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = localStorage.getItem('bothra_admin_pages');
+      if (!raw) return null;
+      const list = JSON.parse(raw);
+      if (!Array.isArray(list)) return null;
+      return (
+        list.find(
+          (p) =>
+            p.status !== 'draft' &&
+            (p.path === pathOrSlug ||
+              p.slug === pathOrSlug ||
+              p.id === pathOrSlug ||
+              (pathOrSlug === '/' && (p.slug === 'home' || p.id === 'pg_home')))
+        ) || null
+      );
+    } catch {
+      return null;
+    }
+  });
+
+  const [dynamicProjects, setDynamicProjects] = useState(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = localStorage.getItem('bothra_admin_projects');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [dynamicFaqs, setDynamicFaqs] = useState(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = localStorage.getItem('bothra_admin_faqs');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [dynamicTestimonials, setDynamicTestimonials] = useState(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = localStorage.getItem('bothra_admin_testimonials');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const refreshFromLocalStorage = () => {
+    if (typeof window === 'undefined') return;
+    try {
+      const rawPages = localStorage.getItem('bothra_admin_pages');
+      if (rawPages) {
+        const list = JSON.parse(rawPages);
+        const match = list.find(
+          (p) =>
+            p.status !== 'draft' &&
+            (p.path === pathOrSlug ||
+              p.slug === pathOrSlug ||
+              p.id === pathOrSlug ||
+              (pathOrSlug === '/' && (p.slug === 'home' || p.id === 'pg_home')))
+        );
+        if (match) setCmsPage(match);
+      }
+
+      const rawPrj = localStorage.getItem('bothra_admin_projects');
+      if (rawPrj) setDynamicProjects(JSON.parse(rawPrj));
+
+      const rawFaqs = localStorage.getItem('bothra_admin_faqs');
+      if (rawFaqs) setDynamicFaqs(JSON.parse(rawFaqs));
+
+      const rawTest = localStorage.getItem('bothra_admin_testimonials');
+      if (rawTest) setDynamicTestimonials(JSON.parse(rawTest));
+    } catch {}
+  };
+
+  useEffect(() => {
+    let isMounted = true;
+
+    // Asynchronously resolve page from API
+    async function fetchFromApi() {
+      try {
+        const endpoint =
+          pathOrSlug.startsWith('/')
+            ? `/public/pages/resolve?path=${encodeURIComponent(pathOrSlug)}`
+            : `/public/pages/${encodeURIComponent(pathOrSlug)}`;
+
+        const res = await apiClient.get(endpoint);
+        if (isMounted && res.success && res.data) {
+          setCmsPage(res.data);
+        }
+      } catch (err) {
+        // network or serverless offline - handled gracefully
+      }
+    }
+
+    fetchFromApi();
+
+    // Listen for live CMS update events
+    const handleCmsUpdate = (e) => {
+      refreshFromLocalStorage();
+    };
+
+    window.addEventListener('bothra_cms_update', handleCmsUpdate);
+    window.addEventListener('storage', handleCmsUpdate);
+
+    return () => {
+      isMounted = false;
+      window.removeEventListener('bothra_cms_update', handleCmsUpdate);
+      window.removeEventListener('storage', handleCmsUpdate);
+    };
+  }, [pathOrSlug]);
+
+  // Apply Document SEO automatically
+  useEffect(() => {
+    if (!cmsPage) return;
+
+    const seoTitle = cmsPage.seo?.title || cmsPage.seo_title;
+    if (seoTitle) {
+      document.title = seoTitle;
+    }
+
+    const seoDesc = cmsPage.seo?.description || cmsPage.seo_description;
+    if (seoDesc) {
+      let metaDesc = document.querySelector('meta[name="description"]');
+      if (!metaDesc) {
+        metaDesc = document.createElement('meta');
+        metaDesc.name = 'description';
+        document.head.appendChild(metaDesc);
+      }
+      metaDesc.content = seoDesc;
+    }
+
+    const canonical = cmsPage.seo?.canonicalUrl || cmsPage.canonical_url;
+    if (canonical) {
+      let linkCan = document.querySelector('link[rel="canonical"]');
+      if (!linkCan) {
+        linkCan = document.createElement('link');
+        linkCan.rel = 'canonical';
+        document.head.appendChild(linkCan);
+      }
+      linkCan.href = canonical;
+    }
+  }, [cmsPage]);
+
+  // Helper dictionary of sections
+  const sectionMap = useMemo(() => {
+    const map = {};
+    if (!cmsPage || !Array.isArray(cmsPage.sections)) return map;
+
+    cmsPage.sections.forEach((sec, idx) => {
+      const type = sec.section_type || sec.type;
+      const key = sec.id || type || `sec_${idx}`;
+      const data = sec.section_data || sec.config || sec.data || {};
+      const isVisible = sec.is_enabled !== false;
+      const order = sec.display_order !== undefined ? sec.display_order : idx + 1;
+
+      const val = { isVisible, order, data, raw: sec };
+      map[key] = val;
+      if (type && !map[type]) {
+        map[type] = val;
+      }
+    });
+
+    return map;
+  }, [cmsPage]);
+
+  const getSectionData = (key, defaultValues = {}) => {
+    const sec = sectionMap[key];
+    if (!sec) return { isVisible: true, ...defaultValues };
+    return {
+      isVisible: sec.isVisible,
+      ...defaultValues,
+      ...sec.data,
+    };
+  };
+
+  const isSectionVisible = (key) => {
+    const sec = sectionMap[key];
+    if (!sec) return true;
+    return sec.isVisible !== false;
+  };
+
+  return {
+    page: cmsPage,
+    sectionMap,
+    getSectionData,
+    isSectionVisible,
+    dynamicProjects,
+    dynamicFaqs,
+    dynamicTestimonials,
+  };
+}
+
+export default useCmsPage;

@@ -5,6 +5,8 @@ import PageHero from '../components/ui/PageHero.jsx'
 import TestimonialMarquee from '../components/sections/TestimonialMarquee.jsx'
 import { buildMailto, site } from '../data/site.js'
 import contactService from '../services/contactService.js'
+import useCmsPage from '../hooks/useCmsPage.js'
+import { resolveImageUrl } from '../utils/url.js'
 
 export default function ContactPage() {
   const [submissionState, setSubmissionState] = useState(null)
@@ -59,13 +61,21 @@ export default function ContactPage() {
     }
   }
 
+  const { getSectionData } = useCmsPage('/contact')
+  const heroSec = getSectionData('sec_contact_hero', {
+    subheading: 'Contact',
+    heading: 'Let’s start a conversation.',
+    description: 'Fill out the inquiry form below to connect with our architectural and development leadership.',
+    imageUrl: '/architecture-curved-white-facade.jpg',
+  })
+
   return (
     <>
       <PageHero
-        eyebrow="Contact"
-        title="Let’s start a conversation."
-        description="Fill out the inquiry form below to connect with our architectural and development leadership."
-        image="/architecture-curved-white-facade.jpg"
+        eyebrow={heroSec.subheading || 'Contact'}
+        title={heroSec.heading || 'Let’s start a conversation.'}
+        description={heroSec.description || 'Fill out the inquiry form below to connect with our architectural and development leadership.'}
+        image={resolveImageUrl(heroSec.imageUrl || '/architecture-curved-white-facade.jpg')}
         size="compact"
       />
 

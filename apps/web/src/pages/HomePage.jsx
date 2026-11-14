@@ -1,5 +1,5 @@
 import { ArrowUpRight, Plus } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { cubicBezier, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import Button from '../components/ui/Button.jsx'
@@ -8,30 +8,141 @@ import TestimonialMarquee from '../components/sections/TestimonialMarquee.jsx'
 import useReveal from '../animations/useReveal.js'
 import useTypewriter from '../animations/useTypewriter.js'
 import { groupBusinesses } from '../data/groupBusinesses.js'
-import { faqItems } from '../data/faq.js'
-import { projects } from '../data/projects.js'
+import { faqItems as defaultFaqItems } from '../data/faq.js'
+import { projects as defaultProjects } from '../data/projects.js'
 import { resolveImageUrl } from '../utils/url.js'
+import useCmsPage from '../hooks/useCmsPage.js'
 
-const photos = {
-  hero: resolveImageUrl('/city-office-skyline.jpg'),
-  detail: resolveImageUrl('/architecture-curved-white-facade.jpg'),
-  structure: resolveImageUrl('/blue-glass-tower-angle.jpg'),
-  horizon: resolveImageUrl('/architecture-white-tower.jpg'),
-}
-
-const featuredProjects = ['Completed', 'Ongoing', 'Upcoming']
-  .map((status) => projects.find((project) => project.status === status))
-  .filter(Boolean)
-
-const heroHeadingLines = ['BUILDING', 'SPACES.', 'SHAPING TOMORROW.']
 const cinematicEase = cubicBezier(0.25, 0.1, 0.25, 1)
 
 export default function HomePage() {
   useReveal()
   const [openFaq, setOpenFaq] = useState(0)
-  const { visibleText, isTyping } = useTypewriter(heroHeadingLines.join(''))
   const heroRef = useRef(null)
   const prefersReducedMotion = useReducedMotion()
+
+  // Dynamic CMS Hydration Hook
+  const {
+    getSectionData,
+    isSectionVisible,
+    dynamicProjects,
+    dynamicFaqs,
+  } = useCmsPage('/')
+
+  // Section 1: Hero
+  const heroSec = getSectionData('sec_home_hero', {
+    heading: 'BUILDING SPACES. SHAPING TOMORROW.',
+    subheading: 'A construction & development brand',
+    description: 'Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.',
+    buttonLabel: 'Explore projects',
+    buttonUrl: '/projects',
+    secondaryBtnLabel: 'Discover our story',
+    secondaryBtnUrl: '/about-us',
+    backgroundImage: '/city-office-skyline.jpg',
+  })
+
+  // Section 2: Intro
+  const introSec = getSectionData('sec_home_intro', {
+    heading: 'Good spaces start with good questions.',
+    subheading: 'A considered beginning',
+    description: 'Bothra Buildtech is a construction and real-estate development brand. Company history, capabilities and project information will be added here once approved details are available.',
+    imageUrl: '/architecture-curved-white-facade.jpg',
+    secondaryImageUrl: '/blue-glass-tower-angle.jpg',
+    buttonLabel: 'Discover more',
+    buttonUrl: '/about-us',
+  })
+
+  // Section 3: Statement
+  const statementSec = getSectionData('sec_home_statement', {
+    heading: 'Place, purpose and possibility.',
+    subheading: 'Our approach',
+    description: 'We believe the built environment should feel considered at every scale. Our specific approach and services are being confirmed.',
+    primaryBtnUrl: '/about-us',
+  })
+
+  // Section 4: Projects
+  const projectsSec = getSectionData('sec_home_projects', {
+    heading: 'Our projects',
+    subheading: 'Selected work',
+    subtitle: 'A look across completed, ongoing and upcoming developments. Project details are being verified before final publication.',
+    buttonLabel: 'View all projects',
+    buttonUrl: '/projects',
+  })
+
+  // Section 5: Process
+  const processSec = getSectionData('sec_home_process', {
+    heading: 'Thoughtful at every step.',
+    subheading: 'From idea to place',
+    description: 'A clear framework helps every decision feel connected. Company-specific processes are pending approval.',
+  })
+
+  // Section 6: Group Businesses
+  const groupSec = getSectionData('sec_home_group', {
+    heading: 'A broader point of view.',
+    subheading: 'Business references',
+    description: 'The following names and official references were supplied for review. Their relationship to Bothra Buildtech has not been confirmed.',
+    buttonLabel: 'View all business references',
+    buttonUrl: '/other-businesses',
+    imageUrl: '/architecture-geometric-facade.jpg',
+  })
+
+  // Section 7: FAQs
+  const faqSec = getSectionData('sec_home_faq', {
+    heading: 'Good to know.',
+    subheading: 'A few answers',
+    description: 'We’ll add company-specific answers as information is confirmed.',
+    buttonLabel: 'Ask a question',
+    buttonUrl: '/contact',
+  })
+
+  // Section 8: CTA
+  const contactSec = getSectionData('sec_home_cta', {
+    heading: 'Let’s build what’s next.',
+    subheading: 'Start a conversation',
+    description: 'For project or company inquiries, reach out to our team.',
+    buttonLabel: 'Contact us',
+    buttonUrl: '/contact',
+  })
+
+  // Parse hero heading lines
+  const heroHeadingLines = useMemo(() => {
+    const rawHeading = heroSec.heading || 'BUILDING SPACES. SHAPING TOMORROW.'
+    if (rawHeading.includes('\n')) {
+      return rawHeading.split('\n').filter(Boolean)
+    }
+    if (rawHeading.includes('BUILDING SPACES. SHAPING TOMORROW.')) {
+      return ['BUILDING', 'SPACES.', 'SHAPING TOMORROW.']
+    }
+    const words = rawHeading.split(' ')
+    if (words.length <= 3) return words
+    const mid = Math.ceil(words.length / 2)
+    return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')]
+  }, [heroSec.heading])
+
+  const { visibleText, isTyping } = useTypewriter(heroHeadingLines.join(''))
+
+  const heroBgUrl = resolveImageUrl(heroSec.backgroundImage || '/city-office-skyline.jpg')
+  const introImg1 = resolveImageUrl(introSec.imageUrl || '/architecture-curved-white-facade.jpg')
+  const introImg2 = resolveImageUrl(introSec.secondaryImageUrl || '/blue-glass-tower-angle.jpg')
+  const groupImg = resolveImageUrl(groupSec.imageUrl || '/architecture-geometric-facade.jpg')
+
+  // Reusable active projects
+  const activeProjects = useMemo(() => {
+    if (dynamicProjects && Array.isArray(dynamicProjects) && dynamicProjects.length > 0) {
+      return dynamicProjects.slice(0, 3)
+    }
+    return ['Completed', 'Ongoing', 'Upcoming']
+      .map((status) => defaultProjects.find((project) => project.status === status))
+      .filter(Boolean)
+  }, [dynamicProjects])
+
+  // Active FAQs
+  const activeFaqs = useMemo(() => {
+    if (dynamicFaqs && Array.isArray(dynamicFaqs) && dynamicFaqs.length > 0) {
+      return dynamicFaqs.map((f) => [f.question, f.answer])
+    }
+    return defaultFaqItems
+  }, [dynamicFaqs])
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -78,83 +189,278 @@ export default function HomePage() {
     { ease: cinematicEase }
   )
 
-  return <>
-    <section className="home-hero" ref={heroRef} style={{ '--hero-image': `url(${photos.hero})` }}>
-      {/* Scroll-driven background scaling and blur */}
-      <motion.div
-        className="home-hero__media"
-        style={{
-          scale: bgScale,
-          filter: bgBlur,
-        }}
-        aria-hidden="true"
-      >
-        <div
-          className="home-hero__bg-image"
-          style={{ backgroundImage: `url(${photos.hero})` }}
-        />
-        <motion.div
-          className="home-hero__overlay"
-          style={{ opacity: overlayOpacity }}
-        />
-      </motion.div>
+  return (
+    <>
+      {/* 1. Hero Section */}
+      {isSectionVisible('sec_home_hero') && (
+        <section className="home-hero" ref={heroRef} style={{ '--hero-image': `url(${heroBgUrl})` }}>
+          <motion.div
+            className="home-hero__media"
+            style={{
+              scale: bgScale,
+              filter: bgBlur,
+            }}
+            aria-hidden="true"
+          >
+            <div
+              className="home-hero__bg-image"
+              style={{ backgroundImage: `url(${heroBgUrl})` }}
+            />
+            <motion.div
+              className="home-hero__overlay"
+              style={{ opacity: overlayOpacity }}
+            />
+          </motion.div>
 
-      {/* Grid mark line fading in sync with content */}
-      <motion.div
-        className="hero-grid-mark"
-        aria-hidden="true"
-        style={{ opacity: contentOpacity }}
-      />
+          <motion.div
+            className="hero-grid-mark"
+            aria-hidden="true"
+            style={{ opacity: contentOpacity }}
+          />
 
-      {/* Scroll-driven upward movement and text opacity fade */}
-      <motion.div
-        className="wrap hero-content"
-        style={{
-          y: contentY,
-          opacity: contentOpacity,
-        }}
-      >
-        <span className="eyebrow">A construction & development brand</span>
-        <h1 aria-label={heroHeadingLines.join(' ')}>
-          {heroHeadingLines.map((line, index) => {
-            const lineStart = heroHeadingLines.slice(0, index).reduce((length, previousLine) => length + previousLine.length, 0)
-            const text = visibleText.slice(lineStart, lineStart + line.length)
-            const isTypingLine = isTyping && visibleText.length >= lineStart && (visibleText.length < lineStart + line.length || (index === heroHeadingLines.length - 1 && visibleText.length === lineStart + line.length))
-            return (
-              <span className="home-hero__typed-line" key={line} aria-hidden="true">
-                {index === 1 ? <em>{text}</em> : text}
-                {isTypingLine && <span className="typewriter-cursor" />}
-              </span>
-            )
-          })}
-        </h1>
-        <div className="hero-bottom">
-          <p>Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.</p>
-          <div className="hero-actions">
-            <Button to="/projects">Explore projects</Button>
-            <Button to="/about-us" variant="outline">Discover our story</Button>
+          <motion.div
+            className="wrap hero-content"
+            style={{
+              y: contentY,
+              opacity: contentOpacity,
+            }}
+          >
+            <span className="eyebrow">{heroSec.subheading || 'A construction & development brand'}</span>
+            <h1 aria-label={heroHeadingLines.join(' ')}>
+              {heroHeadingLines.map((line, index) => {
+                const lineStart = heroHeadingLines.slice(0, index).reduce((len, prev) => len + prev.length, 0)
+                const text = visibleText.slice(lineStart, lineStart + line.length)
+                const isTypingLine =
+                  isTyping &&
+                  visibleText.length >= lineStart &&
+                  (visibleText.length < lineStart + line.length ||
+                    (index === heroHeadingLines.length - 1 && visibleText.length === lineStart + line.length))
+                return (
+                  <span className="home-hero__typed-line" key={line + index} aria-hidden="true">
+                    {index === 1 ? <em>{text}</em> : text}
+                    {isTypingLine && <span className="typewriter-cursor" />}
+                  </span>
+                )
+              })}
+            </h1>
+            <div className="hero-bottom">
+              <p>{heroSec.description || 'Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.'}</p>
+              <div className="hero-actions">
+                <Button to={heroSec.buttonUrl || '/projects'}>{heroSec.buttonLabel || 'Explore projects'}</Button>
+                <Button to={heroSec.secondaryBtnUrl || '/about-us'} variant="outline">
+                  {heroSec.secondaryBtnLabel || 'Discover our story'}
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+
+          <div className="home-hero__bottom-feather" aria-hidden="true" />
+        </section>
+      )}
+
+      {/* 2. Intro Section */}
+      {isSectionVisible('sec_home_intro') && (
+        <section className="section intro-section" id="introduction">
+          <div className="wrap intro-grid">
+            <div data-reveal>
+              <span className="eyebrow">{introSec.subheading || 'A considered beginning'}</span>
+              <h2>{introSec.heading || 'Good spaces start with good questions.'}</h2>
+              <p>{introSec.description || introSec.content}</p>
+              <Button to={introSec.buttonUrl || '/about-us'} variant="outline">
+                {introSec.buttonLabel || 'Discover more'}
+              </Button>
+            </div>
+            <ParallaxRevealImage
+              src={introImg1}
+              alt="Curving white architectural facade"
+              className="intro-image image-frame"
+              parallaxStrength={70}
+              data-reveal
+            >
+              <span className="image-caption">Spaces shaped by intention</span>
+            </ParallaxRevealImage>
+            <div className="intro-aside" data-reveal>
+              <span>Design, construction and development</span>
+              <ParallaxRevealImage
+                src={introImg2}
+                alt="Blue glass tower seen from below"
+                className="image-frame"
+                parallaxStrength={40}
+              />
+            </div>
           </div>
-        </div>
-      </motion.div>
+        </section>
+      )}
 
-      {/* Smooth gradient transition to next section */}
-      <div className="home-hero__bottom-feather" aria-hidden="true" />
-    </section>
+      {/* 3. Statement Band */}
+      {isSectionVisible('sec_home_statement') && (
+        <section className="statement-band">
+          <div className="wrap statement-grid">
+            <span className="eyebrow">{statementSec.subheading || 'Our approach'}</span>
+            <h2>{statementSec.heading || 'Place, purpose and possibility.'}</h2>
+            <p>{statementSec.description}</p>
+            <Link className="round-link" to={statementSec.primaryBtnUrl || '/about-us'} aria-label="Read about our approach">
+              <ArrowUpRight />
+            </Link>
+          </div>
+        </section>
+      )}
 
-    <section className="section intro-section" id="introduction"><div className="wrap intro-grid"><div data-reveal><span className="eyebrow">A considered beginning</span><h2>Good spaces start with <i>good questions.</i></h2><p>Bothra Buildtech is a construction and real-estate development brand. Company history, capabilities and project information will be added here once approved details are available.</p><Button to="/about-us" variant="outline">Discover more</Button></div><ParallaxRevealImage src={photos.detail} alt="Curving white architectural facade" className="intro-image image-frame" parallaxStrength={70} data-reveal><span className="image-caption">Spaces shaped by intention</span></ParallaxRevealImage><div className="intro-aside" data-reveal><span>Design, construction and development</span><ParallaxRevealImage src={photos.structure} alt="Blue glass tower seen from below" className="image-frame" parallaxStrength={40} /></div></div></section>
+      {/* 4. Projects Preview Grid */}
+      {isSectionVisible('sec_home_projects') && (
+        <section className="section project-preview">
+          <div className="wrap">
+            <div className="section-heading project-preview-heading" data-reveal>
+              <div>
+                <span className="eyebrow">{projectsSec.subheading || 'Selected work'}</span>
+                <h2>{projectsSec.heading || 'Our projects'}</h2>
+                <p>{projectsSec.subtitle || projectsSec.description}</p>
+              </div>
+              <Button to={projectsSec.buttonUrl || '/projects'} variant="outline">
+                {projectsSec.buttonLabel || 'View all projects'}
+              </Button>
+            </div>
+            <div className="home-project-grid">
+              {activeProjects.map((project) => (
+                <Link
+                  className="home-project-card"
+                  to={`/projects/${project.slug}`}
+                  key={project.slug || project.id}
+                  data-reveal
+                >
+                  <div className="home-project-card__media">
+                    <img
+                      src={resolveImageUrl(project.image)}
+                      alt={project.name}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <span className={`project-status-tag project-status-tag--${(project.status || 'ongoing').toLowerCase()}`}>
+                      {project.status}
+                    </span>
+                  </div>
+                  <div className="home-project-card__body">
+                    <span className="home-project-card__meta">
+                      {project.category}, {project.location}
+                    </span>
+                    <h3>{project.name}</h3>
+                    <p>{project.tagline}</p>
+                    <span className="home-project-card__cta">
+                      View project <ArrowUpRight size={16} aria-hidden="true" />
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
-    <section className="statement-band"><div className="wrap statement-grid"><span className="eyebrow">Our approach</span><h2>Place, purpose<br /><span>and possibility.</span></h2><p>We believe the built environment should feel considered at every scale. Our specific approach and services are being confirmed.</p><Link className="round-link" to="/about-us" aria-label="Read about our approach"><ArrowUpRight /></Link></div></section>
+      {/* 5. Process Section */}
+      {isSectionVisible('sec_home_process') && (
+        <section className="section process-section">
+          <div className="wrap">
+            <div className="section-heading" data-reveal>
+              <span className="eyebrow">{processSec.subheading || 'From idea to place'}</span>
+              <h2>{processSec.heading || 'Thoughtful at every step.'}</h2>
+              <p>{processSec.description}</p>
+            </div>
+            <div className="process-grid">
+              {[
+                ['01', 'Plan', 'Start with place, people and purpose.'],
+                ['02', 'Build', 'Bring the vision into physical form.'],
+                ['03', 'Deliver', 'Create a lasting sense of place.'],
+              ].map(([number, title, copy]) => (
+                <article className="process-item" key={number} data-reveal>
+                  <span>{number}</span>
+                  <h3>{title}</h3>
+                  <p>{copy}</p>
+                  <div className="process-line" />
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
-    <section className="section project-preview"><div className="wrap"><div className="section-heading project-preview-heading" data-reveal><div><span className="eyebrow">Selected work</span><h2>Our projects</h2><p>A look across completed, ongoing and upcoming developments. Project details are being verified before final publication.</p></div><Button to="/projects" variant="outline">View all projects</Button></div><div className="home-project-grid">{featuredProjects.map((project) => <Link className="home-project-card" to={`/projects/${project.slug}`} key={project.slug} data-reveal><div className="home-project-card__media"><img src={resolveImageUrl(project.image)} alt={project.name} loading="lazy" decoding="async" /><span className={`project-status-tag project-status-tag--${project.status.toLowerCase()}`}>{project.status}</span></div><div className="home-project-card__body"><span className="home-project-card__meta">{project.category}, {project.location}</span><h3>{project.name}</h3><p>{project.tagline}</p><span className="home-project-card__cta">View project <ArrowUpRight size={16} aria-hidden="true" /></span></div></Link>)}</div></div></section>
+      {/* 6. Group Preview Section */}
+      {isSectionVisible('sec_home_group') && (
+        <section className="group-preview">
+          <ParallaxRevealImage
+            src={groupImg}
+            alt="Geometric architectural facade"
+            className="group-photo"
+            parallaxStrength={65}
+          />
+          <div className="group-copy">
+            <div className="section-heading" data-reveal>
+              <span className="eyebrow">{groupSec.subheading || 'Business references'}</span>
+              <h2>{groupSec.heading || 'A broader point of view.'}</h2>
+              <p>{groupSec.description}</p>
+            </div>
+            <div className="group-link-list">
+              {groupBusinesses.map((business, index) => (
+                <Link to="/other-businesses" key={business.slug}>
+                  <span>0{index + 1}</span>
+                  <b>{business.name}</b>
+                  <ArrowUpRight size={18} />
+                </Link>
+              ))}
+            </div>
+            <Button to={groupSec.buttonUrl || '/other-businesses'} variant="outline">
+              {groupSec.buttonLabel || 'View all business references'}
+            </Button>
+          </div>
+        </section>
+      )}
 
-    <section className="section process-section"><div className="wrap"><div className="section-heading" data-reveal><span className="eyebrow">From idea to place</span><h2>Thoughtful at<br />every step.</h2><p>A clear framework helps every decision feel connected. Company-specific processes are pending approval.</p></div><div className="process-grid">{[['01', 'Plan', 'Start with place, people and purpose.'], ['02', 'Build', 'Bring the vision into physical form.'], ['03', 'Deliver', 'Create a lasting sense of place.']].map(([number, title, copy]) => <article className="process-item" key={number} data-reveal><span>{number}</span><h3>{title}</h3><p>{copy}</p><div className="process-line" /></article>)}</div></div></section>
+      {/* 7. FAQ Section */}
+      {isSectionVisible('sec_home_faq') && (
+        <section className="section faq-section">
+          <div className="wrap faq-layout">
+            <div className="section-heading" data-reveal>
+              <span className="eyebrow">{faqSec.subheading || 'A few answers'}</span>
+              <h2>{faqSec.heading || 'Good to know.'}</h2>
+              <p>{faqSec.description}</p>
+              <Button to={faqSec.buttonUrl || '/contact'} variant="outline">
+                {faqSec.buttonLabel || 'Ask a question'}
+              </Button>
+            </div>
+            <div className="faq-list">
+              {activeFaqs.map(([question, answer], index) => (
+                <article className="faq-item" key={question}>
+                  <button
+                    type="button"
+                    aria-expanded={openFaq === index}
+                    onClick={() => setOpenFaq((curr) => (curr === index ? -1 : index))}
+                  >
+                    <span>{question}</span>
+                    <Plus size={18} aria-hidden="true" />
+                  </button>
+                  {openFaq === index && <p>{answer}</p>}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
-    <section className="group-preview"><ParallaxRevealImage src="/architecture-geometric-facade.jpg" alt="Geometric architectural facade" className="group-photo" parallaxStrength={65} /><div className="group-copy"><div className="section-heading" data-reveal><span className="eyebrow">Business references</span><h2>A broader<br />point of view.</h2><p>The following names and official references were supplied for review. Their relationship to Bothra Buildtech has not been confirmed.</p></div><div className="group-link-list">{groupBusinesses.map((business, index) => <Link to="/other-businesses" key={business.slug}><span>0{index + 1}</span><b>{business.name}</b><ArrowUpRight size={18} /></Link>)}</div><Button to="/other-businesses" variant="outline">View all business references</Button></div></section>
+      {/* 8. Testimonials Section */}
+      {isSectionVisible('sec_home_testimonials') && <TestimonialMarquee />}
 
-    <section className="section faq-section"><div className="wrap faq-layout"><div className="section-heading" data-reveal><span className="eyebrow">A few answers</span><h2>Good to know.</h2><p>We’ll add company-specific answers as information is confirmed.</p><Button to="/contact" variant="outline">Ask a question</Button></div><div className="faq-list">{faqItems.map(([question, answer], index) => <article className="faq-item" key={question}><button type="button" aria-expanded={openFaq === index} onClick={() => setOpenFaq((current) => current === index ? -1 : index)}><span>{question}</span><Plus size={18} aria-hidden="true" /></button>{openFaq === index && <p>{answer}</p>}</article>)}</div></div></section>
-
-    <TestimonialMarquee />
-
-    <section className="contact-band" style={{ '--contact-image': `url(${photos.hero})` }}><div className="wrap contact-band-inner"><span className="eyebrow">Start a conversation</span><h2>Let’s build<br />what’s next.</h2><p>For project or company inquiries, reach out to our team.</p><Button to="/contact" variant="light">Contact us</Button></div></section>
-  </>
+      {/* 9. Contact Band Section */}
+      {isSectionVisible('sec_home_cta') && (
+        <section className="contact-band" style={{ '--contact-image': `url(${heroBgUrl})` }}>
+          <div className="wrap contact-band-inner">
+            <span className="eyebrow">{contactSec.subheading || 'Start a conversation'}</span>
+            <h2>{contactSec.heading || 'Let’s build what’s next.'}</h2>
+            <p>{contactSec.description || 'For project or company inquiries, reach out to our team.'}</p>
+            <Button to={contactSec.buttonUrl || '/contact'} variant="light">
+              {contactSec.buttonLabel || 'Contact us'}
+            </Button>
+          </div>
+        </section>
+      )}
+    </>
+  )
 }

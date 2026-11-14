@@ -151,6 +151,23 @@ export async function apiRequest(endpoint, options = {}) {
   // 3. Pages
   if (cleanEndpoint.startsWith('/pages')) {
     let items = getStoredItems('pages', SEED_FALLBACK.pages);
+    if (cleanEndpoint.includes('/publish') || cleanEndpoint.includes('/unpublish')) {
+      const idMatch = cleanEndpoint.match(/^\/pages\/([^/?]+)/);
+      const id = idMatch ? idMatch[1] : null;
+      const isPub = cleanEndpoint.includes('/publish') && !cleanEndpoint.includes('/unpublish');
+      items = items.map((pg) => (pg.id === id || pg._id === id || pg.slug === id ? { ...pg, status: isPub ? 'published' : 'draft', updatedAt: new Date().toISOString() } : pg));
+      setStoredItems('pages', items);
+      return { success: true, message: `Page ${isPub ? 'published' : 'unpublished'} successfully` };
+    }
+    if (cleanEndpoint.includes('/revisions')) {
+      return { success: true, data: [] };
+    }
+    if (cleanEndpoint.includes('/preview')) {
+      const idMatch = cleanEndpoint.match(/^\/pages\/([^/?]+)/);
+      const id = idMatch ? idMatch[1] : null;
+      const page = items.find((pg) => pg.id === id || pg._id === id || pg.slug === id) || items[0];
+      return { success: true, data: { preview_url: `${page.path || '/'}` } };
+    }
     if (method === 'GET') {
       const idMatch = cleanEndpoint.match(/^\/pages\/([^/?]+)/);
       if (idMatch) {
@@ -161,7 +178,7 @@ export async function apiRequest(endpoint, options = {}) {
     }
     if (method === 'POST') {
       const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
-      const newItem = { id: `page_${Date.now()}`, ...body, sections: body.sections || [] };
+      const newItem = { id: `page_${Date.now()}`, ...body, sections: body.sections || [], updatedAt: new Date().toISOString() };
       items = [...items, newItem];
       setStoredItems('pages', items);
       return { success: true, data: newItem };
@@ -170,7 +187,7 @@ export async function apiRequest(endpoint, options = {}) {
       const idMatch = cleanEndpoint.match(/^\/pages\/([^/?]+)/);
       const id = idMatch ? idMatch[1] : null;
       const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
-      items = items.map((pg) => (pg.id === id || pg._id === id || pg.slug === id ? { ...pg, ...body } : pg));
+      items = items.map((pg) => (pg.id === id || pg._id === id || pg.slug === id ? { ...pg, ...body, updatedAt: new Date().toISOString() } : pg));
       setStoredItems('pages', items);
       return { success: true, data: body };
     }
@@ -194,9 +211,142 @@ export async function apiRequest(endpoint, options = {}) {
       setStoredItems('testimonials', items);
       return { success: true, data: newItem };
     }
+    if (method === 'PUT') {
+      const idMatch = cleanEndpoint.match(/^\/testimonials\/([^/?]+)/);
+      const id = idMatch ? idMatch[1] : null;
+      const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
+      items = items.map((t) => (t.id === id || t._id === id ? { ...t, ...body } : t));
+      setStoredItems('testimonials', items);
+      return { success: true, data: body };
+    }
+    if (method === 'DELETE') {
+      const idMatch = cleanEndpoint.match(/^\/testimonials\/([^/?]+)/);
+      const id = idMatch ? idMatch[1] : null;
+      items = items.filter((t) => t.id !== id && t._id !== id);
+      setStoredItems('testimonials', items);
+      return { success: true };
+    }
   }
 
-  // 5. Activity Logs
+  // 5. Media Library
+  if (cleanEndpoint.startsWith('/media')) {
+    let items = getStoredItems('media', SEED_FALLBACK.media);
+    if (method === 'GET') {
+      const queryParams = new URLSearchParams(cleanEndpoint.split('?')[1] || '');
+      const searchParam = queryParams.get('search');
+      const categoryParam = queryParams.get('category');
+      let filtered = [...items];
+      if (searchParam) {
+        const s = searchParam.toLowerCase();
+        filtered = filtered.filter(
+          (m) =>
+            (m.title && m.title.toLowerCase().includes(s)) ||
+            (m.url && m.url.toLowerCase().includes(s)) ||
+            (m.usedIn && m.usedIn.toLowerCase().includes(s))
+        );
+      }
+      if (categoryParam && categoryParam !== 'all') {
+        filtered = filtered.filter((m) => m.category?.toLowerCase() === categoryParam.toLowerCase());
+      }
+      return { success: true, data: filtered, total: filtered.length };
+    }
+    if (method === 'POST') {
+      const newItem = {
+        id: `med_${Date.now()}`,
+        title: 'Uploaded Asset',
+        url: '/city-office-skyline.jpg',
+        category: 'Uploaded',
+        dimensions: '1920 × 1080',
+        size: 58000,
+        usedIn: 'Unassigned',
+        created_at: new Date().toISOString(),
+      };
+      items = [newItem, ...items];
+      setStoredItems('media', items);
+      return { success: true, data: newItem };
+    }
+    if (method === 'PUT') {
+      const idMatch = cleanEndpoint.match(/^\/media\/([^/?]+)/);
+      const id = idMatch ? idMatch[1] : null;
+      const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
+      items = items.map((m) => (m.id === id ? { ...m, ...body } : m));
+      setStoredItems('media', items);
+      return { success: true, data: body };
+    }
+    if (method === 'DELETE') {
+      const idMatch = cleanEndpoint.match(/^\/media\/([^/?]+)/);
+      const id = idMatch ? idMatch[1] : null;
+      items = items.filter((m) => m.id !== id);
+      setStoredItems('media', items);
+      return { success: true };
+    }
+  }
+
+  // 6. FAQs
+  if (cleanEndpoint.startsWith('/faqs')) {
+    let items = getStoredItems('faqs', SEED_FALLBACK.faqs);
+    if (method === 'GET') return { success: true, data: items };
+    if (method === 'POST') {
+      const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
+      const newItem = { id: `faq_${Date.now()}`, ...body };
+      items = [...items, newItem];
+      setStoredItems('faqs', items);
+      return { success: true, data: newItem };
+    }
+    if (method === 'PUT') {
+      const idMatch = cleanEndpoint.match(/^\/faqs\/([^/?]+)/);
+      const id = idMatch ? idMatch[1] : null;
+      const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
+      items = items.map((f) => (f.id === id ? { ...f, ...body } : f));
+      setStoredItems('faqs', items);
+      return { success: true, data: body };
+    }
+    if (method === 'DELETE') {
+      const idMatch = cleanEndpoint.match(/^\/faqs\/([^/?]+)/);
+      const id = idMatch ? idMatch[1] : null;
+      items = items.filter((f) => f.id !== id);
+      setStoredItems('faqs', items);
+      return { success: true };
+    }
+  }
+
+  // 7. Founders & Leadership
+  if (cleanEndpoint.startsWith('/founders')) {
+    let items = getStoredItems('founders', SEED_FALLBACK.founders);
+    if (method === 'GET') return { success: true, data: items };
+    if (method === 'POST' || method === 'PUT') {
+      const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
+      const id = body.id || `fnd_${Date.now()}`;
+      const existingIdx = items.findIndex((f) => f.id === id);
+      if (existingIdx >= 0) {
+        items[existingIdx] = { ...items[existingIdx], ...body };
+      } else {
+        items.push({ id, ...body });
+      }
+      setStoredItems('founders', items);
+      return { success: true, data: body };
+    }
+  }
+
+  // 8. Other Businesses / Group Companies
+  if (cleanEndpoint.startsWith('/businesses') || cleanEndpoint.startsWith('/group-companies')) {
+    let items = getStoredItems('businesses', SEED_FALLBACK.businesses);
+    if (method === 'GET') return { success: true, data: items };
+    if (method === 'POST' || method === 'PUT') {
+      const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
+      const id = body.id || `biz_${Date.now()}`;
+      const existingIdx = items.findIndex((b) => b.id === id);
+      if (existingIdx >= 0) {
+        items[existingIdx] = { ...items[existingIdx], ...body };
+      } else {
+        items.push({ id, ...body });
+      }
+      setStoredItems('businesses', items);
+      return { success: true, data: body };
+    }
+  }
+
+  // 9. Activity Logs
   if (cleanEndpoint.startsWith('/activity-logs')) {
     const logs = getStoredItems('activity_logs', SEED_FALLBACK.activityLogs || []);
     return {
@@ -211,7 +361,7 @@ export async function apiRequest(endpoint, options = {}) {
     };
   }
 
-  // 6. Website Content
+  // 10. Website Content
   if (cleanEndpoint.startsWith('/content')) {
     let content = getStoredItems('website_content', SEED_FALLBACK.websiteContent || []);
     if (method === 'GET') {
@@ -227,17 +377,20 @@ export async function apiRequest(endpoint, options = {}) {
     }
   }
 
-  // 7. Dashboard Stats
+  // 11. Dashboard Stats
   if (cleanEndpoint.includes('/dashboard')) {
+    const pages = getStoredItems('pages', SEED_FALLBACK.pages);
+    const totalSections = pages.reduce((acc, p) => acc + (p.sections ? p.sections.length : 0), 0);
     return {
       success: true,
       data: {
+        total_pages: pages.length,
+        total_sections: totalSections,
         total_projects: getStoredItems('projects', SEED_FALLBACK.projects).length,
-        total_blogs: getStoredItems('blogs', SEED_FALLBACK.blogs).length,
-        total_pages: getStoredItems('pages', SEED_FALLBACK.pages).length,
         total_testimonials: getStoredItems('testimonials', SEED_FALLBACK.testimonials).length,
-        total_inquiries: 3,
-        total_media: 14,
+        total_faqs: getStoredItems('faqs', SEED_FALLBACK.faqs).length,
+        total_media: getStoredItems('media', SEED_FALLBACK.media).length,
+        recent_pages: pages.slice(0, 5),
       },
     };
   }

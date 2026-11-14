@@ -5,17 +5,26 @@ import ImageGallery from '../components/ui/ImageGallery.jsx'
 import HorizontalProjects from '../components/sections/HorizontalProjects.jsx'
 import useReveal from '../animations/useReveal.js'
 import { groupBusinesses } from '../data/groupBusinesses.js'
+import useCmsPage from '../hooks/useCmsPage.js'
+import { resolveImageUrl } from '../utils/url.js'
 
 export default function BusinessesPage() {
   useReveal()
+  const { getSectionData } = useCmsPage('/other-businesses')
+  const heroSec = getSectionData('sec_businesses_hero', {
+    subheading: 'Business directory',
+    heading: 'Different disciplines. Distinct identities.',
+    description: 'Explore the broader business ecosystem, affiliated ventures and enterprise initiatives associated with Bothra Group.',
+    imageUrl: '/architecture-apartment-corner.jpg',
+  })
 
   return (
     <>
       <PageHero
-        eyebrow="Business directory"
-        title="Different disciplines. Distinct identities."
-        description="Explore the broader business ecosystem, affiliated ventures and enterprise initiatives associated with Bothra Group."
-        image="/architecture-apartment-corner.jpg"
+        eyebrow={heroSec.subheading || 'Business directory'}
+        title={heroSec.heading || 'Different disciplines. Distinct identities.'}
+        description={heroSec.description || 'Explore the broader business ecosystem, affiliated ventures and enterprise initiatives associated with Bothra Group.'}
+        image={resolveImageUrl(heroSec.imageUrl || '/architecture-apartment-corner.jpg')}
         size="compact"
       />
 

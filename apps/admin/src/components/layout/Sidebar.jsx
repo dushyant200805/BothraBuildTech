@@ -3,44 +3,20 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   FileText,
-  BookOpen,
-  Menu,
-  Building2,
-  Briefcase,
-  Users,
-  Layers,
-  MessageSquareQuote,
-  HelpCircle,
-  Inbox,
   Image,
-  Sliders,
   Search,
-  ShieldCheck,
-  History,
-  Settings,
   ExternalLink,
 } from 'lucide-react';
 import authService from '../../services/authService';
 import { getPublicWebsiteUrl } from '../../utils/url';
 
+// Clean, streamlined CMS sidebar navigation as requested:
+// Visible: Dashboard, Website Pages, Media Library, SEO Settings
 const NAV_ITEMS = [
   { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, permission: null },
-  { label: 'Pages', path: '/pages', icon: FileText, permission: 'pages.view' },
-  { label: 'Navigation Menus', path: '/navigation', icon: Menu, permission: 'navigation.manage' },
-  { label: 'Projects', path: '/projects', icon: Building2, permission: 'projects.manage' },
-  { label: 'Blogs & Articles', path: '/blogs', icon: BookOpen, permission: null },
-  { label: 'Group Companies', path: '/companies', icon: Briefcase, permission: 'companies.manage' },
-  { label: 'Founders', path: '/founders', icon: Users, permission: 'founders.manage' },
-  { label: 'Other Businesses', path: '/businesses', icon: Layers, permission: 'businesses.manage' },
-  { label: 'Testimonials', path: '/testimonials', icon: MessageSquareQuote, permission: 'testimonials.manage' },
-  { label: 'FAQs', path: '/faqs', icon: HelpCircle, permission: 'faqs.manage' },
-  { label: 'Contact Inquiries', path: '/inquiries', icon: Inbox, permission: 'inquiries.manage' },
+  { label: 'Website Pages', path: '/pages', icon: FileText, permission: 'pages.view' },
   { label: 'Media Library', path: '/media', icon: Image, permission: 'media.manage' },
-  { label: 'Website Content', path: '/content', icon: Sliders, permission: 'content.manage' },
   { label: 'SEO Settings', path: '/seo', icon: Search, permission: 'settings.manage' },
-  { label: 'Users & Roles', path: '/users', icon: ShieldCheck, permission: 'users.manage' },
-  { label: 'Activity Logs', path: '/logs', icon: History, permission: 'logs.view' },
-  { label: 'System Settings', path: '/settings', icon: Settings, permission: 'settings.manage' },
 ];
 
 export default function Sidebar({ isOpen, onClose }) {

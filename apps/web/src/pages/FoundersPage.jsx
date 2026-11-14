@@ -6,6 +6,7 @@ import useReveal from '../animations/useReveal.js'
 import { founders as staticFounders } from '../data/founders.js'
 import { resolveImageUrl } from '../utils/url.js'
 import apiClient from '../services/apiClient.js'
+import useCmsPage from '../hooks/useCmsPage.js'
 
 function useCounter(targetValue, isTriggered, duration = 1800) {
   const [count, setCount] = useState(0)
@@ -105,13 +106,21 @@ export default function FoundersPage() {
     return () => observer.disconnect()
   }, [])
 
+  const { getSectionData } = useCmsPage('/about-us/founders')
+  const heroSec = getSectionData('sec_founders_hero', {
+    subheading: 'Leadership',
+    heading: 'The people behind the vision.',
+    description: 'Meet the founders, directors and architects shaping our developments and guiding our principles.',
+    imageUrl: '/architecture-minimal-blue-building.jpg',
+  })
+
   return (
     <>
       <PageHero
-        eyebrow="Leadership"
-        title="The people behind the vision."
-        description="Meet the founders, directors and architects shaping our developments and guiding our principles."
-        image="/architecture-minimal-blue-building.jpg"
+        eyebrow={heroSec.subheading || 'Leadership'}
+        title={heroSec.heading || 'The people behind the vision.'}
+        description={heroSec.description || 'Meet the founders, directors and architects shaping our developments and guiding our principles.'}
+        image={resolveImageUrl(heroSec.imageUrl || '/architecture-minimal-blue-building.jpg')}
       />
       {/* Intro Highlight Banner before Owner Profiles */}
       <section className="founders-talent-cta-section" data-aos="fade-up">

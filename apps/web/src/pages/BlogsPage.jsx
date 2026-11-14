@@ -4,6 +4,8 @@ import { Calendar, Clock, User, ArrowRight, Search, BookOpen } from 'lucide-reac
 import PageHero from '../components/ui/PageHero.jsx'
 import useReveal from '../animations/useReveal.js'
 import apiClient from '../services/apiClient.js'
+import useCmsPage from '../hooks/useCmsPage.js'
+import { resolveImageUrl } from '../utils/url.js'
 
 const DEFAULT_BLOGS = [
   {
@@ -106,13 +108,21 @@ export default function BlogsPage() {
     return matchesTag && matchesSearch
   })
 
+  const { getSectionData } = useCmsPage('/blogs')
+  const heroSec = getSectionData('sec_blogs_hero', {
+    subheading: 'Insights & Perspectives',
+    heading: 'Architectural insights, built to last.',
+    description: 'Thought leadership on stone engineering, sustainable construction in arid climates, and the evolving skylines of Rajasthan.',
+    imageUrl: '/office-glass-facade-amber.jpg',
+  })
+
   return (
     <>
       <PageHero
-        eyebrow="Insights & Perspectives"
-        title={<>Architectural insights,<br />built to last.</>}
-        description="Thought leadership on stone engineering, sustainable construction in arid climates, and the evolving skylines of Rajasthan."
-        image="/office-glass-facade-amber.jpg"
+        eyebrow={heroSec.subheading || 'Insights & Perspectives'}
+        title={heroSec.heading || <>Architectural insights,<br />built to last.</>}
+        description={heroSec.description || 'Thought leadership on stone engineering, sustainable construction in arid climates, and the evolving skylines of Rajasthan.'}
+        image={resolveImageUrl(heroSec.imageUrl || '/office-glass-facade-amber.jpg')}
       />
 
       <section className="section" style={{ minHeight: '600px', background: 'var(--bg-primary)' }}>
