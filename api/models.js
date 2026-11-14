@@ -163,6 +163,46 @@ const ContentVersionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// 9. Centralized Reusable Assets Schema
+const AssetSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true, unique: true },
+    type: {
+      type: String,
+      required: true,
+      enum: ['project', 'testimonial', 'faq', 'service', 'founder', 'business', 'stat'],
+      index: true,
+    },
+    title: { type: String, required: true },
+    slug: { type: String, default: '' },
+    category: { type: String, default: 'General' },
+    description: { type: String, default: '' },
+    image: { type: String, default: '' },
+    gallery: [{ type: String }],
+    data: { type: mongoose.Schema.Types.Mixed, default: {} },
+    isActive: { type: Boolean, default: true },
+    order: { type: Number, default: 0 },
+    tags: [{ type: String }],
+    assignedPages: [{ type: String }], // pages referencing this asset
+  },
+  { timestamps: true }
+);
+
+// 10. Asset Version History Schema
+const AssetVersionSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true, unique: true },
+    assetId: { type: String, required: true, index: true },
+    assetType: { type: String, required: true },
+    versionNumber: { type: Number, required: true },
+    snapshot: { type: mongoose.Schema.Types.Mixed, required: true },
+    changes: [{ type: mongoose.Schema.Types.Mixed }],
+    summary: { type: String, default: 'Asset revised' },
+    author: { type: String, default: 'Administrator' },
+  },
+  { timestamps: true }
+);
+
 // Avoid recompiling existing models in hot-reload or serverless
 export const Project = mongoose.models.Project || mongoose.model('Project', ProjectSchema);
 export const Review = mongoose.models.Review || mongoose.model('Review', ReviewSchema);
@@ -172,3 +212,5 @@ export const Page = mongoose.models.Page || mongoose.model('Page', PageSchema);
 export const Inquiry = mongoose.models.Inquiry || mongoose.model('Inquiry', InquirySchema);
 export const User = mongoose.models.User || mongoose.model('User', UserSchema);
 export const ContentVersion = mongoose.models.ContentVersion || mongoose.model('ContentVersion', ContentVersionSchema);
+export const Asset = mongoose.models.Asset || mongoose.model('Asset', AssetSchema);
+export const AssetVersion = mongoose.models.AssetVersion || mongoose.model('AssetVersion', AssetVersionSchema);

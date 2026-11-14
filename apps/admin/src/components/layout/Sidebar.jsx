@@ -13,6 +13,7 @@ import {
   Mail,
   Image,
   Search,
+  Boxes,
   ChevronDown,
   ChevronRight,
   ExternalLink,
@@ -284,16 +285,33 @@ export default function Sidebar({ isOpen, onClose }) {
             {!isCollapsed && <span className="truncate">Contact Us</span>}
           </NavLink>
 
-          {/* Section Divider: Centralized Tools */}
+          {/* Section Divider: Centralized Assets & Tools */}
           {!isCollapsed && (
             <div className="pt-3 pb-1 px-3">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                Media & SEO
+                Centralized CMS
               </span>
             </div>
           )}
 
-          {/* 9. Media Library */}
+          {/* 9. Centralized Assets */}
+          <NavLink
+            to="/assets"
+            onClick={() => onClose && onClose()}
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
+                isActive
+                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+              }`
+            }
+            title="Assets"
+          >
+            <Boxes className="w-4 h-4 flex-shrink-0" />
+            {!isCollapsed && <span className="truncate">Assets</span>}
+          </NavLink>
+
+          {/* 10. Media Library */}
           <NavLink
             to="/media"
             onClick={() => onClose && onClose()}

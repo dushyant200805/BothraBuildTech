@@ -3,16 +3,26 @@ import companiesService from '../../services/companiesService';
 import { resolveImageUrl } from '../../utils/url';
 
 export default function FoundersSection({ data = {} }) {
-  const { heading = 'Leadership & Vision', subtitle = 'Guiding Bothra Buildtech with integrity and excellence.' } = data;
+  const { heading = 'Leadership & Vision', subtitle = 'Guiding Bothra Buildtech with integrity and excellence.', assignedAssetIds } = data;
   const [founders, setFounders] = useState([]);
 
   useEffect(() => {
     let mounted = true;
     companiesService.getFounders().then(res => {
-      if (mounted) setFounders(res);
+      if (mounted) {
+        if (Array.isArray(assignedAssetIds) && assignedAssetIds.length > 0) {
+          const map = new Map(res.map(f => [f.id, f]));
+          const sorted = assignedAssetIds.map(id => map.get(id)).filter(Boolean);
+          if (sorted.length > 0) {
+            setFounders(sorted);
+            return;
+          }
+        }
+        setFounders(res);
+      }
     });
     return () => { mounted = false; };
-  }, []);
+  }, [JSON.stringify(assignedAssetIds)]);
 
   return (
     <div className="py-20 lg:py-28 bg-slate-50 dark:bg-slate-900/60">

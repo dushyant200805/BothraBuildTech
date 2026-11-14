@@ -2,16 +2,26 @@ import React, { useEffect, useState } from 'react';
 import companiesService from '../../services/companiesService';
 
 export default function BusinessShowcaseSection({ data = {} }) {
-  const { heading = 'Diversified Operations', subtitle = '' } = data;
+  const { heading = 'Diversified Operations', subtitle = '', assignedAssetIds } = data;
   const [businesses, setBusinesses] = useState([]);
 
   useEffect(() => {
     let mounted = true;
     companiesService.getBusinesses().then(res => {
-      if (mounted) setBusinesses(res);
+      if (mounted) {
+        if (Array.isArray(assignedAssetIds) && assignedAssetIds.length > 0) {
+          const map = new Map(res.map(b => [b.id, b]));
+          const sorted = assignedAssetIds.map(id => map.get(id)).filter(Boolean);
+          if (sorted.length > 0) {
+            setBusinesses(sorted);
+            return;
+          }
+        }
+        setBusinesses(res);
+      }
     });
     return () => { mounted = false; };
-  }, []);
+  }, [JSON.stringify(assignedAssetIds)]);
 
   return (
     <div className="py-20 bg-white dark:bg-slate-950">

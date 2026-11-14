@@ -3,16 +3,26 @@ import { Star } from 'lucide-react';
 import companiesService from '../../services/companiesService';
 
 export default function TestimonialsSection({ data = {} }) {
-  const { heading = 'What Clients Say' } = data;
+  const { heading = 'What Clients Say', assignedAssetIds } = data;
   const [testimonials, setTestimonials] = useState([]);
 
   useEffect(() => {
     let mounted = true;
     companiesService.getTestimonials().then(res => {
-      if (mounted) setTestimonials(res);
+      if (mounted) {
+        if (Array.isArray(assignedAssetIds) && assignedAssetIds.length > 0) {
+          const map = new Map(res.map(t => [t.id, t]));
+          const sorted = assignedAssetIds.map(id => map.get(id)).filter(Boolean);
+          if (sorted.length > 0) {
+            setTestimonials(sorted);
+            return;
+          }
+        }
+        setTestimonials(res);
+      }
     });
     return () => { mounted = false; };
-  }, []);
+  }, [JSON.stringify(assignedAssetIds)]);
 
   return (
     <div className="py-20 lg:py-28 bg-indigo-950 text-white relative overflow-hidden">

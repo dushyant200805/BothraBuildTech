@@ -27,6 +27,7 @@ export default function HomePage() {
     isSectionVisible,
     dynamicProjects,
     dynamicFaqs,
+    dynamicAssets,
   } = useCmsPage('/')
 
   // Section 1: Hero
@@ -95,7 +96,14 @@ export default function HomePage() {
     buttonUrl: '/contact',
   })
 
-  // Section 8: CTA
+  // Section 8: Testimonials
+  const testimonialsSec = getSectionData('sec_home_testimonials', {
+    heading: 'What Clients Say',
+    subheading: 'Client perspectives',
+    subtitle: 'Shared with permission.',
+  })
+
+  // Section 9: CTA
   const contactSec = getSectionData('sec_home_cta', {
     heading: 'Let’s build what’s next.',
     subheading: 'Start a conversation',
@@ -128,21 +136,68 @@ export default function HomePage() {
 
   // Reusable active projects
   const activeProjects = useMemo(() => {
+    // Check if section explicitly assigned assets from Central Library
+    if (projectsSec.assignedAssetIds && Array.isArray(projectsSec.assignedAssetIds) && dynamicAssets) {
+      const assigned = projectsSec.assignedAssetIds
+        .map((id) => dynamicAssets.find((a) => a.id === id && a.isActive !== false))
+        .filter(Boolean)
+        .map((a) => ({
+          id: a.id,
+          name: a.title,
+          category: a.category || a.data?.category || 'Commercial',
+          location: a.location || a.data?.location || 'Rajasthan, India',
+          status: a.data?.status || 'Completed',
+          image: a.image || a.featuredImage || '/city-office-skyline.jpg',
+          href: a.url || a.data?.url || '/projects',
+          scope: a.data?.scope || a.description || 'Architectural Execution',
+          year: a.data?.year || '2025',
+        }));
+      if (assigned.length > 0) return assigned;
+    }
     if (dynamicProjects && Array.isArray(dynamicProjects) && dynamicProjects.length > 0) {
-      return dynamicProjects.slice(0, 3)
+      return dynamicProjects.slice(0, 3);
     }
     return ['Completed', 'Ongoing', 'Upcoming']
       .map((status) => defaultProjects.find((project) => project.status === status))
-      .filter(Boolean)
-  }, [dynamicProjects])
+      .filter(Boolean);
+  }, [projectsSec.assignedAssetIds, dynamicAssets, dynamicProjects]);
 
   // Active FAQs
   const activeFaqs = useMemo(() => {
-    if (dynamicFaqs && Array.isArray(dynamicFaqs) && dynamicFaqs.length > 0) {
-      return dynamicFaqs.map((f) => [f.question, f.answer])
+    if (faqSec.assignedAssetIds && Array.isArray(faqSec.assignedAssetIds) && dynamicAssets) {
+      const assigned = faqSec.assignedAssetIds
+        .map((id) => dynamicAssets.find((a) => a.id === id && a.isActive !== false))
+        .filter(Boolean)
+        .map((a) => [a.title || a.data?.question, a.description || a.data?.answer]);
+      if (assigned.length > 0) return assigned;
     }
-    return defaultFaqItems
-  }, [dynamicFaqs])
+    if (dynamicFaqs && Array.isArray(dynamicFaqs) && dynamicFaqs.length > 0) {
+      return dynamicFaqs.map((f) => [f.question, f.answer]);
+    }
+    return defaultFaqItems;
+  }, [faqSec.assignedAssetIds, dynamicAssets, dynamicFaqs]);
+
+  // Active Testimonials
+  const activeTestimonials = useMemo(() => {
+    if (testimonialsSec.assignedAssetIds && Array.isArray(testimonialsSec.assignedAssetIds) && dynamicAssets) {
+      const assigned = testimonialsSec.assignedAssetIds
+        .map((id) => dynamicAssets.find((a) => a.id === id && a.isActive !== false))
+        .filter(Boolean)
+        .map((a) => ({
+          name: a.title,
+          role: a.data?.designation || a.data?.role || 'Client',
+          company: a.data?.company || '',
+          quote: a.description || a.data?.content || '',
+          rating: a.data?.rating || 5,
+          project: a.data?.project || '',
+          projectImage: a.data?.projectImage || a.image || '',
+          avatar: a.data?.avatar || '',
+          sample: false,
+        }));
+      if (assigned.length > 0) return assigned;
+    }
+    return undefined;
+  }, [testimonialsSec.assignedAssetIds, dynamicAssets]);
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -446,7 +501,12 @@ export default function HomePage() {
       )}
 
       {/* 8. Testimonials Section */}
-      {isSectionVisible('sec_home_testimonials') && <TestimonialMarquee />}
+      {isSectionVisible('sec_home_testimonials') && (
+        <TestimonialMarquee
+          items={activeTestimonials}
+          title={testimonialsSec.heading || 'What Clients Say'}
+        />
+      )}
 
       {/* 9. Contact Band Section */}
       {isSectionVisible('sec_home_cta') && (

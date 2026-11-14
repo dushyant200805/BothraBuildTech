@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import companiesService from '../../services/companiesService';
 
 export default function FaqSection({ data = {} }) {
-  const { heading = 'Frequently Asked Questions', category = '' } = data;
+  const { heading = 'Frequently Asked Questions', category = '', assignedAssetIds } = data;
   const [faqs, setFaqs] = useState([]);
   const [openIndex, setOpenIndex] = useState(0);
 
@@ -11,12 +11,20 @@ export default function FaqSection({ data = {} }) {
     let mounted = true;
     companiesService.getFaqs().then(list => {
       if (mounted) {
+        if (Array.isArray(assignedAssetIds) && assignedAssetIds.length > 0) {
+          const map = new Map(list.map(f => [f.id, f]));
+          const sorted = assignedAssetIds.map(id => map.get(id)).filter(Boolean);
+          if (sorted.length > 0) {
+            setFaqs(sorted);
+            return;
+          }
+        }
         const filtered = category ? list.filter(f => f.category?.toLowerCase() === category.toLowerCase()) : list;
         setFaqs(filtered.length ? filtered : list);
       }
     });
     return () => { mounted = false; };
-  }, [category]);
+  }, [category, JSON.stringify(assignedAssetIds)]);
 
   const toggle = (idx) => {
     setOpenIndex(openIndex === idx ? null : idx);

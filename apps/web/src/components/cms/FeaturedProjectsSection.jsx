@@ -10,6 +10,7 @@ export default function FeaturedProjectsSection({ data = {} }) {
     subtitle = 'Discover our signature residential and commercial developments.',
     count = 3,
     categoryFilter = 'all',
+    assignedAssetIds,
   } = data;
 
   const [projects, setProjects] = useState([]);
@@ -21,6 +22,15 @@ export default function FeaturedProjectsSection({ data = {} }) {
       try {
         const list = await projectsService.getProjects(categoryFilter, true);
         if (isMounted) {
+          if (Array.isArray(assignedAssetIds) && assignedAssetIds.length > 0) {
+            const map = new Map(list.map((p) => [p.id, p]));
+            const sorted = assignedAssetIds.map((id) => map.get(id)).filter(Boolean);
+            if (sorted.length > 0) {
+              setProjects(sorted);
+              setLoading(false);
+              return;
+            }
+          }
           setProjects(list.slice(0, count));
           setLoading(false);
         }
@@ -30,7 +40,7 @@ export default function FeaturedProjectsSection({ data = {} }) {
     }
     load();
     return () => { isMounted = false; };
-  }, [categoryFilter, count]);
+  }, [categoryFilter, count, JSON.stringify(assignedAssetIds)]);
 
   return (
     <div className="py-20 lg:py-28 bg-slate-50 dark:bg-slate-900/50">

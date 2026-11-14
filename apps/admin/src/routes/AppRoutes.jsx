@@ -8,6 +8,7 @@ import DashboardPage from '../pages/dashboard/DashboardPage';
 import PagesListPage from '../pages/page-management/PagesListPage';
 import PageEditorPage from '../pages/page-management/PageEditorPage';
 import MediaPage from '../pages/media/MediaPage';
+import AssetsPage from '../pages/assets/AssetsPage';
 import SeoSettingsPage from '../pages/settings/SeoSettingsPage';
 import SettingsPage from '../pages/settings/SettingsPage';
 
@@ -81,6 +82,16 @@ export default function AppRoutes() {
           element={
             <ProtectedRoute permission="pages.edit">
               <PageEditorPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Centralized Assets Library */}
+        <Route
+          path="assets"
+          element={
+            <ProtectedRoute permission="pages.view">
+              <AssetsPage />
             </ProtectedRoute>
           }
         />

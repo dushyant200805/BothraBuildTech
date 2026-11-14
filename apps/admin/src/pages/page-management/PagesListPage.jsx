@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useSearchParams, useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useSearchParams, useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import {
   FileText,
   Search,
@@ -30,12 +30,14 @@ import {
   Redo2,
   Split,
   ChevronRight,
+  Boxes,
 } from 'lucide-react';
 import pagesService from '../../services/pagesService';
-import { contentService, projectsService } from '../../services/contentService';
+import assetsService from '../../services/assetsService';
 import { SEED_PAGES, SEED_FALLBACK } from '../../services/fallbackData';
 import MediaPickerModal from '../../components/ui/MediaPickerModal';
 import SectionSelectorModal from '../../components/cms/SectionSelectorModal';
+import AssetSelectorModal from '../../components/cms/AssetSelectorModal';
 import VersionHistoryDrawer from '../../components/history/VersionHistoryDrawer';
 import VersionComparisonModal from '../../components/history/VersionComparisonModal';
 import RestoreConfirmModal from '../../components/history/RestoreConfirmModal';
@@ -178,12 +180,15 @@ export default function PagesListPage() {
   // Expanded section indices for accordion view
   const [expandedSections, setExpandedSections] = useState({ 0: true });
 
-  // Reusable items states
-  const [projectsList, setProjectsList] = useState([]);
-  const [testimonialsList, setTestimonialsList] = useState([]);
-  const [faqsList, setFaqsList] = useState([]);
-  const [foundersList, setFoundersList] = useState([]);
-  const [businessesList, setBusinessesList] = useState([]);
+  // Centralized Reusable Assets Cache & Section Assignment State
+  const [allAssets, setAllAssets] = useState([]);
+  const [assetSelectorConfig, setAssetSelectorConfig] = useState({
+    isOpen: false,
+    sectionIdx: null,
+    sectionTitle: '',
+    assetType: 'project',
+    assignedIds: [],
+  });
 
   // Active page draft state & baseline for diffs
   const [activePage, setActivePage] = useState(null);
@@ -262,19 +267,20 @@ export default function PagesListPage() {
   const loadAllData = async () => {
     setLoading(true);
     try {
-      const [pagesRes, prjRes, testRes, faqRes, fndRes, bizRes] = await Promise.all([
+      const [pagesRes, assetsRes] = await Promise.all([
         pagesService.getPages({ per_page: 50 }),
-        projectsService.getProjects({}),
-        contentService.getTestimonials(),
-        contentService.getFaqs(),
-        contentService.getFounders(),
-        contentService.getBusinesses(),
+        assetsService.getAssets(),
       ]);
 
       const loadedPages =
         pagesRes.success && pagesRes.data && pagesRes.data.length > 0 ? pagesRes.data : SEED_PAGES;
-
       setPages(loadedPages);
+
+      const loadedAssets =
+        assetsRes.success && assetsRes.data && assetsRes.data.length > 0
+          ? assetsRes.data
+          : (SEED_FALLBACK.assets || []);
+      setAllAssets(loadedAssets);
 
       const matched = findMatchingPage(currentRouteSlug, loadedPages);
       setSelectedPageId(matched?.id || 'pg_home');
@@ -286,16 +292,10 @@ export default function PagesListPage() {
 
       // Load versions for initial page
       loadVersions(matched?.id || 'pg_home');
-
-      // Reusable datasets
-      setProjectsList(prjRes.data || SEED_FALLBACK.projects);
-      setTestimonialsList(testRes.data || SEED_FALLBACK.testimonials);
-      setFaqsList(faqRes.data || SEED_FALLBACK.faqs);
-      setFoundersList(fndRes.data || SEED_FALLBACK.founders);
-      setBusinessesList(bizRes.data || SEED_FALLBACK.businesses);
     } catch (err) {
       console.error('Failed to load CMS data:', err);
       setPages(SEED_PAGES);
+      setAllAssets(SEED_FALLBACK.assets || []);
       setActivePage(JSON.parse(JSON.stringify(SEED_PAGES[0])));
       setLastSavedSnapshot(JSON.parse(JSON.stringify(SEED_PAGES[0])));
       loadVersions('pg_home');
@@ -744,35 +744,127 @@ export default function PagesListPage() {
     }
   };
 
-  // Reusable Items Update Handlers
-  const handleUpdateProject = (index, field, value) => {
-    const list = [...projectsList];
-    list[index][field] = value;
-    setProjectsList(list);
-    try {
-      localStorage.setItem('bothra_admin_projects', JSON.stringify(list));
-      window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key: 'projects', items: list } }));
-    } catch {}
+  // Central Assets Section Assignment Handlers
+  const openAssetSelectorForSection = (sectionIdx, rawType, sectionLabel, currentAssignedIds) => {
+    let mappedType = 'project';
+    const t = (rawType || '').toLowerCase();
+    if (t.includes('testimonial')) mappedType = 'testimonial';
+    else if (t.includes('faq')) mappedType = 'faq';
+    else if (t.includes('founder')) mappedType = 'founder';
+    else if (t.includes('business') || t.includes('group')) mappedType = 'business';
+    else if (t.includes('service') || t.includes('feature') || t.includes('discipline')) mappedType = 'service';
+    else if (t.includes('stat')) mappedType = 'stat';
+
+    setAssetSelectorConfig({
+      isOpen: true,
+      sectionIdx,
+      sectionTitle: sectionLabel || 'Section',
+      assetType: mappedType,
+      assignedIds: currentAssignedIds || [],
+    });
   };
 
-  const handleUpdateFaq = (index, field, value) => {
-    const list = [...faqsList];
-    list[index][field] = value;
-    setFaqsList(list);
-    try {
-      localStorage.setItem('bothra_admin_faqs', JSON.stringify(list));
-      window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key: 'faqs', items: list } }));
-    } catch {}
+  const handleSaveSectionAssets = (newAssignedIds) => {
+    if (assetSelectorConfig.sectionIdx === null || !activePage) return;
+    mutateActivePage((prev) => {
+      const updated = JSON.parse(JSON.stringify(prev));
+      const sec = updated.sections[assetSelectorConfig.sectionIdx];
+      if (sec) {
+        if (!sec.section_data) sec.section_data = {};
+        sec.section_data.assignedAssetIds = newAssignedIds;
+      }
+      return updated;
+    });
+    setStatusMessage({
+      type: 'success',
+      text: `Updated assigned assets for ${assetSelectorConfig.sectionTitle}.`,
+    });
+    setTimeout(() => setStatusMessage(null), 3000);
   };
 
-  const handleUpdateTestimonial = (index, field, value) => {
-    const list = [...testimonialsList];
-    list[index][field] = value;
-    setTestimonialsList(list);
-    try {
-      localStorage.setItem('bothra_admin_testimonials', JSON.stringify(list));
-      window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key: 'testimonials', items: list } }));
-    } catch {}
+  const handleRemoveAssetFromSection = (sectionIdx, assetId, assetTitle) => {
+    mutateActivePage((prev) => {
+      const updated = JSON.parse(JSON.stringify(prev));
+      const sec = updated.sections[sectionIdx];
+      if (sec) {
+        if (!sec.section_data) sec.section_data = {};
+        const currentIds = Array.isArray(sec.section_data.assignedAssetIds)
+          ? sec.section_data.assignedAssetIds
+          : getSectionAssignedIds(sec.section_data, sec.section_type);
+        sec.section_data.assignedAssetIds = currentIds.filter((id) => id !== assetId);
+      }
+      return updated;
+    });
+    setStatusMessage({
+      type: 'info',
+      text: `Detached "${assetTitle}" from this section. It remains safely available in the Central Assets library.`,
+    });
+    setTimeout(() => setStatusMessage(null), 3500);
+  };
+
+  const handleMoveAssignedAsset = (sectionIdx, assetIdx, direction) => {
+    mutateActivePage((prev) => {
+      const updated = JSON.parse(JSON.stringify(prev));
+      const sec = updated.sections[sectionIdx];
+      if (sec) {
+        if (!sec.section_data) sec.section_data = {};
+        const currentIds = Array.isArray(sec.section_data.assignedAssetIds)
+          ? [...sec.section_data.assignedAssetIds]
+          : [...getSectionAssignedIds(sec.section_data, sec.section_type)];
+        const targetIdx = direction === 'up' ? assetIdx - 1 : assetIdx + 1;
+        if (targetIdx >= 0 && targetIdx < currentIds.length) {
+          const temp = currentIds[assetIdx];
+          currentIds[assetIdx] = currentIds[targetIdx];
+          currentIds[targetIdx] = temp;
+          sec.section_data.assignedAssetIds = currentIds;
+        }
+      }
+      return updated;
+    });
+  };
+
+  const isReusableSection = (rawType, sectionId) => {
+    const t = (rawType || '').toLowerCase();
+    const id = (sectionId || '').toLowerCase();
+    return (
+      t.includes('project') ||
+      t.includes('testimonial') ||
+      t.includes('faq') ||
+      t.includes('business') ||
+      t.includes('group') ||
+      t.includes('founder') ||
+      t.includes('service') ||
+      t.includes('discipline') ||
+      t.includes('feature') ||
+      t.includes('stat') ||
+      id.includes('project') ||
+      id.includes('testimonial') ||
+      id.includes('faq') ||
+      id.includes('group') ||
+      id.includes('founder') ||
+      id.includes('service')
+    );
+  };
+
+  const getSectionAssignedIds = (data, rawType) => {
+    if (data?.assignedAssetIds && Array.isArray(data.assignedAssetIds)) {
+      return data.assignedAssetIds;
+    }
+    let mappedType = 'project';
+    const t = (rawType || '').toLowerCase();
+    if (t.includes('testimonial')) mappedType = 'testimonial';
+    else if (t.includes('faq')) mappedType = 'faq';
+    else if (t.includes('founder')) mappedType = 'founder';
+    else if (t.includes('business') || t.includes('group')) mappedType = 'business';
+    else if (t.includes('service') || t.includes('feature') || t.includes('discipline')) mappedType = 'service';
+    else if (t.includes('stat')) mappedType = 'stat';
+
+    return allAssets.filter((a) => a.type === mappedType && a.isActive !== false).map((a) => a.id);
+  };
+
+  const getAssignedAssetsForSection = (data, rawType) => {
+    const ids = getSectionAssignedIds(data, rawType);
+    return ids.map((id) => allAssets.find((a) => a.id === id)).filter(Boolean);
   };
 
   const getPageLiveUrl = (page) => {
@@ -923,19 +1015,6 @@ export default function PagesListPage() {
                 >
                   <Layers className="w-4 h-4" />
                   <span>Page Sections ({activePage.sections ? activePage.sections.length : 0})</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('reusable')}
-                  className={`py-3.5 border-b-2 transition-all flex items-center gap-2 ${
-                    activeTab === 'reusable'
-                      ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 font-bold'
-                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
-                  }`}
-                >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Reusable Content (Cards, FAQs, Projects)</span>
                 </button>
 
                 <button
@@ -1270,6 +1349,137 @@ export default function PagesListPage() {
                                     </div>
                                   </div>
                                 )}
+
+                                {/* Assigned Reusable Assets (for Reusable Content Sections) */}
+                                {isReusableSection(rawType, section.id) && (
+                                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                                      <div className="flex items-center gap-2">
+                                        <Boxes className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                                          Assigned Central Assets
+                                        </h4>
+                                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200/50 dark:border-indigo-800/50">
+                                          {getAssignedAssetsForSection(data, rawType).length} items
+                                        </span>
+                                      </div>
+
+                                      <div className="flex items-center gap-2">
+                                        <Link
+                                          to="/assets"
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                                          title="Open Central Assets Library in a new tab"
+                                        >
+                                          <span>Manage Assets Library</span>
+                                          <ExternalLink className="w-3 h-3" />
+                                        </Link>
+
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            openAssetSelectorForSection(
+                                              idx,
+                                              rawType,
+                                              section.label || section.section_type,
+                                              getSectionAssignedIds(data, rawType)
+                                            )
+                                          }
+                                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition-all"
+                                        >
+                                          <Plus className="w-3.5 h-3.5" />
+                                          <span>Assign Assets</span>
+                                        </button>
+                                      </div>
+                                    </div>
+
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-3 leading-relaxed">
+                                      Reusable cards, projects, and FAQs are managed centrally in the <strong>Assets</strong> library. Choose which items appear in this section and customize their display order below without deleting them from the central library.
+                                    </p>
+
+                                    {/* Assigned Asset Cards List */}
+                                    {getAssignedAssetsForSection(data, rawType).length > 0 ? (
+                                      <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                                        {getAssignedAssetsForSection(data, rawType).map((asset, aIdx, arr) => (
+                                          <div
+                                            key={asset.id || aIdx}
+                                            className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3 text-xs"
+                                          >
+                                            <div className="flex items-center gap-3 min-w-0">
+                                              {/* Reorder Buttons */}
+                                              <div className="flex flex-col gap-0.5">
+                                                <button
+                                                  type="button"
+                                                  disabled={aIdx === 0}
+                                                  onClick={() => handleMoveAssignedAsset(idx, aIdx, 'up')}
+                                                  className="p-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-20"
+                                                  title="Move Up in Section"
+                                                >
+                                                  <ChevronUp className="w-3 h-3" />
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  disabled={aIdx === arr.length - 1}
+                                                  onClick={() => handleMoveAssignedAsset(idx, aIdx, 'down')}
+                                                  className="p-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-20"
+                                                  title="Move Down in Section"
+                                                >
+                                                  <ChevronDown className="w-3 h-3" />
+                                                </button>
+                                              </div>
+
+                                              {/* Thumbnail or Icon */}
+                                              {asset.image || asset.featuredImage || asset.data?.image ? (
+                                                <img
+                                                  src={resolveImageUrl(asset.image || asset.featuredImage || asset.data?.image)}
+                                                  alt={asset.title}
+                                                  className="w-9 h-9 rounded object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                                                />
+                                              ) : (
+                                                <div className="w-9 h-9 rounded bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/50 dark:border-indigo-800/50 flex items-center justify-center shrink-0">
+                                                  <Boxes className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                                                </div>
+                                              )}
+
+                                              <div className="min-w-0">
+                                                <div className="flex items-center gap-2">
+                                                  <p className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-xs">
+                                                    {asset.title || asset.name}
+                                                  </p>
+                                                  <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                                                    {asset.type}
+                                                  </span>
+                                                  {asset.isActive === false && (
+                                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300">
+                                                      Inactive in Library
+                                                    </span>
+                                                  )}
+                                                </div>
+                                                <p className="text-[11px] text-slate-500 truncate max-w-sm">
+                                                  {asset.description || asset.data?.designation || asset.data?.category || asset.data?.statValue || 'No description'}
+                                                </p>
+                                              </div>
+                                            </div>
+
+                                            <button
+                                              type="button"
+                                              onClick={() => handleRemoveAssetFromSection(idx, asset.id, asset.title || asset.name)}
+                                              className="px-2.5 py-1 text-[11px] font-medium text-rose-600 hover:text-white hover:bg-rose-600 rounded border border-rose-200 dark:border-rose-900/60 transition-colors shrink-0"
+                                              title="Detach from this section only (remains in Central Assets)"
+                                            >
+                                              Remove from Section
+                                            </button>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <div className="p-4 rounded-lg border border-dashed border-slate-200 dark:border-slate-800 text-center text-xs text-slate-400">
+                                        No specific assets assigned yet. Click "Assign Assets" to pick items from the Central Assets library.
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             )}
                           </div>
@@ -1284,177 +1494,7 @@ export default function PagesListPage() {
                 </div>
               )}
 
-              {/* Tab 2: Reusable Content Components */}
-              {activeTab === 'reusable' && (
-                <div className="p-6 space-y-6">
-                  {/* Contextual Projects Editor */}
-                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-5 bg-slate-50/50 dark:bg-slate-950/30">
-                    <div className="flex items-center justify-between mb-4">
-                      <div>
-                        <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                          <Building2 className="w-4 h-4 text-indigo-600" />
-                          <span>Project Cards ({projectsList.length})</span>
-                        </h3>
-                        <p className="text-xs text-slate-500">
-                          Edit projects displayed in the Selected Work grid and Projects directory.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="space-y-3">
-                      {projectsList.map((prj, pIdx) => (
-                        <div
-                          key={prj.id || pIdx}
-                          className="p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 space-y-3"
-                        >
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <div>
-                              <label className="text-[10px] font-bold uppercase text-slate-500">Project Name</label>
-                              <input
-                                type="text"
-                                value={prj.name || ''}
-                                onChange={(e) => handleUpdateProject(pIdx, 'name', e.target.value)}
-                                className="w-full text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
-                              />
-                            </div>
-                            <div>
-                              <label className="text-[10px] font-bold uppercase text-slate-500">Category & Location</label>
-                              <input
-                                type="text"
-                                value={`${prj.category || 'Commercial'}, ${prj.location || 'Jaipur'}`}
-                                onChange={(e) => {
-                                  const parts = e.target.value.split(',');
-                                  handleUpdateProject(pIdx, 'category', parts[0]?.trim());
-                                  if (parts[1]) handleUpdateProject(pIdx, 'location', parts[1]?.trim());
-                                }}
-                                className="w-full text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                              />
-                            </div>
-                            <div>
-                              <label className="text-[10px] font-bold uppercase text-slate-500">Status</label>
-                              <select
-                                value={prj.status || 'Ongoing'}
-                                onChange={(e) => handleUpdateProject(pIdx, 'status', e.target.value)}
-                                className="w-full text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                              >
-                                <option value="Completed">Completed</option>
-                                <option value="Ongoing">Ongoing</option>
-                                <option value="Upcoming">Upcoming</option>
-                              </select>
-                            </div>
-                          </div>
-
-                          <div>
-                            <label className="text-[10px] font-bold uppercase text-slate-500">Tagline / Summary</label>
-                            <input
-                              type="text"
-                              value={prj.tagline || ''}
-                              onChange={(e) => handleUpdateProject(pIdx, 'tagline', e.target.value)}
-                              className="w-full text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                            />
-                          </div>
-
-                          <div className="flex items-center gap-3">
-                            <input
-                              type="text"
-                              value={prj.image || ''}
-                              onChange={(e) => handleUpdateProject(pIdx, 'image', e.target.value)}
-                              className="flex-1 text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono"
-                              placeholder="Image URL"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setMediaPickerConfig({
-                                  isOpen: true,
-                                  targetField: 'prj_img',
-                                  sectionIdx: pIdx,
-                                });
-                              }}
-                              className="px-3 py-1.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-amber-400 text-xs font-semibold"
-                            >
-                              Browse Media
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Contextual FAQs Editor */}
-                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-5 bg-slate-50/50 dark:bg-slate-950/30">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
-                      <HelpCircle className="w-4 h-4 text-indigo-600" />
-                      <span>FAQ Accordion Items ({faqsList.length})</span>
-                    </h3>
-                    <div className="space-y-3">
-                      {faqsList.map((faq, fIdx) => (
-                        <div
-                          key={faq.id || fIdx}
-                          className="p-3 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 space-y-2"
-                        >
-                          <input
-                            type="text"
-                            value={faq.question || ''}
-                            onChange={(e) => handleUpdateFaq(fIdx, 'question', e.target.value)}
-                            className="w-full text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 font-semibold"
-                            placeholder="Question"
-                          />
-                          <textarea
-                            rows={2}
-                            value={faq.answer || ''}
-                            onChange={(e) => handleUpdateFaq(fIdx, 'answer', e.target.value)}
-                            className="w-full text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 resize-none"
-                            placeholder="Answer"
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Contextual Testimonials Editor */}
-                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-5 bg-slate-50/50 dark:bg-slate-950/30">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
-                      <MessageSquareQuote className="w-4 h-4 text-indigo-600" />
-                      <span>Testimonial Marquee Cards ({testimonialsList.length})</span>
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {testimonialsList.map((t, tIdx) => (
-                        <div
-                          key={t.id || tIdx}
-                          className="p-3 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 space-y-2"
-                        >
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={t.client_name || t.name || ''}
-                              onChange={(e) => handleUpdateTestimonial(tIdx, 'client_name', e.target.value)}
-                              className="flex-1 text-xs px-2 py-1 rounded border font-semibold"
-                              placeholder="Client Name"
-                            />
-                            <input
-                              type="text"
-                              value={t.client_designation || t.role || ''}
-                              onChange={(e) => handleUpdateTestimonial(tIdx, 'client_designation', e.target.value)}
-                              className="flex-1 text-xs px-2 py-1 rounded border text-slate-500"
-                              placeholder="Designation"
-                            />
-                          </div>
-                          <textarea
-                            rows={2}
-                            value={t.content || t.review || ''}
-                            onChange={(e) => handleUpdateTestimonial(tIdx, 'content', e.target.value)}
-                            className="w-full text-xs px-2 py-1 rounded border resize-none text-slate-600"
-                            placeholder="Testimonial text"
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Tab 3: Page SEO Settings */}
+              {/* Tab 2: Page SEO Settings */}
               {activeTab === 'seo' && (
                 <div className="p-6 space-y-5">
                   <div className="p-4 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-200/50 dark:border-indigo-800/50">
@@ -1625,12 +1665,7 @@ export default function PagesListPage() {
         isOpen={mediaPickerConfig.isOpen}
         onClose={() => setMediaPickerConfig({ isOpen: false, targetField: null, sectionIdx: null })}
         onSelect={(url) => {
-          if (mediaPickerConfig.targetField === 'prj_img') {
-            handleUpdateProject(mediaPickerConfig.sectionIdx, 'image', url);
-            setMediaPickerConfig({ isOpen: false, targetField: null, sectionIdx: null });
-          } else {
-            handleMediaSelected(url);
-          }
+          handleMediaSelected(url);
         }}
         currentUrl=""
       />
@@ -1640,6 +1675,16 @@ export default function PagesListPage() {
         isOpen={showSectionSelector}
         onClose={() => setShowSectionSelector(false)}
         onSelectSection={handleInsertSection}
+      />
+
+      {/* Central Asset Selector Modal */}
+      <AssetSelectorModal
+        isOpen={assetSelectorConfig.isOpen}
+        onClose={() => setAssetSelectorConfig((prev) => ({ ...prev, isOpen: false }))}
+        sectionTitle={assetSelectorConfig.sectionTitle}
+        assetType={assetSelectorConfig.assetType}
+        assignedAssetIds={assetSelectorConfig.assignedIds}
+        onSave={handleSaveSectionAssets}
       />
     </div>
   );

@@ -3,7 +3,7 @@ import cors from 'cors';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { connectDB, isMongoConfigured, getLocalStore, saveLocalStore } from './db.js';
-import { Project, Review, Blog, Media, Page, Inquiry, User, ContentVersion } from './models.js';
+import { Project, Review, Blog, Media, Page, Inquiry, User, ContentVersion, Asset, AssetVersion } from './models.js';
 import { getSeedData } from './seed.js';
 
 const app = express();
@@ -26,6 +26,8 @@ async function getCollection(name) {
       case 'media': return Media;
       case 'pages': return Page;
       case 'versions': return ContentVersion;
+      case 'assets': return Asset;
+      case 'asset_versions': return AssetVersion;
       case 'inquiries': return Inquiry;
       case 'users': return User;
       default: return null;
@@ -1012,6 +1014,349 @@ app.delete('/api/v1/admin/pages/:id/sections/:sectionId', authenticateAdmin, asy
     page.sections = (page.sections || []).filter((s) => s.id !== sectionId);
     setLocalItems('pages', list);
     return res.json({ success: true, data: page, message: 'Section removed' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// =========================================================================
+// Centralized Reusable Assets System & Asset Version History
+// =========================================================================
+
+// Public endpoint for active assets (used by frontend pages)
+app.get('/api/v1/public/assets', async (req, res) => {
+  try {
+    const { type } = req.query;
+    const AssetMod = await getCollection('assets');
+    if (AssetMod) {
+      const query = { isActive: true };
+      if (type && type !== 'all') query.type = type;
+      const list = await AssetMod.find(query).sort({ order: 1, createdAt: -1 });
+      return res.json({ success: true, data: list });
+    }
+
+    let list = getLocalItems('assets') || [];
+    list = list.filter((a) => a.isActive !== false);
+    if (type && type !== 'all') {
+      list = list.filter((a) => a.type === type);
+    }
+    list.sort((a, b) => (a.order || 0) - (b.order || 0));
+    return res.json({ success: true, data: list });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Admin list assets with category & keyword filters
+app.get('/api/v1/admin/assets', authenticateAdmin, async (req, res) => {
+  try {
+    const { type, search, status } = req.query;
+    const AssetMod = await getCollection('assets');
+    if (AssetMod) {
+      const filter = {};
+      if (type && type !== 'all') filter.type = type;
+      if (status === 'active') filter.isActive = true;
+      if (status === 'inactive') filter.isActive = false;
+      if (search) {
+        filter.$or = [
+          { title: { $regex: search, $options: 'i' } },
+          { description: { $regex: search, $options: 'i' } },
+          { category: { $regex: search, $options: 'i' } },
+        ];
+      }
+      const list = await AssetMod.find(filter).sort({ order: 1, createdAt: -1 });
+      return res.json({ success: true, data: list });
+    }
+
+    let list = getLocalItems('assets') || [];
+    if (type && type !== 'all') list = list.filter((a) => a.type === type);
+    if (status === 'active') list = list.filter((a) => a.isActive !== false);
+    if (status === 'inactive') list = list.filter((a) => a.isActive === false);
+    if (search) {
+      const q = search.toLowerCase();
+      list = list.filter(
+        (a) =>
+          a.title?.toLowerCase().includes(q) ||
+          a.description?.toLowerCase().includes(q) ||
+          a.category?.toLowerCase().includes(q)
+      );
+    }
+    list.sort((a, b) => (a.order || 0) - (b.order || 0));
+    return res.json({ success: true, data: list });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Create new asset + create version 1 snapshot
+app.post('/api/v1/admin/assets', authenticateAdmin, async (req, res) => {
+  try {
+    const payload = req.body;
+    if (!payload.title || !payload.type) {
+      return res.status(422).json({ success: false, message: 'Asset title and type are required' });
+    }
+
+    const newId = payload.id || `ast_${payload.type}_${Date.now()}`;
+    const assetData = {
+      ...payload,
+      id: newId,
+      order: payload.order !== undefined ? payload.order : Date.now(),
+      isActive: payload.isActive !== false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    const AssetMod = await getCollection('assets');
+    const VersionMod = await getCollection('asset_versions');
+
+    let createdAsset = assetData;
+    if (AssetMod) {
+      createdAsset = await AssetMod.create(assetData);
+      if (VersionMod) {
+        await VersionMod.create({
+          id: `av_${newId}_1`,
+          assetId: newId,
+          assetType: payload.type,
+          versionNumber: 1,
+          snapshot: assetData,
+          changes: [{ field: 'Creation', changeType: 'created', newValue: assetData.title }],
+          summary: `Created ${payload.type} "${payload.title}"`,
+          author: req.user?.name || 'Administrator',
+        });
+      }
+    } else {
+      const list = getLocalItems('assets') || [];
+      list.unshift(assetData);
+      setLocalItems('assets', list);
+
+      const verList = getLocalItems('asset_versions') || [];
+      verList.unshift({
+        id: `av_${newId}_1`,
+        assetId: newId,
+        assetType: payload.type,
+        versionNumber: 1,
+        snapshot: assetData,
+        changes: [{ field: 'Creation', changeType: 'created', newValue: assetData.title }],
+        summary: `Created ${payload.type} "${payload.title}"`,
+        author: req.user?.name || 'Administrator',
+        createdAt: new Date().toISOString(),
+      });
+      setLocalItems('asset_versions', verList);
+    }
+
+    return res.status(201).json({ success: true, data: createdAsset, message: 'Asset created successfully' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Update asset + record version diff snapshot
+app.put('/api/v1/admin/assets/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const payload = req.body;
+    const AssetMod = await getCollection('assets');
+    const VersionMod = await getCollection('asset_versions');
+
+    payload.updatedAt = new Date();
+
+    if (AssetMod) {
+      const existing = await AssetMod.findOne({ id }) || await AssetMod.findById(id);
+      if (!existing) return res.status(404).json({ success: false, message: 'Asset not found' });
+
+      const updated = await AssetMod.findOneAndUpdate({ id: existing.id }, payload, { new: true });
+
+      // Record Version Snapshot
+      if (VersionMod) {
+        const count = await VersionMod.countDocuments({ assetId: existing.id });
+        const nextVer = count + 1;
+        await VersionMod.create({
+          id: `av_${existing.id}_${nextVer}`,
+          assetId: existing.id,
+          assetType: existing.type,
+          versionNumber: nextVer,
+          snapshot: updated,
+          changes: req.body.changes || [{ field: 'Content', changeType: 'modified', details: 'Updated asset parameters' }],
+          summary: req.body.summary || `Updated ${existing.type} "${updated.title}"`,
+          author: req.user?.name || 'Administrator',
+        });
+      }
+
+      return res.json({ success: true, data: updated, message: 'Asset updated successfully' });
+    }
+
+    const list = getLocalItems('assets') || [];
+    const idx = list.findIndex((a) => a.id === id || a._id === id);
+    if (idx === -1) return res.status(404).json({ success: false, message: 'Asset not found' });
+
+    const merged = { ...list[idx], ...payload };
+    list[idx] = merged;
+    setLocalItems('assets', list);
+
+    const verList = getLocalItems('asset_versions') || [];
+    const prevVersions = verList.filter((v) => v.assetId === id);
+    const nextVer = prevVersions.length + 1;
+    verList.unshift({
+      id: `av_${id}_${nextVer}`,
+      assetId: id,
+      assetType: merged.type,
+      versionNumber: nextVer,
+      snapshot: merged,
+      changes: req.body.changes || [{ field: 'Content', changeType: 'modified', details: 'Updated asset parameters' }],
+      summary: req.body.summary || `Updated ${merged.type} "${merged.title}"`,
+      author: req.user?.name || 'Administrator',
+      createdAt: new Date().toISOString(),
+    });
+    setLocalItems('asset_versions', verList);
+
+    return res.json({ success: true, data: merged, message: 'Asset updated successfully' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Duplicate asset
+app.post('/api/v1/admin/assets/:id/duplicate', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const AssetMod = await getCollection('assets');
+
+    let original = null;
+    if (AssetMod) {
+      original = await AssetMod.findOne({ id }) || await AssetMod.findById(id);
+    } else {
+      const list = getLocalItems('assets') || [];
+      original = list.find((a) => a.id === id || a._id === id);
+    }
+
+    if (!original) return res.status(404).json({ success: false, message: 'Asset not found' });
+
+    const cloneData = JSON.parse(JSON.stringify(original));
+    delete cloneData._id;
+    cloneData.id = `ast_${cloneData.type}_${Date.now()}`;
+    cloneData.title = `${cloneData.title} (Copy)`;
+    if (cloneData.slug) cloneData.slug = `${cloneData.slug}-copy-${Date.now().toString().slice(-4)}`;
+    cloneData.createdAt = new Date();
+    cloneData.updatedAt = new Date();
+    cloneData.assignedPages = []; // start unassigned
+
+    if (AssetMod) {
+      const created = await AssetMod.create(cloneData);
+      return res.status(201).json({ success: true, data: created, message: 'Asset duplicated successfully' });
+    }
+
+    const list = getLocalItems('assets') || [];
+    list.unshift(cloneData);
+    setLocalItems('assets', list);
+    return res.status(201).json({ success: true, data: cloneData, message: 'Asset duplicated successfully' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Delete asset
+app.delete('/api/v1/admin/assets/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const AssetMod = await getCollection('assets');
+    if (AssetMod) {
+      await AssetMod.deleteOne({ id }) || await AssetMod.findByIdAndDelete(id);
+      return res.json({ success: true, message: 'Asset deleted permanently' });
+    }
+
+    let list = getLocalItems('assets') || [];
+    list = list.filter((a) => a.id !== id && a._id !== id);
+    setLocalItems('assets', list);
+    return res.json({ success: true, message: 'Asset deleted permanently' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Get asset version history
+app.get('/api/v1/admin/assets/:id/versions', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const VersionMod = await getCollection('asset_versions');
+    if (VersionMod) {
+      const list = await VersionMod.find({ assetId: id }).sort({ versionNumber: -1, createdAt: -1 });
+      return res.json({ success: true, data: list });
+    }
+
+    const list = getLocalItems('asset_versions') || [];
+    const filtered = list.filter((v) => v.assetId === id);
+    filtered.sort((a, b) => (b.versionNumber || 0) - (a.versionNumber || 0));
+    return res.json({ success: true, data: filtered });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Restore asset to previous version snapshot
+app.post('/api/v1/admin/assets/:id/restore-version', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { versionId } = req.body;
+    const AssetMod = await getCollection('assets');
+    const VersionMod = await getCollection('asset_versions');
+
+    let targetVersion = null;
+    if (VersionMod) {
+      targetVersion = await VersionMod.findOne({ id: versionId }) || await VersionMod.findById(versionId);
+    } else {
+      const list = getLocalItems('asset_versions') || [];
+      targetVersion = list.find((v) => v.id === versionId || v._id === versionId);
+    }
+
+    if (!targetVersion || !targetVersion.snapshot) {
+      return res.status(404).json({ success: false, message: 'Version snapshot not found' });
+    }
+
+    const restoredData = {
+      ...targetVersion.snapshot,
+      id,
+      updatedAt: new Date(),
+    };
+
+    if (AssetMod) {
+      await AssetMod.findOneAndUpdate({ id }, restoredData, { new: true });
+      if (VersionMod) {
+        const count = await VersionMod.countDocuments({ assetId: id });
+        const nextVer = count + 1;
+        await VersionMod.create({
+          id: `av_${id}_${nextVer}`,
+          assetId: id,
+          assetType: restoredData.type,
+          versionNumber: nextVer,
+          snapshot: restoredData,
+          changes: [{ field: 'Rollback', changeType: 'restored', details: `Restored to Version ${targetVersion.versionNumber}` }],
+          summary: `Restored asset from Version ${targetVersion.versionNumber}`,
+          author: req.user?.name || 'Administrator',
+        });
+      }
+    } else {
+      const list = getLocalItems('assets') || [];
+      const idx = list.findIndex((a) => a.id === id || a._id === id);
+      if (idx !== -1) list[idx] = restoredData;
+      setLocalItems('assets', list);
+
+      const verList = getLocalItems('asset_versions') || [];
+      const nextVer = verList.filter((v) => v.assetId === id).length + 1;
+      verList.unshift({
+        id: `av_${id}_${nextVer}`,
+        assetId: id,
+        assetType: restoredData.type,
+        versionNumber: nextVer,
+        snapshot: restoredData,
+        changes: [{ field: 'Rollback', changeType: 'restored', details: `Restored to Version ${targetVersion.versionNumber}` }],
+        summary: `Restored asset from Version ${targetVersion.versionNumber}`,
+        author: req.user?.name || 'Administrator',
+        createdAt: new Date().toISOString(),
+      });
+      setLocalItems('asset_versions', verList);
+    }
+
+    return res.json({ success: true, data: restoredData, message: `Restored to Version ${targetVersion.versionNumber}` });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

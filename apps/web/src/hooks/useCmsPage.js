@@ -59,6 +59,16 @@ export function useCmsPage(pathOrSlug) {
     }
   });
 
+  const [dynamicAssets, setDynamicAssets] = useState(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = localStorage.getItem('bothra_admin_assets');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+
   const refreshFromLocalStorage = () => {
     if (typeof window === 'undefined') return;
     try {
@@ -84,6 +94,9 @@ export function useCmsPage(pathOrSlug) {
 
       const rawTest = localStorage.getItem('bothra_admin_testimonials');
       if (rawTest) setDynamicTestimonials(JSON.parse(rawTest));
+
+      const rawAssets = localStorage.getItem('bothra_admin_assets');
+      if (rawAssets) setDynamicAssets(JSON.parse(rawAssets));
     } catch {}
   };
 
@@ -107,7 +120,17 @@ export function useCmsPage(pathOrSlug) {
       }
     }
 
+    async function fetchAssetsFromApi() {
+      try {
+        const res = await apiClient.get('/public/assets');
+        if (isMounted && res.success && Array.isArray(res.data)) {
+          setDynamicAssets(res.data);
+        }
+      } catch (err) {}
+    }
+
     fetchFromApi();
+    fetchAssetsFromApi();
 
     // Listen for live CMS update events
     const handleCmsUpdate = (e) => {
@@ -194,6 +217,26 @@ export function useCmsPage(pathOrSlug) {
     return sec.isVisible !== false;
   };
 
+  /**
+   * Helper to retrieve assets assigned to a section.
+   * If section specifies assignedAssetIds, filters and returns them in designated order.
+   * Otherwise falls back to active assets of targetType.
+   */
+  const getSectionAssets = (sectionKeyOrId, targetType) => {
+    const sec = sectionMap[sectionKeyOrId];
+    const assignedIds = sec?.data?.assignedAssetIds;
+    const pool = dynamicAssets || [];
+
+    if (Array.isArray(assignedIds) && assignedIds.length > 0) {
+      return assignedIds
+        .map((id) => pool.find((a) => a.id === id && a.isActive !== false))
+        .filter(Boolean);
+    }
+
+    if (!targetType) return [];
+    return pool.filter((a) => a.type === targetType && a.isActive !== false);
+  };
+
   return {
     page: cmsPage,
     sectionMap,
@@ -202,6 +245,8 @@ export function useCmsPage(pathOrSlug) {
     dynamicProjects,
     dynamicFaqs,
     dynamicTestimonials,
+    dynamicAssets,
+    getSectionAssets,
   };
 }
 

@@ -342,6 +342,160 @@ export async function apiRequest(endpoint, options = {}) {
     }
   }
 
+  // Centralized Reusable Assets Management & Asset Version History
+  if (cleanEndpoint.startsWith('/assets')) {
+    let items = getStoredItems('assets', SEED_FALLBACK.assets);
+
+    // Duplicate Asset: /assets/:id/duplicate
+    const dupMatch = cleanEndpoint.match(/^\/assets\/([^/?]+)\/duplicate/);
+    if (dupMatch && method === 'POST') {
+      const targetId = dupMatch[1];
+      const orig = items.find((a) => a.id === targetId || a._id === targetId);
+      if (orig) {
+        const copy = JSON.parse(JSON.stringify(orig));
+        copy.id = `ast_${copy.type}_${Date.now()}`;
+        copy.title = `${copy.title} (Copy)`;
+        copy.created_at = new Date().toISOString();
+        copy.updated_at = new Date().toISOString();
+        copy.assignedPages = [];
+        items = [copy, ...items];
+        setStoredItems('assets', items);
+        return { success: true, data: copy, message: 'Asset duplicated' };
+      }
+    }
+
+    // Asset Versions: /assets/:id/versions
+    const verMatch = cleanEndpoint.match(/^\/assets\/([^/?]+)\/versions/);
+    if (verMatch) {
+      const targetId = verMatch[1];
+      let verList = getStoredItems('asset_versions', []);
+      const assetVers = verList.filter((v) => v.assetId === targetId);
+      if (assetVers.length === 0) {
+        const assetObj = items.find((a) => a.id === targetId);
+        if (assetObj) {
+          const baseline = {
+            id: `av_${targetId}_1`,
+            assetId: targetId,
+            assetType: assetObj.type,
+            versionNumber: 1,
+            snapshot: assetObj,
+            summary: `Baseline snapshot for "${assetObj.title}"`,
+            createdAt: assetObj.created_at || '2026-11-10T10:00:00Z',
+            author: 'Administrator',
+          };
+          verList = [baseline, ...verList];
+          setStoredItems('asset_versions', verList);
+          return { success: true, data: [baseline] };
+        }
+      }
+      return { success: true, data: assetVers };
+    }
+
+    // Asset Restore: /assets/:id/restore-version
+    const restoreMatch = cleanEndpoint.match(/^\/assets\/([^/?]+)\/restore-version/);
+    if (restoreMatch && method === 'POST') {
+      const targetId = restoreMatch[1];
+      const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
+      const { versionId } = body;
+      const verList = getStoredItems('asset_versions', []);
+      const foundVer = verList.find((v) => v.id === versionId || v._id === versionId);
+      if (foundVer && foundVer.snapshot) {
+        const restored = { ...foundVer.snapshot, id: targetId, updated_at: new Date().toISOString() };
+        items = items.map((a) => (a.id === targetId || a._id === targetId ? restored : a));
+        setStoredItems('assets', items);
+
+        // Record restore version
+        const newVerNum = verList.filter((v) => v.assetId === targetId).length + 1;
+        const newVer = {
+          id: `av_${targetId}_${newVerNum}`,
+          assetId: targetId,
+          assetType: restored.type,
+          versionNumber: newVerNum,
+          snapshot: restored,
+          summary: `Restored from Version ${foundVer.versionNumber}`,
+          createdAt: new Date().toISOString(),
+          author: 'Administrator',
+        };
+        setStoredItems('asset_versions', [newVer, ...verList]);
+        return { success: true, data: restored, message: `Restored to Version ${foundVer.versionNumber}` };
+      }
+    }
+
+    if (method === 'GET') {
+      const idMatch = cleanEndpoint.match(/^\/assets\/([^/?]+)/);
+      if (idMatch && idMatch[1] !== 'versions') {
+        const item = items.find((a) => a.id === idMatch[1] || a._id === idMatch[1] || a.slug === idMatch[1]);
+        return { success: true, data: item || items[0] };
+      }
+      return { success: true, data: items, total: items.length };
+    }
+
+    if (method === 'POST') {
+      const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
+      const newItem = {
+        id: body.id || `ast_${body.type || 'item'}_${Date.now()}`,
+        ...body,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      items = [newItem, ...items];
+      setStoredItems('assets', items);
+
+      // Record v1 in version store
+      const verList = getStoredItems('asset_versions', []);
+      verList.unshift({
+        id: `av_${newItem.id}_1`,
+        assetId: newItem.id,
+        assetType: newItem.type,
+        versionNumber: 1,
+        snapshot: newItem,
+        summary: `Created ${newItem.type} "${newItem.title}"`,
+        createdAt: new Date().toISOString(),
+        author: 'Administrator',
+      });
+      setStoredItems('asset_versions', verList);
+
+      return { success: true, data: newItem };
+    }
+
+    if (method === 'PUT') {
+      const idMatch = cleanEndpoint.match(/^\/assets\/([^/?]+)/);
+      const id = idMatch ? idMatch[1] : null;
+      const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
+      const existing = items.find((a) => a.id === id || a._id === id);
+      const merged = existing ? { ...existing, ...body, updated_at: new Date().toISOString() } : body;
+      items = items.map((a) => (a.id === id || a._id === id ? merged : a));
+      setStoredItems('assets', items);
+
+      // Record version
+      const verList = getStoredItems('asset_versions', []);
+      const prevVers = verList.filter((v) => v.assetId === id);
+      const nextVer = prevVers.length + 1;
+      verList.unshift({
+        id: `av_${id}_${nextVer}`,
+        assetId: id,
+        assetType: merged.type,
+        versionNumber: nextVer,
+        snapshot: merged,
+        summary: body.summary || `Updated ${merged.type} "${merged.title}"`,
+        changes: body.changes || [],
+        createdAt: new Date().toISOString(),
+        author: 'Administrator',
+      });
+      setStoredItems('asset_versions', verList);
+
+      return { success: true, data: merged };
+    }
+
+    if (method === 'DELETE') {
+      const idMatch = cleanEndpoint.match(/^\/assets\/([^/?]+)/);
+      const id = idMatch ? idMatch[1] : null;
+      items = items.filter((a) => a.id !== id && a._id !== id);
+      setStoredItems('assets', items);
+      return { success: true, message: 'Asset deleted permanently' };
+    }
+  }
+
   // 4. Testimonials
   if (cleanEndpoint.startsWith('/testimonials')) {
     let items = getStoredItems('testimonials', SEED_FALLBACK.testimonials);
