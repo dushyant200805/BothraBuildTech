@@ -98,23 +98,11 @@ bothra-buildtech/
 │   │   ├── package.json
 │   │   └── vite.config.js
 │   │
-│   └── api/                               # Laravel 11 Backend API (PHP 8.2)
-│       ├── app/
-│       │   ├── Http/
-│       │   │   ├── Controllers/Api/
-│       │   │   │   ├── Public/            # Unauthenticated public endpoints
-│       │   │   │   └── Admin/             # Sanctum & RBAC protected controllers
-│       │   │   └── Middleware/
-│       │   │       └── CheckPermission.php# Granular RBAC authorization
-│       │   ├── Models/                    # Eloquent entities
-│       │   └── Services/                  # Business logic (CmsPageService, etc.)
-│       ├── database/
-│       │   ├── migrations/                # Database DDL schema migrations
-│       │   └── seeders/                   # Roles, users, pages, and content seeds
-│       ├── routes/
-│       │   └── api.php                    # REST API endpoints (v1)
-│       ├── composer.json
-│       └── artisan
+│   └── api/                               # Node.js + Express + MongoDB REST API & Serverless
+│       ├── index.js                       # Express app, routes & Vercel serverless entry
+│       ├── db.js                          # Mongoose connection & MongoDB Atlas integration
+│       ├── models.js                      # MongoDB Schemas & Mongoose Models
+│       └── seed.js                        # Default initial seed records
 │
 ├── packages/
 │   └── shared/

@@ -49,7 +49,7 @@
   - Live breadcrumb trail.
   - Quick link to open public website (`/`).
   - Active user identity pill showing name, email, and assigned role.
-  - One-click logout destroying Sanctum token.
+  - One-click logout destroying auth token.
 
 ### 2.2 Visual Section-Based Page Builder
 The CMS Page Builder (`PageEditorPage.jsx`) provides five structured tabs:

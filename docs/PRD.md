@@ -19,7 +19,7 @@ This project delivers a three-tier headless content management system (CMS), mod
 1. **Zero-Code Dynamic Page Management:** Non-technical administrators can create, configure, publish, reorder, unpublish, and archive content pages (e.g., "Our Infrastructure", "Sustainable Construction") using structured, predefined React section components.
 2. **Dynamic Navigation Architecture:** Navigation hierarchies across the public header, split-panel full-screen drawer, footer columns, and mobile off-canvas drawer are managed dynamically from the admin panel with drag-and-drop ordering and status toggles.
 3. **Structured Portfolio & Entity Management:** Standardized schemas for Group Companies, Founders & Leadership Profiles, Diverse Business Units, Project Showcases (Completed, Ongoing, Upcoming), Testimonials, and Frequently Asked Questions (FAQs).
-4. **Institutional Security & RBAC:** Enforce strict Role-Based Access Control (`super_admin`, `editor`, `viewer`) with granular permissions, rate-limited Sanctum token authentication, sanitization of rich content, route collision guards, and audit trail logging.
+4. **Institutional Security & RBAC:** Enforce strict Role-Based Access Control (`super_admin`, `editor`, `viewer`) with granular permissions, rate-limited JWT token authentication, sanitization of rich content, route collision guards, and audit trail logging.
 5. **Brand Distinction & Performance:** Retain Bothra Buildtech’s signature navy blue, crisp typography, GSAP ScrollTrigger micro-interactions, Lenis smooth scrolling, and sub-second page loads.
 
 ---

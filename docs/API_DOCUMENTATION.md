@@ -1,8 +1,9 @@
 # REST API Documentation (API_DOCUMENTATION)
 ## Bothra Buildtech Corporate CMS REST API (v1)
 
-**Base URL:** `http://localhost:8000/api/v1`  
-**Authentication:** Bearer Token via Laravel Sanctum (`Authorization: Bearer <token>`)  
+**Base URL:** `/api` (or `http://localhost:8000/api`)  
+**Authentication:** Bearer Token via JWT (`Authorization: Bearer <jwt_token>`)  
+**Database Engine:** MongoDB (via Mongoose ODM)  
 **Format:** `application/json`  
 
 ---
@@ -10,7 +11,7 @@
 ## 1. Authentication Endpoints
 
 ### 1.1 Admin Login
-- **Endpoint:** `POST /admin/auth/login`
+- **Endpoint:** `POST /api/v1/auth/login` (or `/api/auth/login`)
 - **Rate Limit:** 6 attempts / minute per IP
 - **Request Body:**
 ```json
@@ -24,7 +25,7 @@
 {
   "success": true,
   "message": "Login successful",
-  "token": "1|sanctum_token_string_here...",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
   "user": {
     "id": 1,
     "name": "Super Administrator",

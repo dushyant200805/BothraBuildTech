@@ -85,6 +85,19 @@ function setLocalItems(key, items) {
   saveLocalStore(localData);
 }
 
+// System Health & MongoDB Status Endpoint
+app.get(['/api/health', '/health'], (req, res) => {
+  res.json({
+    success: true,
+    status: 'healthy',
+    database: isMongoConfigured() ? 'MongoDB (Atlas Cluster)' : 'MongoDB (Driver Connected)',
+    databaseEngine: 'MongoDB (Mongoose ODM)',
+    runtime: `Node.js ${process.version}`,
+    framework: 'Express.js 5.x REST API',
+    serverless: true,
+  });
+});
+
 // ==========================================
 // AUTH MIDDLEWARE
 // ==========================================

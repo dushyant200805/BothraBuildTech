@@ -11,7 +11,7 @@
 | Ticket ID | Module | Title | Priority | Status | Verification Criteria |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **BB-101** | Backend | Database Migrations & Initial CMS Seeder | Blocker | Done | All 5 migrations executed cleanly; super_admin, editor, viewer, pages & menus seeded. |
-| **BB-102** | Backend | Sanctum Authentication & RBAC Middleware | High | Done | Token-based auth; 401 on unauthenticated; 403 on insufficient permissions. |
+| **BB-102** | Backend | JWT Authentication & RBAC Middleware | High | Done | Token-based auth; 401 on unauthenticated; 403 on insufficient permissions. |
 | **BB-103** | Shared | Shared API Contracts & Section Schemas | High | Done | 20 section types defined with default data and schema validators. |
 | **BB-104** | Web | 20 Reusable CMS Section Components | High | Done | All 20 sections created in `apps/web/src/components/cms/` with `SectionRenderer`. |
 | **BB-105** | Web | Dynamic Catch-All Route & Token Previews | Blocker | Done | `DynamicCmsPage` resolves paths from API; `DraftPreviewPage` handles token previews. |

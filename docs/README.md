@@ -20,10 +20,10 @@ The system consists of three independent applications:
    - Interactive visual section page builder, navigation tree manager, media library, user RBAC.
    - Default Port: `http://localhost:5174`
 
-3. **`apps/api` (Backend REST API):**
-   - PHP 8.2, Laravel 11, SQLite / MySQL, Laravel Sanctum, Eloquent ORM.
-   - 83 REST API endpoints (v1).
-   - Granular RBAC, revisions snapshot engine, audit logging, rate limiting, and XSS sanitization.
+3. **`api/` (Backend REST API & Serverless Functions):**
+   - Node.js (ES Modules), Express.js 5.x, MongoDB (Mongoose ODM).
+   - Clean REST API endpoints.
+   - Granular RBAC, revisions snapshot engine, audit logging, rate limiting, and input sanitization.
    - Default Port: `http://localhost:8000`
 
 4. **`packages/shared/api-contracts`:**
@@ -45,19 +45,16 @@ The system consists of three independent applications:
 
 ### Prerequisites
 - Node.js >= 18.0.0
-- PHP >= 8.2 with `pdo_sqlite` or `pdo_mysql`, `mbstring`, `fileinfo`, `zip` enabled
-- Composer >= 2.2
+- MongoDB instance (MongoDB Atlas connection string or local MongoDB)
 
 ### Step-by-Step Launch
 
 #### 1. Start the Backend API:
 ```bash
 # In terminal 1:
-cd apps/api
-php artisan migrate --seed
-php artisan serve --port=8000
+node api/index.js
 ```
-API will be live at: `http://localhost:8000/api/v1`
+API will be live at: `http://localhost:8000/api` (or serverless via Vercel)
 
 #### 2. Start the Admin Dashboard:
 ```bash
@@ -91,9 +88,7 @@ This executes:
 
 ### Backend API & Security Tests:
 ```bash
-npm run test:api
-# Or directly inside apps/api:
-cd apps/api && php artisan test
+npm run test:e2e
 ```
 Runs 12 feature and security tests (31 assertions):
 - Public dynamic page resolution

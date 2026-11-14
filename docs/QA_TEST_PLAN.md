@@ -44,7 +44,7 @@
 ---
 
 ## 3. Automated Test Execution Commands
-- **Backend API Tests:** `npm run test:api` (or `cd apps/api && php artisan test`)
+- **E2E Integration & API Tests:** `npm run test:e2e`
 - **Frontend Unit Tests:** `npm run test:web`
 - **Playwright E2E Tests:** `npm run test:e2e`
 - **Full Production Build:** `npm run build:all`

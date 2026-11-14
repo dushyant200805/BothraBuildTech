@@ -17,35 +17,35 @@ The system comprises three independent deployable applications sharing a unified
 +-------------------------------------------------------------------------+
 |                                                                         |
 |  +--------------------+   +---------------------+   +----------------+  |
-|  |     apps/web       |   |     apps/admin      |   |    apps/api    |  |
-|  |  React 18 + Vite   |   |  React 18 + Vite    |   |   Laravel 11   |  |
-|  |  (Port: 5173/4173) |   |    (Port: 5174)     |   |  (Port: 8000)  |  |
-|  +---------+----------+   +----------+----------+   +-------+--------+  |
-|            |                         |                      |           |
-|            +------------+------------+                      |           |
-|                         |                                   |           |
-|                         v                                   v           |
-|             +-------------------------+            +-----------------+  |
-|             | packages/shared/        |            | MySQL / SQLite  |  |
-|             | api-contracts           |            | Database Engine |  |
-|             +-------------------------+            +-----------------+  |
-+-------------------------------------------------------------------------+
+|  |     apps/web       |   |     apps/admin      |   |    api/ serverless  |  |
+|  |  React 19 + Vite   |   |  React 19 + Vite    |   |   Express.js 5.x    |  |
+|  |  (Port: 5173/4173) |   |    (Port: 5174)     |   |  (Port: 8000)       |  |
+|  +---------+----------+   +----------+----------+   +-------+-------------+  |
+|            |                         |                      |                |
+|            +------------+------------+                      |                |
+|                         |                                   |                |
+|                         v                                   v                |
+|             +-------------------------+            +----------------------+  |
+|             | packages/shared/        |            |   MongoDB (Atlas)    |  |
+|             | api-contracts           |            |   Database Engine    |  |
+|             +-------------------------+            +----------------------+  |
++------------------------------------------------------------------------------+
 ```
 
 ### 1.1 Application Roles
 1. **`apps/web` (Public Website):**
-   - Headless client built with React 18, Vite, React Router 7, Tailwind CSS.
-   - Micro-interaction stack: GSAP 3.15, ScrollTrigger, Lenis smooth scrolling.
+   - Headless client built with React 19, Vite, React Router 7, Tailwind CSS.
+   - Micro-interaction stack: Framer Motion, GSAP 3.15, ScrollTrigger, Lenis smooth scrolling.
    - Dynamic router: static core routes declared with highest precedence (`/`, `/about-us`, `/projects`, `/contact`), dynamic catch-all route `/:slug` resolving published CMS pages from backend API with local cache and offline fallbacks.
 2. **`apps/admin` (Administrative Dashboard):**
    - Single Page Application with persistent navy sidebar, TopNav, responsive layout.
    - Role-aware client navigation filtering modules based on user permissions.
    - Interactive Section-Based Page Builder: live ordering, section selector, field configurators, viewport preview switcher (Desktop, Tablet, Mobile), revision restore.
-3. **`apps/api` (Backend REST API):**
-   - High-performance Laravel 11 application with PHP 8.2 runtime.
-   - Sanctum token authentication for SPA API requests.
+3. **`api/` (Backend REST API & Serverless Engine):**
+   - Modern Node.js application with Express.js 5.x and Vercel serverless integration.
+   - JWT token authentication with cryptographically signed bearer tokens.
    - Role-Based Access Control (RBAC) middleware verifying user capabilities.
-   - Eloquent ORM with eager loading, scopes, soft-deletes, and JSON attributes.
+   - MongoDB integration via Mongoose ODM schemas, indexes, and resilient file-store fallback.
 4. **`packages/shared/api-contracts`:**
    - Single source of truth defining section schemas, templates, reserved slugs, and system constants across Web and Admin.
 
@@ -79,7 +79,7 @@ User navigates to: https://bothrabuildtech.com/our-infrastructure
 - Section data is stored in the database as structured JSON in the `page_sections.data` column.
 - The backend `SectionValidationService` enforces schema types (strings, numbers, booleans, arrays of objects) and sanitizes rich text via HTML purifier to prevent Stored XSS.
 - The frontend renders predefined, typed React components using JSX, avoiding `dangerouslySetInnerHTML` whenever possible or safely purifying HTML.
-- **Zero code execution:** At no point is executable JavaScript or arbitrary PHP stored, evaluated, or injected.
+- **Zero code execution:** At no point is executable JavaScript or arbitrary code stored, evaluated, or injected.
 
 ---
 
