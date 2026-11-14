@@ -6,7 +6,6 @@ import {
   Building,
   BookOpen,
   Users,
-  Layers,
   Building2,
   Newspaper,
   Briefcase,
@@ -210,24 +209,7 @@ export default function Sidebar({ isOpen, onClose }) {
             )}
           </div>
 
-          {/* 4. Services */}
-          <NavLink
-            to="/pages/services"
-            onClick={() => onClose && onClose()}
-            className={() =>
-              `flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                isPageActive('/pages/services')
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-              }`
-            }
-            title="Services"
-          >
-            <Layers className="w-4 h-4 flex-shrink-0" />
-            {!isCollapsed && <span className="truncate">Services</span>}
-          </NavLink>
-
-          {/* 5. Projects */}
+          {/* 4. Projects */}
           <NavLink
             to="/pages/projects"
             onClick={() => onClose && onClose()}

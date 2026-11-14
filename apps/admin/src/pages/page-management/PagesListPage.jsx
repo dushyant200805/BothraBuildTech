@@ -249,6 +249,7 @@ export default function PagesListPage() {
   const findMatchingPage = (slugOrId, list) => {
     if (!slugOrId || !list || list.length === 0) return list[0];
     const s = slugOrId.toLowerCase().replace(/^\//, '');
+    if (s === 'services') return list[0];
     return (
       list.find(
         (p) =>
@@ -272,9 +273,26 @@ export default function PagesListPage() {
         assetsService.getAssets(),
       ]);
 
-      const loadedPages =
+      const rawPages =
         pagesRes.success && pagesRes.data && pagesRes.data.length > 0 ? pagesRes.data : SEED_PAGES;
+      const loadedPages = rawPages.filter(
+        (p) => p.id !== 'pg_services' && p.slug !== 'services' && p.path !== '/services'
+      );
       setPages(loadedPages);
+
+      // Clean cached localStorage if it contains pg_services
+      if (typeof window !== 'undefined') {
+        try {
+          const cached = localStorage.getItem('bothra_admin_pages');
+          if (cached && (cached.includes('pg_services') || cached.includes('"services"'))) {
+            const parsed = JSON.parse(cached);
+            const filtered = parsed.filter(
+              (p) => p.id !== 'pg_services' && p.slug !== 'services' && p.path !== '/services'
+            );
+            localStorage.setItem('bothra_admin_pages', JSON.stringify(filtered));
+          }
+        } catch {}
+      }
 
       const loadedAssets =
         assetsRes.success && assetsRes.data && assetsRes.data.length > 0

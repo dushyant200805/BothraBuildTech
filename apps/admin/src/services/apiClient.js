@@ -150,7 +150,13 @@ export async function apiRequest(endpoint, options = {}) {
 
   // 3. Pages
   if (cleanEndpoint.startsWith('/pages')) {
-    let items = getStoredItems('pages', SEED_FALLBACK.pages);
+    let rawItems = getStoredItems('pages', SEED_FALLBACK.pages);
+    let items = rawItems.filter(
+      (pg) => pg.id !== 'pg_services' && pg.slug !== 'services' && pg.path !== '/services'
+    );
+    if (items.length !== rawItems.length) {
+      setStoredItems('pages', items);
+    }
     if (cleanEndpoint.includes('/publish') || cleanEndpoint.includes('/unpublish')) {
       const idMatch = cleanEndpoint.match(/^\/pages\/([^/?]+)/);
       const id = idMatch ? idMatch[1] : null;

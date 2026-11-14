@@ -129,7 +129,8 @@ export default function AppRoutes() {
         {/* Direct page shortcuts routing straight to dedicated page editors */}
         <Route path="home" element={<Navigate to="/pages/home" replace />} />
         <Route path="about-us" element={<Navigate to="/pages/about-us" replace />} />
-        <Route path="services" element={<Navigate to="/pages/services" replace />} />
+        <Route path="services" element={<Navigate to="/pages/home" replace />} />
+        <Route path="pages/services" element={<Navigate to="/pages/home" replace />} />
         <Route path="projects" element={<Navigate to="/pages/projects" replace />} />
         <Route path="insights" element={<Navigate to="/pages/blogs" replace />} />
         <Route path="blogs" element={<Navigate to="/pages/blogs" replace />} />

@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom'
 import { PageTransitionProvider } from './context/PageTransitionContext.jsx'
 import SiteLayout from './components/layout/SiteLayout.jsx'
 
@@ -57,6 +57,7 @@ function App() {
               <Route path="/legal" element={<LegalPage kind="terms" />} />
               <Route path="/privacy-policy" element={<LegalPage kind="privacy" />} />
               <Route path="/terms-of-use" element={<LegalPage kind="terms" />} />
+              <Route path="/services" element={<Navigate to="/" replace />} />
 
               {/* Secure Draft Preview */}
               <Route path="/preview" element={<DraftPreviewPage />} />

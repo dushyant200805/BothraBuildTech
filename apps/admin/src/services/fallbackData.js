@@ -937,52 +937,6 @@ export const SEED_PAGES = [
       },
     ],
   },
-  {
-    id: 'pg_services',
-    title: 'Services & Capabilities',
-    slug: 'services',
-    path: '/services',
-    template_key: 'standard',
-    status: 'published',
-    is_indexable: true,
-    seo: {
-      title: 'Services & Architectural Capabilities | Bothra Buildtech',
-      description: 'Comprehensive EPC contracting, turnkey civil construction, pre-engineered steel structures, and heritage conservation in Rajasthan.',
-      canonicalUrl: 'https://bothrabuildtech-mxx9-ten.vercel.app/services',
-      ogImage: '/office-glass-facade-amber.jpg',
-    },
-    sections: [
-      {
-        id: 'sec_services_hero',
-        section_type: 'hero',
-        label: 'Services Hero & Capabilities Banner',
-        is_enabled: true,
-        display_order: 1,
-        section_data: {
-          heading: 'Engineered Precision. Lasting Structures.',
-          subheading: 'Our Capabilities',
-          description: 'Turnkey civil contracting, bespoke sandstone architecture, and LEED-certified commercial infrastructure executed with 40 years of Rajasthan heritage.',
-          backgroundImage: '/office-glass-facade-amber.jpg',
-          buttonLabel: 'Inquire About Services',
-          buttonUrl: '/contact',
-          secondaryBtnLabel: 'View Projects',
-          secondaryBtnUrl: '/projects',
-        },
-      },
-      {
-        id: 'sec_services_core',
-        section_type: 'grid_features',
-        label: 'Core Construction Disciplines',
-        is_enabled: true,
-        display_order: 2,
-        section_data: {
-          heading: 'Multidisciplinary Building Capabilities',
-          subheading: 'What We Deliver',
-          description: 'From deep subterranean foundations to intricate stone carved envelopes, we manage the full lifecycle of complex developments.',
-        },
-      },
-    ],
-  },
 ];
 
 // Seed Historical Version Snapshots
