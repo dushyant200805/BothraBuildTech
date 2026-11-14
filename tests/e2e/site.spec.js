@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { testimonialSamples } from '../../src/data/testimonials.js'
+import { testimonialSamples } from '../../apps/web/src/data/testimonials.js'
 
 const routes = [
   ['/', 'BUILDING'],

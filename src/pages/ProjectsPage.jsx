@@ -7,6 +7,8 @@ import TestimonialMarquee from '../components/sections/TestimonialMarquee.jsx'
 import useReveal from '../animations/useReveal.js'
 import { projects as defaultProjects, projectStatuses, statusDescriptions } from '../data/projects.js'
 import apiClient from '../services/apiClient.js'
+import useCmsPage from '../hooks/useCmsPage.js'
+import { resolveImageUrl } from '../utils/url.js'
 
 const statusRoutes = {
   All: '/projects',
@@ -113,13 +115,21 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
   const currentDescription = statusDescriptions[initialStatus] || statusDescriptions.All
   const isSearchActive = searchQuery.trim().length > 0
 
+  const { getSectionData } = useCmsPage('/projects')
+  const heroSec = getSectionData('sec_projects_hero', {
+    subheading: 'Our work',
+    heading: 'Projects, with purpose.',
+    description: 'Browse our portfolio of developments and landmark projects built with architectural rigor and sustainable engineering.',
+    imageUrl: '/architecture-white-tower.jpg',
+  })
+
   return (
     <>
       <PageHero
-        eyebrow="Our work"
-        title="Projects, with purpose."
-        description="Browse our portfolio of developments and landmark projects built with architectural rigor and sustainable engineering."
-        image="/architecture-white-tower.jpg"
+        eyebrow={heroSec.subheading || 'Our work'}
+        title={heroSec.heading || 'Projects, with purpose.'}
+        description={heroSec.description || 'Browse our portfolio of developments and landmark projects built with architectural rigor and sustainable engineering.'}
+        image={resolveImageUrl(heroSec.imageUrl || '/architecture-white-tower.jpg')}
       />
 
       <section className="projects-controls-section">

@@ -7,20 +7,8 @@ import LoginPage from '../pages/auth/LoginPage';
 import DashboardPage from '../pages/dashboard/DashboardPage';
 import PagesListPage from '../pages/page-management/PagesListPage';
 import PageEditorPage from '../pages/page-management/PageEditorPage';
-import NavigationManagementPage from '../pages/navigation-management/NavigationManagementPage';
-import ProjectsPage from '../pages/projects/ProjectsPage';
-import BlogsPage from '../pages/blogs/BlogsPage';
-import CompaniesPage from '../pages/companies/CompaniesPage';
-import FoundersPage from '../pages/founders/FoundersPage';
-import BusinessesPage from '../pages/businesses/BusinessesPage';
-import TestimonialsPage from '../pages/testimonials/TestimonialsPage';
-import FaqsPage from '../pages/content/FaqsPage';
-import InquiriesPage from '../pages/inquiries/InquiriesPage';
 import MediaPage from '../pages/media/MediaPage';
-import WebsiteContentPage from '../pages/content/WebsiteContentPage';
 import SeoSettingsPage from '../pages/settings/SeoSettingsPage';
-import UsersPage from '../pages/users/UsersPage';
-import ActivityLogsPage from '../pages/settings/ActivityLogsPage';
 import SettingsPage from '../pages/settings/SettingsPage';
 
 function ProtectedRoute({ children, permission }) {
@@ -51,7 +39,7 @@ export default function AppRoutes() {
       {/* Public Login Route */}
       <Route path="/login" element={<LoginPage />} />
 
-      {/* Protected Admin Suite */}
+      {/* Protected Admin CMS Suite */}
       <Route
         path="/"
         element={
@@ -63,7 +51,7 @@ export default function AppRoutes() {
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
 
-        {/* CMS Dynamic Pages */}
+        {/* Master-Detail Website Pages CMS */}
         <Route
           path="pages"
           element={
@@ -89,81 +77,7 @@ export default function AppRoutes() {
           }
         />
 
-        {/* Navigation Menus */}
-        <Route
-          path="navigation"
-          element={
-            <ProtectedRoute permission="navigation.manage">
-              <NavigationManagementPage />
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Content Modules */}
-        <Route
-          path="projects"
-          element={
-            <ProtectedRoute permission="projects.manage">
-              <ProjectsPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="blogs"
-          element={
-            <ProtectedRoute>
-              <BlogsPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="companies"
-          element={
-            <ProtectedRoute permission="companies.manage">
-              <CompaniesPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="founders"
-          element={
-            <ProtectedRoute permission="founders.manage">
-              <FoundersPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="businesses"
-          element={
-            <ProtectedRoute permission="businesses.manage">
-              <BusinessesPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="testimonials"
-          element={
-            <ProtectedRoute permission="testimonials.manage">
-              <TestimonialsPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="faqs"
-          element={
-            <ProtectedRoute permission="faqs.manage">
-              <FaqsPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="inquiries"
-          element={
-            <ProtectedRoute permission="inquiries.manage">
-              <InquiriesPage />
-            </ProtectedRoute>
-          }
-        />
+        {/* Centralized Media Library */}
         <Route
           path="media"
           element={
@@ -172,14 +86,8 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="content"
-          element={
-            <ProtectedRoute permission="content.manage">
-              <WebsiteContentPage />
-            </ProtectedRoute>
-          }
-        />
+
+        {/* Global SEO Settings */}
         <Route
           path="seo"
           element={
@@ -188,22 +96,8 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="users"
-          element={
-            <ProtectedRoute permission="users.manage">
-              <UsersPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="logs"
-          element={
-            <ProtectedRoute permission="logs.view">
-              <ActivityLogsPage />
-            </ProtectedRoute>
-          }
-        />
+
+        {/* System Settings & MongoDB Status */}
         <Route
           path="settings"
           element={
@@ -212,6 +106,20 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
+        {/* Redirect redundant legacy standalone modules directly to Website Pages CMS */}
+        <Route path="navigation" element={<Navigate to="/pages" replace />} />
+        <Route path="projects" element={<Navigate to="/pages?selected=pg_projects" replace />} />
+        <Route path="blogs" element={<Navigate to="/pages?selected=pg_blogs" replace />} />
+        <Route path="companies" element={<Navigate to="/pages?selected=pg_businesses" replace />} />
+        <Route path="founders" element={<Navigate to="/pages?selected=pg_founders" replace />} />
+        <Route path="businesses" element={<Navigate to="/pages?selected=pg_businesses" replace />} />
+        <Route path="testimonials" element={<Navigate to="/pages?selected=pg_home" replace />} />
+        <Route path="faqs" element={<Navigate to="/pages?selected=pg_home" replace />} />
+        <Route path="inquiries" element={<Navigate to="/pages?selected=pg_contact" replace />} />
+        <Route path="content" element={<Navigate to="/pages" replace />} />
+        <Route path="users" element={<Navigate to="/dashboard" replace />} />
+        <Route path="logs" element={<Navigate to="/dashboard" replace />} />
       </Route>
 
       {/* Fallback */}
