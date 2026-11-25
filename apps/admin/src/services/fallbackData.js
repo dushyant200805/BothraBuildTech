@@ -1304,24 +1304,6 @@ export const SEED_ASSETS = [
       link: `/other-businesses`,
     },
   })),
-
-  // 7. Stats
-  ...SEED_STATS.map((st) => ({
-    id: st.id,
-    type: 'stat',
-    title: `${st.value} ${st.label}`,
-    slug: st.id,
-    category: st.category,
-    description: st.label,
-    image: '',
-    isActive: st.isActive !== false,
-    order: st.order || 0,
-    assignedPages: st.assignedPages,
-    data: {
-      value: st.value,
-      label: st.label,
-    },
-  })),
 ];
 
 export const SEED_FALLBACK = {

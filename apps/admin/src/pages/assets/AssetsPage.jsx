@@ -46,7 +46,6 @@ const CATEGORIES = [
   { id: 'service', label: 'Services', icon: Sparkles },
   { id: 'founder', label: 'Founders', icon: Users },
   { id: 'business', label: 'Group Ventures', icon: Briefcase },
-  { id: 'stat', label: 'Stats & Badges', icon: Layers },
 ];
 
 const WEBSITE_PAGES = [
@@ -120,6 +119,7 @@ export default function AssetsPage() {
   // Filtered Assets List
   const filteredAssets = useMemo(() => {
     return assets.filter((item) => {
+      if (item.type === 'stat') return false;
       if (activeCategory !== 'all' && item.type !== activeCategory) return false;
       if (statusFilter === 'active' && item.isActive === false) return false;
       if (statusFilter === 'inactive' && item.isActive !== false) return false;
@@ -140,10 +140,11 @@ export default function AssetsPage() {
 
   // Statistics
   const stats = useMemo(() => {
-    const total = assets.length;
-    const active = assets.filter((a) => a.isActive !== false).length;
+    const visible = assets.filter((a) => a.type !== 'stat');
+    const total = visible.length;
+    const active = visible.filter((a) => a.isActive !== false).length;
     const inactive = total - active;
-    const totalReferences = assets.reduce((sum, a) => sum + (a.assignedPages?.length || 0), 0);
+    const totalReferences = visible.reduce((sum, a) => sum + (a.assignedPages?.length || 0), 0);
     return { total, active, inactive, totalReferences };
   }, [assets]);
 
@@ -282,8 +283,6 @@ export default function AssetsPage() {
       newAsset.data = { icon: 'Building2', url: '/contact', buttonLabel: 'Learn More', buttonLink: '/contact' };
     } else if (defaultType === 'founder') {
       newAsset.data = { role: 'Director', bio: '' };
-    } else if (defaultType === 'stat') {
-      newAsset.data = { value: '100+', label: 'Metric' };
     }
 
     setEditingAsset(newAsset);
@@ -775,7 +774,6 @@ export default function AssetsPage() {
                     <option value="faq">FAQ Question & Answer</option>
                     <option value="founder">Founder & Leadership</option>
                     <option value="business">Group Venture Affiliate</option>
-                    <option value="stat">Key Stat / Number Badge</option>
                   </select>
                 </div>
 
