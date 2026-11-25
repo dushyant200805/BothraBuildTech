@@ -16,6 +16,33 @@ import { mediaService } from '../../services/contentService';
 import { SEED_MEDIA } from '../../services/fallbackData';
 import { resolveImageUrl } from '../../utils/url';
 
+function mergeMediaLists(apiItems = [], defaultItems = SEED_MEDIA) {
+  if (!Array.isArray(apiItems) || apiItems.length === 0) {
+    return defaultItems;
+  }
+  const seenUrls = new Set();
+  const seenIds = new Set();
+  const merged = [];
+
+  for (const item of apiItems) {
+    const urlKey = (item.url || item.file_url || '').toLowerCase().trim();
+    const idKey = item.id || item._id ? String(item.id || item._id) : null;
+    if (urlKey) seenUrls.add(urlKey);
+    if (idKey) seenIds.add(idKey);
+    merged.push(item);
+  }
+
+  for (const def of defaultItems) {
+    const urlKey = (def.url || def.file_url || '').toLowerCase().trim();
+    const idKey = def.id ? String(def.id) : null;
+    if ((!urlKey || !seenUrls.has(urlKey)) && (!idKey || !seenIds.has(idKey))) {
+      merged.push(def);
+    }
+  }
+
+  return merged;
+}
+
 export default function MediaPage() {
   const [mediaList, setMediaList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -34,11 +61,16 @@ export default function MediaPage() {
 
   const loadMedia = async () => {
     setLoading(true);
-    const res = await mediaService.getMedia({ search, category: selectedCategory });
-    setLoading(false);
-    if (res.success && res.data && res.data.length > 0) {
-      setMediaList(res.data);
-    } else {
+    try {
+      const res = await mediaService.getMedia();
+      setLoading(false);
+      if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
+        setMediaList(mergeMediaLists(res.data, SEED_MEDIA));
+      } else {
+        setMediaList(SEED_MEDIA);
+      }
+    } catch {
+      setLoading(false);
       setMediaList(SEED_MEDIA);
     }
   };
@@ -131,18 +163,28 @@ export default function MediaPage() {
 
   const categories = ['all', 'Commercial', 'Residential', 'Leadership', 'Institutional', 'Enterprises'];
 
-  const filteredItems = (mediaList.length > 0 ? mediaList : SEED_MEDIA).filter((item) => {
-    const term = search.toLowerCase();
-    const rawUrl = item.url || item.file_url || '';
-    const title = item.title || item.original_name || '';
-    const usedIn = item.usedIn || '';
+  const allMedia = mediaList.length > 0 ? mediaList : SEED_MEDIA;
+
+  const filteredItems = allMedia.filter((item) => {
+    const term = search.toLowerCase().trim();
+    const rawUrl = (item.url || item.file_url || '').toLowerCase();
+    const title = (item.title || item.original_name || '').toLowerCase();
+    const usedIn = (item.usedIn || '').toLowerCase();
+    const cat = (item.category || '').toLowerCase();
+
     const matchesSearch =
       !term ||
-      title.toLowerCase().includes(term) ||
-      rawUrl.toLowerCase().includes(term) ||
-      usedIn.toLowerCase().includes(term);
+      title.includes(term) ||
+      rawUrl.includes(term) ||
+      usedIn.includes(term) ||
+      cat.includes(term);
+
     const matchesCategory =
-      selectedCategory === 'all' || item.category?.toLowerCase() === selectedCategory.toLowerCase();
+      selectedCategory === 'all' ||
+      cat === selectedCategory.toLowerCase() ||
+      (selectedCategory.toLowerCase() === 'commercial' && cat === 'corporate') ||
+      (selectedCategory.toLowerCase() === 'residential' && cat === 'heritage');
+
     return matchesSearch && matchesCategory;
   });
 
@@ -255,6 +297,10 @@ export default function MediaPage() {
                     alt={item.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     loading="lazy"
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = '/city-office-skyline.jpg';
+                    }}
                   />
                   {/* Category Badge */}
                   {item.category && (

@@ -54,6 +54,27 @@ async function initData() {
       await Page.insertMany(seed.pages);
       console.log('MongoDB successfully seeded with projects, blogs, reviews, and pages!');
     }
+
+    // Auto-seed missing default media items into MongoDB if any are missing
+    try {
+      const mediaCount = await Media.countDocuments();
+      if (mediaCount < 23) {
+        const seed = await getSeedData();
+        const existingDocs = await Media.find({}, { url: 1 }).lean();
+        const existingUrls = new Set(
+          existingDocs.map((m) => (m.url || '').toLowerCase().trim()).filter(Boolean)
+        );
+        const missing = (seed.media || []).filter(
+          (m) => m.url && !existingUrls.has(m.url.toLowerCase().trim())
+        );
+        if (missing.length > 0) {
+          await Media.insertMany(missing);
+          console.log(`Auto-seeded ${missing.length} missing default media items into MongoDB!`);
+        }
+      }
+    } catch (e) {
+      console.warn('Could not auto-seed missing media into MongoDB:', e.message);
+    }
     return;
   }
 
@@ -63,11 +84,25 @@ async function initData() {
     console.log('Initializing local fallback data store...');
     localData = await getSeedData();
     saveLocalStore(localData);
-  } else if (!localData.pages || localData.pages.length < 5) {
-    console.log('Syncing complete pages list into local data store...');
-    const seed = await getSeedData();
-    if (seed && Array.isArray(seed.pages)) {
-      localData.pages = seed.pages;
+  } else {
+    let storeUpdated = false;
+    if (!localData.pages || localData.pages.length < 5) {
+      console.log('Syncing complete pages list into local data store...');
+      const seed = await getSeedData();
+      if (seed && Array.isArray(seed.pages)) {
+        localData.pages = seed.pages;
+        storeUpdated = true;
+      }
+    }
+    if (!localData.media || localData.media.length < 23) {
+      console.log('Syncing complete media list into local data store...');
+      const seed = await getSeedData();
+      if (seed && Array.isArray(seed.media)) {
+        localData.media = seed.media;
+        storeUpdated = true;
+      }
+    }
+    if (storeUpdated) {
       saveLocalStore(localData);
     }
   }
@@ -707,25 +742,64 @@ app.delete('/api/v1/admin/blogs/:id', authenticateAdmin, async (req, res) => {
 
 // Media Library Admin CRUD
 app.get('/api/v1/admin/media', authenticateAdmin, async (req, res) => {
-  const MediaMod = await getCollection('media');
-  if (MediaMod) {
-    const list = await MediaMod.find().sort({ createdAt: -1 });
-    return res.json({ success: true, data: list });
+  try {
+    const seed = await getSeedData();
+    const defaultList = (seed && Array.isArray(seed.media) && seed.media.length > 0)
+      ? seed.media
+      : getLocalItems('media');
+
+    const MediaMod = await getCollection('media');
+    let dbItems = [];
+    if (MediaMod) {
+      dbItems = await MediaMod.find().sort({ createdAt: -1 }).lean();
+    } else {
+      dbItems = getLocalItems('media');
+    }
+
+    // Deduplicate and union-merge:
+    // Any items from MongoDB / local storage come first (including new uploads / custom items)
+    // Then fill in any missing default seed media items
+    const seenUrls = new Set();
+    const seenIds = new Set();
+    const merged = [];
+
+    for (const item of dbItems) {
+      const urlKey = (item.url || item.file_url || '').toLowerCase().trim();
+      const idKey = item.id || item._id ? String(item.id || item._id) : null;
+      if (urlKey) seenUrls.add(urlKey);
+      if (idKey) seenIds.add(idKey);
+      merged.push(item);
+    }
+
+    for (const def of defaultList) {
+      const urlKey = (def.url || def.file_url || '').toLowerCase().trim();
+      const idKey = def.id ? String(def.id) : null;
+      if ((!urlKey || !seenUrls.has(urlKey)) && (!idKey || !seenIds.has(idKey))) {
+        merged.push(def);
+      }
+    }
+
+    return res.json({ success: true, data: merged });
+  } catch (err) {
+    console.error('Error in GET /api/v1/admin/media:', err);
+    return res.json({ success: true, data: getLocalItems('media') });
   }
-  return res.json({ success: true, data: getLocalItems('media') });
 });
 
 app.post('/api/v1/admin/media', authenticateAdmin, async (req, res) => {
   try {
-    const { title, url, category, alt } = req.body;
+    const { title, url, category, alt, dimensions, size, usedIn } = req.body;
     if (!url) return res.status(422).json({ success: false, message: 'Image URL is required' });
 
     const newMedia = {
       id: 'med_' + Date.now(),
       title: title || 'Image Asset',
       url,
-      category: category || 'portfolio',
+      category: category || 'Commercial',
       alt: alt || title || 'Asset',
+      dimensions: dimensions || '',
+      size: size || 0,
+      usedIn: usedIn || 'Unassigned',
       createdAt: new Date(),
     };
 
@@ -739,6 +813,43 @@ app.post('/api/v1/admin/media', authenticateAdmin, async (req, res) => {
     list.unshift(newMedia);
     setLocalItems('media', list);
     return res.status(201).json({ success: true, data: newMedia, message: 'Image added to media library' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/v1/admin/media/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const body = req.body || {};
+    const MediaMod = await getCollection('media');
+    if (MediaMod) {
+      const updated = await MediaMod.findOneAndUpdate(
+        { $or: [{ _id: id }, { id: id }] },
+        { $set: body },
+        { new: true }
+      );
+      return res.json({ success: true, data: updated, message: 'Media asset updated' });
+    }
+    const list = getLocalItems('media').map((m) => (m.id === id || m._id === id ? { ...m, ...body } : m));
+    setLocalItems('media', list);
+    return res.json({ success: true, data: body, message: 'Media asset updated' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/v1/admin/media/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const MediaMod = await getCollection('media');
+    if (MediaMod) {
+      const deleted = await MediaMod.findOneAndDelete({ $or: [{ _id: id }, { id: id }] });
+      return res.json({ success: true, data: deleted, message: 'Media asset deleted' });
+    }
+    const list = getLocalItems('media').filter((m) => m.id !== id && m._id !== id);
+    setLocalItems('media', list);
+    return res.json({ success: true, message: 'Media asset deleted' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

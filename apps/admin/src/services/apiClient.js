@@ -532,7 +532,25 @@ export async function apiRequest(endpoint, options = {}) {
 
   // 5. Media Library
   if (cleanEndpoint.startsWith('/media')) {
-    let items = getStoredItems('media', SEED_FALLBACK.media);
+    const rawStored = getStoredItems('media', SEED_FALLBACK.media);
+    const seenUrls = new Set();
+    const seenIds = new Set();
+    let items = [];
+    for (const item of (Array.isArray(rawStored) ? rawStored : [])) {
+      const u = (item.url || item.file_url || '').toLowerCase().trim();
+      const id = item.id || item._id ? String(item.id || item._id) : null;
+      if (u) seenUrls.add(u);
+      if (id) seenIds.add(id);
+      items.push(item);
+    }
+    for (const def of (SEED_FALLBACK.media || [])) {
+      const u = (def.url || def.file_url || '').toLowerCase().trim();
+      const id = def.id ? String(def.id) : null;
+      if ((!u || !seenUrls.has(u)) && (!id || !seenIds.has(id))) {
+        items.push(def);
+      }
+    }
+
     if (method === 'GET') {
       const queryParams = new URLSearchParams(cleanEndpoint.split('?')[1] || '');
       const searchParam = queryParams.get('search');
@@ -544,11 +562,20 @@ export async function apiRequest(endpoint, options = {}) {
           (m) =>
             (m.title && m.title.toLowerCase().includes(s)) ||
             (m.url && m.url.toLowerCase().includes(s)) ||
-            (m.usedIn && m.usedIn.toLowerCase().includes(s))
+            (m.usedIn && m.usedIn.toLowerCase().includes(s)) ||
+            (m.category && m.category.toLowerCase().includes(s))
         );
       }
       if (categoryParam && categoryParam !== 'all') {
-        filtered = filtered.filter((m) => m.category?.toLowerCase() === categoryParam.toLowerCase());
+        const cat = categoryParam.toLowerCase();
+        filtered = filtered.filter((m) => {
+          const itemCat = (m.category || '').toLowerCase();
+          return (
+            itemCat === cat ||
+            (cat === 'commercial' && itemCat === 'corporate') ||
+            (cat === 'residential' && itemCat === 'heritage')
+          );
+        });
       }
       return { success: true, data: filtered, total: filtered.length };
     }

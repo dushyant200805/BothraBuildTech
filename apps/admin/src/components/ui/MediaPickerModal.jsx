@@ -5,6 +5,33 @@ import { mediaService } from '../../services/contentService';
 import { SEED_MEDIA } from '../../services/fallbackData';
 import { resolveImageUrl } from '../../utils/url';
 
+function mergeMediaLists(apiItems = [], defaultItems = SEED_MEDIA) {
+  if (!Array.isArray(apiItems) || apiItems.length === 0) {
+    return defaultItems;
+  }
+  const seenUrls = new Set();
+  const seenIds = new Set();
+  const merged = [];
+
+  for (const item of apiItems) {
+    const urlKey = (item.url || item.file_url || '').toLowerCase().trim();
+    const idKey = item.id || item._id ? String(item.id || item._id) : null;
+    if (urlKey) seenUrls.add(urlKey);
+    if (idKey) seenIds.add(idKey);
+    merged.push(item);
+  }
+
+  for (const def of defaultItems) {
+    const urlKey = (def.url || def.file_url || '').toLowerCase().trim();
+    const idKey = def.id ? String(def.id) : null;
+    if ((!urlKey || !seenUrls.has(urlKey)) && (!idKey || !seenIds.has(idKey))) {
+      merged.push(def);
+    }
+  }
+
+  return merged;
+}
+
 export default function MediaPickerModal({ isOpen, onClose, onSelect, currentUrl = '' }) {
   const [selected, setSelected] = useState(currentUrl);
   const [mediaList, setMediaList] = useState([]);
@@ -20,10 +47,14 @@ export default function MediaPickerModal({ isOpen, onClose, onSelect, currentUrl
   }, [isOpen, currentUrl]);
 
   const loadMedia = async () => {
-    const res = await mediaService.getMedia({ search, category: categoryFilter });
-    if (res.success && res.data && res.data.length > 0) {
-      setMediaList(res.data);
-    } else {
+    try {
+      const res = await mediaService.getMedia();
+      if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
+        setMediaList(mergeMediaLists(res.data, SEED_MEDIA));
+      } else {
+        setMediaList(SEED_MEDIA);
+      }
+    } catch {
       setMediaList(SEED_MEDIA);
     }
   };
@@ -40,22 +71,35 @@ export default function MediaPickerModal({ isOpen, onClose, onSelect, currentUrl
     const res = await mediaService.uploadMedia(fd);
     setUploading(false);
 
-    if (res.success && res.data) {
+    if (res && res.success && res.data) {
       const newUrl = res.data.url || res.data.file_url;
       setSelected(newUrl);
       loadMedia();
     }
   };
 
-  const itemsToDisplay = (mediaList.length > 0 ? mediaList : SEED_MEDIA).filter((img) => {
-    const term = search.toLowerCase();
+  const allMedia = mediaList.length > 0 ? mediaList : SEED_MEDIA;
+
+  const itemsToDisplay = allMedia.filter((img) => {
+    const term = search.toLowerCase().trim();
+    const title = (img.title || img.name || img.original_name || '').toLowerCase();
+    const rawUrl = (img.url || img.file_url || '').toLowerCase();
+    const usedIn = (img.usedIn || '').toLowerCase();
+    const cat = (img.category || '').toLowerCase();
+
     const matchesSearch =
       !term ||
-      img.title?.toLowerCase().includes(term) ||
-      img.url?.toLowerCase().includes(term) ||
-      img.usedIn?.toLowerCase().includes(term);
+      title.includes(term) ||
+      rawUrl.includes(term) ||
+      usedIn.includes(term) ||
+      cat.includes(term);
+
     const matchesCategory =
-      categoryFilter === 'all' || img.category?.toLowerCase() === categoryFilter.toLowerCase();
+      categoryFilter === 'all' ||
+      cat === categoryFilter.toLowerCase() ||
+      (categoryFilter.toLowerCase() === 'commercial' && cat === 'corporate') ||
+      (categoryFilter.toLowerCase() === 'residential' && cat === 'heritage');
+
     return matchesSearch && matchesCategory;
   });
 
@@ -149,6 +193,10 @@ export default function MediaPickerModal({ isOpen, onClose, onSelect, currentUrl
                     alt={img.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                     loading="lazy"
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = '/city-office-skyline.jpg';
+                    }}
                   />
                   {img.dimensions && (
                     <span className="absolute bottom-1 right-1 px-1 py-0.2 rounded bg-black/70 text-white text-[8px] font-mono leading-none">

@@ -278,37 +278,208 @@
       "id": "med_1",
       "title": "City Office Skyline",
       "url": "/city-office-skyline.jpg",
-      "category": "Commercial"
+      "category": "Commercial",
+      "dimensions": "1920 × 1080",
+      "size": 57981,
+      "usedIn": "Home Hero, Home Contact Band, Blog 1"
     },
     {
       "id": "med_2",
       "title": "Curved White Facade",
       "url": "/architecture-curved-white-facade.jpg",
-      "category": "Residential"
+      "category": "Residential",
+      "dimensions": "1920 × 1280",
+      "size": 266496,
+      "usedIn": "Home Intro, Bothra Residency"
     },
     {
       "id": "med_3",
-      "title": "Blue Glass Tower Angle",
-      "url": "/blue-glass-tower-angle.jpg",
-      "category": "Commercial"
+      "title": "Geometric Architectural Facade",
+      "url": "/architecture-geometric-facade.jpg",
+      "category": "Commercial",
+      "dimensions": "1200 × 800",
+      "size": 17383,
+      "usedIn": "Home Group Preview, Blog 2"
     },
     {
       "id": "med_4",
-      "title": "Geometric Facade",
-      "url": "/architecture-geometric-facade.jpg",
-      "category": "Commercial"
+      "title": "Minimalist Blue Building",
+      "url": "/architecture-minimal-blue-building.jpg",
+      "category": "Corporate",
+      "dimensions": "1200 × 800",
+      "size": 15184,
+      "usedIn": "About Hero, About Story, Founders Hero, Blogs Hero"
     },
     {
       "id": "med_5",
-      "title": "White Tower Detail",
+      "title": "White Architectural Tower",
       "url": "/architecture-white-tower.jpg",
-      "category": "Heritage"
+      "category": "Commercial",
+      "dimensions": "1920 × 1440",
+      "size": 305499,
+      "usedIn": "Projects Hero, Jaipur IT Park"
     },
     {
       "id": "med_6",
-      "title": "Minimalist Blue Building",
-      "url": "/architecture-minimal-blue-building.jpg",
-      "category": "Commercial"
+      "title": "Blue Glass Tower Angle",
+      "url": "/blue-glass-tower-angle.jpg",
+      "category": "Commercial",
+      "dimensions": "1200 × 900",
+      "size": 27516,
+      "usedIn": "Home Intro Aside"
+    },
+    {
+      "id": "med_7",
+      "title": "Dark Corporate Tower",
+      "url": "/dark-office-tower.jpg",
+      "category": "Commercial",
+      "dimensions": "1400 × 900",
+      "size": 48579,
+      "usedIn": "Contact Hero, Legal Hero, Apex Commercial Hub"
+    },
+    {
+      "id": "med_8",
+      "title": "Apartment Corner View",
+      "url": "/architecture-apartment-corner.jpg",
+      "category": "Residential",
+      "dimensions": "1200 × 900",
+      "size": 38655,
+      "usedIn": "Other Businesses Hero"
+    },
+    {
+      "id": "med_9",
+      "title": "Garden Pavilion Reflection",
+      "url": "/garden-pavilion-reflection.jpg",
+      "category": "Heritage",
+      "dimensions": "1200 × 800",
+      "size": 34667,
+      "usedIn": "Blog: Sustainable Architecture"
+    },
+    {
+      "id": "med_10",
+      "title": "Garden Pond Teahouse",
+      "url": "/garden-pond-teahouse.jpg",
+      "category": "Heritage",
+      "dimensions": "1200 × 800",
+      "size": 54505,
+      "usedIn": "Heritage Restoration Showcase"
+    },
+    {
+      "id": "med_11",
+      "title": "Office Glass Facade Amber",
+      "url": "/office-glass-facade-amber.jpg",
+      "category": "Commercial",
+      "dimensions": "1400 × 900",
+      "size": 82435,
+      "usedIn": "Blog: Turnkey EPC Projects"
+    },
+    {
+      "id": "med_12",
+      "title": "Office Glass Facade Blue",
+      "url": "/office-glass-facade-blue.jpg",
+      "category": "Commercial",
+      "dimensions": "1200 × 800",
+      "size": 15143,
+      "usedIn": "Modern Commercial Towers"
+    },
+    {
+      "id": "med_13",
+      "title": "M. C. Bothra - Founder",
+      "url": "/owner-1.jpg",
+      "category": "Leadership",
+      "dimensions": "800 × 800",
+      "size": 28408,
+      "usedIn": "Founders & Leadership"
+    },
+    {
+      "id": "med_14",
+      "title": "Rajesh Bothra - Managing Director",
+      "url": "/owner-2.jpg",
+      "category": "Leadership",
+      "dimensions": "800 × 800",
+      "size": 56404,
+      "usedIn": "Founders & Leadership"
+    },
+    {
+      "id": "med_15",
+      "title": "Amit Bothra - Director Projects",
+      "url": "/owner-3.jpg",
+      "category": "Leadership",
+      "dimensions": "800 × 800",
+      "size": 51753,
+      "usedIn": "Founders & Leadership"
+    },
+    {
+      "id": "med_16",
+      "title": "Ankit Bothra - Finance & Strategy",
+      "url": "/owner-4.jpg",
+      "category": "Leadership",
+      "dimensions": "800 × 800",
+      "size": 49554,
+      "usedIn": "Founders & Leadership"
+    },
+    {
+      "id": "med_17",
+      "title": "School Campus Aerial",
+      "url": "/school-campus-aerial.jpg",
+      "category": "Institutional",
+      "dimensions": "1400 × 900",
+      "size": 55271,
+      "usedIn": "Bodhi International School Showcase"
+    },
+    {
+      "id": "med_18",
+      "title": "School Campus Courtyard",
+      "url": "/school-campus-courtyard.jpg",
+      "category": "Institutional",
+      "dimensions": "1200 × 800",
+      "size": 34303,
+      "usedIn": "Bodhi School Courtyard"
+    },
+    {
+      "id": "med_19",
+      "title": "School Campus Low Rise",
+      "url": "/school-campus-low-rise.jpg",
+      "category": "Institutional",
+      "dimensions": "1200 × 800",
+      "size": 44087,
+      "usedIn": "Academic Block Showcase"
+    },
+    {
+      "id": "med_20",
+      "title": "School Entrance Glass Facade",
+      "url": "/school-entrance-glass-facade.jpg",
+      "category": "Institutional",
+      "dimensions": "1200 × 800",
+      "size": 36259,
+      "usedIn": "Campus Reception"
+    },
+    {
+      "id": "med_21",
+      "title": "Tea Garden Visitor Panorama",
+      "url": "/tea-garden-visitor.webp",
+      "category": "Enterprises",
+      "dimensions": "1920 × 1080",
+      "size": 1438196,
+      "usedIn": "Bothra Tea Company"
+    },
+    {
+      "id": "med_22",
+      "title": "Tea Plantation Fields",
+      "url": "/tea-plantation-fields.jpg",
+      "category": "Enterprises",
+      "dimensions": "1400 × 900",
+      "size": 57542,
+      "usedIn": "Tea Agro-Estate"
+    },
+    {
+      "id": "med_23",
+      "title": "Tea Plantation Misty Hills",
+      "url": "/tea-plantation-misty-hills.jpg",
+      "category": "Enterprises",
+      "dimensions": "1400 × 900",
+      "size": 48422,
+      "usedIn": "High-Altitude Plantations"
     }
   ],
   "pages": [
