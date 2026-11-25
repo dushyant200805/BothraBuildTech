@@ -4,7 +4,8 @@ import { testimonialSamples } from '../../data/testimonials.js'
 import apiClient from '../../services/apiClient.js'
 
 function TestimonialCard({ testimonial }) {
-  const initials = testimonial.avatarLabel || testimonial.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('')
+  const name = testimonial.name || testimonial.client_name || testimonial.title || 'Client'
+  const initials = testimonial.avatarLabel || (name ? name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('') : 'BB')
 
   return (
     <article className="testimonial-card relative flex flex-col justify-between overflow-hidden rounded-xl border p-6 transition-all duration-300 hover:shadow-2xl">
@@ -51,7 +52,7 @@ function TestimonialCard({ testimonial }) {
             </span>
           )}
           <span className="testimonial-attribution flex flex-col">
-            <cite className="font-semibold text-sm not-italic">{testimonial.name}</cite>
+            <cite className="font-semibold text-sm not-italic">{name}</cite>
             <span className="text-xs">
               {testimonial.role}{testimonial.company ? ` · ${testimonial.company}` : ''}
             </span>
@@ -76,11 +77,12 @@ export default function TestimonialMarquee({ items, title = 'Client perspectives
       .then((res) => {
         const data = res?.data?.data || res?.data
         if (mounted && Array.isArray(data) && data.length > 0) {
-          const mapped = data.map((t) => ({
-            name: t.client_name || t.name,
-            role: t.client_designation || t.role || 'Client',
+          const mapped = data.map((t, i) => ({
+            id: t.id || t._id || `testi_${i}`,
+            name: t.client_name || t.name || t.title || 'Client',
+            role: t.client_designation || t.role || t.designation || 'Client',
             company: t.client_company || t.company || '',
-            quote: t.testimonial || t.quote,
+            quote: t.testimonial || t.quote || t.content || '',
             rating: t.rating || 5,
             project: t.project_name || t.project || '',
             projectImage: t.project_image || t.projectImage || '',
@@ -137,10 +139,10 @@ export default function TestimonialMarquee({ items, title = 'Client perspectives
                   aria-hidden={isCopy || undefined}
                   key={String(isCopy)}
                 >
-                  {lane.map((testimonial) => (
+                  {lane.map((testimonial, itemIdx) => (
                     <TestimonialCard
                       testimonial={testimonial}
-                      key={`${isCopy ? 'copy-' : ''}${testimonial.name}`}
+                      key={`${isCopy ? 'copy-' : ''}${testimonial.id || testimonial.name || itemIdx}`}
                     />
                   ))}
                 </div>

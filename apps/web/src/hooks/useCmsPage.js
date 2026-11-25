@@ -201,8 +201,29 @@ export function useCmsPage(pathOrSlug) {
     return map;
   }, [cmsPage]);
 
+  const resolveSection = (key) => {
+    if (!key) return null;
+    if (sectionMap[key]) return sectionMap[key];
+    if (typeof key === 'string') {
+      const alt1 = key.startsWith('sec_home_') ? key.replace('sec_home_', 'sec_') : null;
+      if (alt1 && sectionMap[alt1]) return sectionMap[alt1];
+      const alt2 = key.startsWith('sec_') ? key.replace('sec_', 'sec_home_') : null;
+      if (alt2 && sectionMap[alt2]) return sectionMap[alt2];
+      if (key === 'sec_home_statement' && sectionMap['sec_approach']) return sectionMap['sec_approach'];
+      if (key === 'sec_home_projects' && sectionMap['sec_featured']) return sectionMap['sec_featured'];
+      if (key === 'sec_home_cta' && sectionMap['sec_home_contact']) return sectionMap['sec_home_contact'];
+      if (key === 'sec_about_founders_link' && sectionMap['sec_about_next']) return sectionMap['sec_about_next'];
+      if (key === 'sec_founders_hero' && sectionMap['sec_fnd_hero']) return sectionMap['sec_fnd_hero'];
+      if (key === 'sec_projects_hero' && sectionMap['sec_prj_hero']) return sectionMap['sec_prj_hero'];
+      if (key === 'sec_businesses_hero' && sectionMap['sec_biz_hero']) return sectionMap['sec_biz_hero'];
+      if (key === 'sec_blogs_hero' && sectionMap['sec_blg_hero']) return sectionMap['sec_blg_hero'];
+      if (key === 'sec_contact_hero' && sectionMap['sec_cnt_hero']) return sectionMap['sec_cnt_hero'];
+    }
+    return null;
+  };
+
   const getSectionData = (key, defaultValues = {}) => {
-    const sec = sectionMap[key];
+    const sec = resolveSection(key);
     if (!sec) return { isVisible: true, ...defaultValues };
     return {
       isVisible: sec.isVisible,
@@ -212,7 +233,7 @@ export function useCmsPage(pathOrSlug) {
   };
 
   const isSectionVisible = (key) => {
-    const sec = sectionMap[key];
+    const sec = resolveSection(key);
     if (!sec) return true;
     return sec.isVisible !== false;
   };

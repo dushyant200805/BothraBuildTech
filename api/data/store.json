@@ -314,7 +314,7 @@
   "pages": [
     {
       "id": "pg_home",
-      "title": "Home",
+      "title": "Home Page",
       "slug": "home",
       "path": "/",
       "templateKey": "standard",
@@ -328,34 +328,207 @@
         {
           "id": "sec_hero",
           "type": "hero",
+          "section_type": "hero",
           "order": 1,
+          "display_order": 1,
           "isVisible": true,
+          "is_enabled": true,
           "data": {
             "heading": "BUILDING SPACES. SHAPING TOMORROW.",
             "subheading": "A construction & development brand",
             "description": "Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.",
             "backgroundImage": "/city-office-skyline.jpg",
             "buttonLabel": "Explore Projects",
-            "buttonUrl": "/projects"
+            "buttonUrl": "/projects",
+            "secondaryBtnLabel": "Discover our story",
+            "secondaryBtnUrl": "/about-us"
+          },
+          "section_data": {
+            "heading": "BUILDING SPACES. SHAPING TOMORROW.",
+            "subheading": "A construction & development brand",
+            "description": "Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.",
+            "backgroundImage": "/city-office-skyline.jpg",
+            "buttonLabel": "Explore Projects",
+            "buttonUrl": "/projects",
+            "secondaryBtnLabel": "Discover our story",
+            "secondaryBtnUrl": "/about-us"
+          }
+        },
+        {
+          "id": "sec_intro",
+          "type": "text_image",
+          "section_type": "text_image",
+          "order": 2,
+          "display_order": 2,
+          "isVisible": true,
+          "is_enabled": true,
+          "data": {
+            "heading": "Good spaces start with good questions.",
+            "subheading": "A considered beginning",
+            "content": "Bothra Buildtech is a construction and real-estate development brand. Company history, capabilities and project information will be added here once approved details are available.",
+            "imageUrl": "/architecture-curved-white-facade.jpg",
+            "imagePlacement": "right",
+            "buttonLabel": "Discover more",
+            "buttonUrl": "/about-us"
+          },
+          "section_data": {
+            "heading": "Good spaces start with good questions.",
+            "subheading": "A considered beginning",
+            "content": "Bothra Buildtech is a construction and real-estate development brand. Company history, capabilities and project information will be added here once approved details are available.",
+            "imageUrl": "/architecture-curved-white-facade.jpg",
+            "imagePlacement": "right",
+            "buttonLabel": "Discover more",
+            "buttonUrl": "/about-us"
+          }
+        },
+        {
+          "id": "sec_approach",
+          "type": "cta",
+          "section_type": "cta",
+          "order": 3,
+          "display_order": 3,
+          "isVisible": true,
+          "is_enabled": true,
+          "data": {
+            "heading": "Place, purpose and possibility.",
+            "subheading": "Our approach",
+            "description": "We believe the built environment should feel considered at every scale. Our specific approach and services are being confirmed.",
+            "primaryBtnLabel": "Read about our approach",
+            "primaryBtnUrl": "/about-us",
+            "bgTheme": "indigo"
+          },
+          "section_data": {
+            "heading": "Place, purpose and possibility.",
+            "subheading": "Our approach",
+            "description": "We believe the built environment should feel considered at every scale. Our specific approach and services are being confirmed.",
+            "primaryBtnLabel": "Read about our approach",
+            "primaryBtnUrl": "/about-us",
+            "bgTheme": "indigo"
           }
         },
         {
           "id": "sec_featured",
           "type": "featured_projects",
-          "order": 2,
+          "section_type": "featured_projects",
+          "order": 4,
+          "display_order": 4,
           "isVisible": true,
+          "is_enabled": true,
           "data": {
-            "heading": "Flagship Developments",
-            "subheading": "Selected Work",
-            "description": "A look across completed, ongoing and upcoming developments."
+            "heading": "Our projects",
+            "subheading": "Selected work",
+            "subtitle": "A look across completed, ongoing and upcoming developments.",
+            "count": 3
+          },
+          "section_data": {
+            "heading": "Our projects",
+            "subheading": "Selected work",
+            "subtitle": "A look across completed, ongoing and upcoming developments.",
+            "count": 3
+          }
+        },
+        {
+          "id": "sec_process",
+          "type": "timeline",
+          "section_type": "timeline",
+          "order": 5,
+          "display_order": 5,
+          "isVisible": true,
+          "is_enabled": true,
+          "data": {
+            "heading": "Thoughtful at every step.",
+            "subheading": "From idea to place",
+            "description": "A clear framework helps every decision feel connected.",
+            "items": [
+              {
+                "year": "01",
+                "title": "Plan",
+                "description": "Start with place, people and purpose."
+              },
+              {
+                "year": "02",
+                "title": "Build",
+                "description": "Bring the vision into physical form."
+              },
+              {
+                "year": "03",
+                "title": "Deliver",
+                "description": "Create a lasting sense of place."
+              }
+            ]
+          },
+          "section_data": {
+            "heading": "Thoughtful at every step.",
+            "subheading": "From idea to place",
+            "description": "A clear framework helps every decision feel connected.",
+            "items": [
+              {
+                "year": "01",
+                "title": "Plan",
+                "description": "Start with place, people and purpose."
+              },
+              {
+                "year": "02",
+                "title": "Build",
+                "description": "Bring the vision into physical form."
+              },
+              {
+                "year": "03",
+                "title": "Deliver",
+                "description": "Create a lasting sense of place."
+              }
+            ]
+          }
+        },
+        {
+          "id": "sec_group",
+          "type": "business_showcase",
+          "section_type": "business_showcase",
+          "order": 6,
+          "display_order": 6,
+          "isVisible": true,
+          "is_enabled": true,
+          "data": {
+            "heading": "A broader point of view.",
+            "subheading": "Business references",
+            "subtitle": "The following names and official references were supplied for review."
+          },
+          "section_data": {
+            "heading": "A broader point of view.",
+            "subheading": "Business references",
+            "subtitle": "The following names and official references were supplied for review."
+          }
+        },
+        {
+          "id": "sec_faq",
+          "type": "faq",
+          "section_type": "faq",
+          "order": 7,
+          "display_order": 7,
+          "isVisible": true,
+          "is_enabled": true,
+          "data": {
+            "heading": "Good to know.",
+            "subheading": "A few answers"
+          },
+          "section_data": {
+            "heading": "Good to know.",
+            "subheading": "A few answers"
           }
         },
         {
           "id": "sec_testimonials",
           "type": "testimonials",
-          "order": 3,
+          "section_type": "testimonials",
+          "order": 8,
+          "display_order": 8,
           "isVisible": true,
+          "is_enabled": true,
           "data": {
+            "heading": "Client Perspectives",
+            "subheading": "Trust & Reputation"
+          },
+          "section_data": {
             "heading": "Client Perspectives",
             "subheading": "Trust & Reputation"
           }
@@ -363,17 +536,65 @@
         {
           "id": "sec_cta",
           "type": "cta",
-          "order": 4,
+          "section_type": "cta",
+          "order": 9,
+          "display_order": 9,
           "isVisible": true,
+          "is_enabled": true,
           "data": {
             "heading": "Let’s build what’s next.",
             "subheading": "Start a conversation",
             "description": "For project or company inquiries, reach out to our architectural and engineering team.",
             "primaryBtnLabel": "Contact us",
             "primaryBtnUrl": "/contact"
+          },
+          "section_data": {
+            "heading": "Let’s build what’s next.",
+            "subheading": "Start a conversation",
+            "description": "For project or company inquiries, reach out to our architectural and engineering team.",
+            "primaryBtnLabel": "Contact us",
+            "primaryBtnUrl": "/contact"
+          }
+        },
+        {
+          "id": "sec_statistics_1795589930738",
+          "section_type": "statistics",
+          "label": "Statistics Section",
+          "is_enabled": true,
+          "display_order": 10,
+          "section_data": {
+            "heading": "Our Impact in Numbers",
+            "subheading": "",
+            "description": "Section descriptive text...",
+            "content": "Section descriptive text...",
+            "buttonLabel": "",
+            "buttonUrl": "",
+            "stats": [
+              {
+                "number": "35",
+                "suffix": "+",
+                "label": "Years of Trust"
+              },
+              {
+                "number": "1.2",
+                "suffix": "M",
+                "label": "Sq. Ft. Delivered"
+              },
+              {
+                "number": "18",
+                "suffix": "+",
+                "label": "Landmark Projects"
+              },
+              {
+                "number": "100",
+                "suffix": "%",
+                "label": "On-Time Completion"
+              }
+            ]
           }
         }
-      ]
+      ],
+      "updatedAt": "2026-11-25T06:58:57.327Z"
     },
     {
       "id": "pg_about",
@@ -401,7 +622,493 @@
           }
         }
       ]
+    },
+    {
+      "id": "pg_founders",
+      "title": "Founders & Our Story",
+      "slug": "founders",
+      "path": "/about-us/founders",
+      "templateKey": "standard",
+      "status": "published",
+      "isIndexable": true,
+      "seo": {
+        "title": "Founders & Leadership | Bothra Buildtech",
+        "description": "Meet the executive leadership and founders of Bothra Buildtech guiding four decades of excellence."
+      },
+      "sections": [
+        {
+          "id": "sec_founders_hero",
+          "type": "hero",
+          "order": 1,
+          "isVisible": true,
+          "data": {
+            "heading": "The people behind the vision.",
+            "subheading": "Leadership",
+            "description": "Meet the founders, directors and architects shaping our developments and guiding our principles.",
+            "backgroundImage": "/architecture-minimal-blue-building.jpg"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pg_projects",
+      "title": "Projects Portfolio",
+      "slug": "projects",
+      "path": "/projects",
+      "templateKey": "standard",
+      "status": "published",
+      "isIndexable": true,
+      "seo": {
+        "title": "Selected Projects | Bothra Buildtech Developments",
+        "description": "Discover landmark commercial towers, luxury residences, and sustainable industrial parks."
+      },
+      "sections": [
+        {
+          "id": "sec_projects_hero",
+          "type": "hero",
+          "order": 1,
+          "isVisible": true,
+          "data": {
+            "heading": "Projects, with purpose.",
+            "subheading": "Our work",
+            "description": "Browse our portfolio of developments and landmark projects built with architectural rigor.",
+            "backgroundImage": "/architecture-white-tower.jpg"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pg_businesses",
+      "title": "Other Businesses",
+      "slug": "other-businesses",
+      "path": "/other-businesses",
+      "templateKey": "standard",
+      "status": "published",
+      "isIndexable": true,
+      "seo": {
+        "title": "Group Companies & Affiliated Businesses | Bothra Group",
+        "description": "Bothra Group enterprise ecosystem spanning international trade, tea agriculture, and world-class education."
+      },
+      "sections": [
+        {
+          "id": "sec_businesses_hero",
+          "type": "hero",
+          "order": 1,
+          "isVisible": true,
+          "data": {
+            "heading": "Different disciplines. Distinct identities.",
+            "subheading": "Business directory",
+            "description": "Explore the broader business ecosystem, affiliated ventures and enterprise initiatives associated with Bothra Group.",
+            "backgroundImage": "/architecture-apartment-corner.jpg"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pg_blogs",
+      "title": "Insights & Articles",
+      "slug": "blogs",
+      "path": "/blogs",
+      "templateKey": "standard",
+      "status": "published",
+      "isIndexable": true,
+      "seo": {
+        "title": "Architectural Insights & Engineering Perspectives | Bothra Buildtech",
+        "description": "Articles on Rajasthani sandstone structural engineering, passive cooling in arid climates, and lifecycle construction planning."
+      },
+      "sections": [
+        {
+          "id": "sec_blogs_hero",
+          "type": "hero",
+          "order": 1,
+          "isVisible": true,
+          "data": {
+            "heading": "Architectural insights, built to last.",
+            "subheading": "Insights & Perspectives",
+            "description": "Thought leadership on stone engineering, sustainable construction in arid climates, and the evolving skylines of Rajasthan.",
+            "backgroundImage": "/office-glass-facade-amber.jpg"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pg_contact",
+      "title": "Contact Us",
+      "slug": "contact",
+      "path": "/contact",
+      "templateKey": "standard",
+      "status": "published",
+      "isIndexable": true,
+      "seo": {
+        "title": "Contact Bothra Buildtech | Inquiries & Consultation",
+        "description": "Get in touch with Bothra Buildtech for commercial leasing, residential purchases, or joint venture development opportunities."
+      },
+      "sections": [
+        {
+          "id": "sec_contact_hero",
+          "type": "hero",
+          "order": 1,
+          "isVisible": true,
+          "data": {
+            "heading": "Let’s start a conversation.",
+            "subheading": "Contact",
+            "description": "Fill out the inquiry form below to connect with our architectural and development leadership.",
+            "backgroundImage": "/architecture-curved-white-facade.jpg"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pg_privacy",
+      "title": "Privacy Policy",
+      "slug": "privacy-policy",
+      "path": "/privacy-policy",
+      "templateKey": "standard",
+      "status": "published",
+      "isIndexable": false,
+      "seo": {
+        "title": "Privacy Policy | Bothra Buildtech",
+        "description": "Official privacy statement and data protection policy for Bothra Buildtech."
+      },
+      "sections": []
+    },
+    {
+      "id": "pg_terms",
+      "title": "Terms of Use",
+      "slug": "terms-of-use",
+      "path": "/terms-of-use",
+      "templateKey": "standard",
+      "status": "published",
+      "isIndexable": false,
+      "seo": {
+        "title": "Terms of Use | Bothra Buildtech",
+        "description": "Official terms and conditions for Bothra Buildtech."
+      },
+      "sections": []
     }
   ],
-  "inquiries": []
+  "inquiries": [],
+  "versions": [
+    {
+      "id": "ver_pg_home_1795589937342",
+      "pageId": "pg_home",
+      "pageTitle": "Page",
+      "versionNumber": 2,
+      "status": "published",
+      "summary": "1 section(s) added; Added new statistics section",
+      "changes": [
+        {
+          "field": "Sections Count",
+          "changeType": "added",
+          "details": "1 section(s) added"
+        },
+        {
+          "field": "Statistics Section Added",
+          "changeType": "added",
+          "details": "Added new statistics section",
+          "sectionId": "sec_statistics_1795589930738"
+        }
+      ],
+      "snapshot": {
+        "id": "pg_home",
+        "title": "Home Page",
+        "slug": "home",
+        "path": "/",
+        "templateKey": "standard",
+        "status": "published",
+        "isIndexable": true,
+        "seo": {
+          "title": "Bothra Buildtech | Building spaces. Shaping tomorrow.",
+          "description": "A construction and real-estate development brand shaped by architectural rigor, sustainable engineering, and 40 years of Rajasthan heritage."
+        },
+        "sections": [
+          {
+            "id": "sec_hero",
+            "type": "hero",
+            "section_type": "hero",
+            "order": 1,
+            "display_order": 1,
+            "isVisible": true,
+            "is_enabled": true,
+            "data": {
+              "heading": "BUILDING SPACES. SHAPING TOMORROW.",
+              "subheading": "A construction & development brand",
+              "description": "Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.",
+              "backgroundImage": "/city-office-skyline.jpg",
+              "buttonLabel": "Explore Projects",
+              "buttonUrl": "/projects",
+              "secondaryBtnLabel": "Discover our story",
+              "secondaryBtnUrl": "/about-us"
+            },
+            "section_data": {
+              "heading": "BUILDING SPACES. SHAPING TOMORROW.",
+              "subheading": "A construction & development brand",
+              "description": "Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.",
+              "backgroundImage": "/city-office-skyline.jpg",
+              "buttonLabel": "Explore Projects",
+              "buttonUrl": "/projects",
+              "secondaryBtnLabel": "Discover our story",
+              "secondaryBtnUrl": "/about-us"
+            }
+          },
+          {
+            "id": "sec_intro",
+            "type": "text_image",
+            "section_type": "text_image",
+            "order": 2,
+            "display_order": 2,
+            "isVisible": true,
+            "is_enabled": true,
+            "data": {
+              "heading": "Good spaces start with good questions.",
+              "subheading": "A considered beginning",
+              "content": "Bothra Buildtech is a construction and real-estate development brand. Company history, capabilities and project information will be added here once approved details are available.",
+              "imageUrl": "/architecture-curved-white-facade.jpg",
+              "imagePlacement": "right",
+              "buttonLabel": "Discover more",
+              "buttonUrl": "/about-us"
+            },
+            "section_data": {
+              "heading": "Good spaces start with good questions.",
+              "subheading": "A considered beginning",
+              "content": "Bothra Buildtech is a construction and real-estate development brand. Company history, capabilities and project information will be added here once approved details are available.",
+              "imageUrl": "/architecture-curved-white-facade.jpg",
+              "imagePlacement": "right",
+              "buttonLabel": "Discover more",
+              "buttonUrl": "/about-us"
+            }
+          },
+          {
+            "id": "sec_approach",
+            "type": "cta",
+            "section_type": "cta",
+            "order": 3,
+            "display_order": 3,
+            "isVisible": true,
+            "is_enabled": true,
+            "data": {
+              "heading": "Place, purpose and possibility.",
+              "subheading": "Our approach",
+              "description": "We believe the built environment should feel considered at every scale. Our specific approach and services are being confirmed.",
+              "primaryBtnLabel": "Read about our approach",
+              "primaryBtnUrl": "/about-us",
+              "bgTheme": "indigo"
+            },
+            "section_data": {
+              "heading": "Place, purpose and possibility.",
+              "subheading": "Our approach",
+              "description": "We believe the built environment should feel considered at every scale. Our specific approach and services are being confirmed.",
+              "primaryBtnLabel": "Read about our approach",
+              "primaryBtnUrl": "/about-us",
+              "bgTheme": "indigo"
+            }
+          },
+          {
+            "id": "sec_featured",
+            "type": "featured_projects",
+            "section_type": "featured_projects",
+            "order": 4,
+            "display_order": 4,
+            "isVisible": true,
+            "is_enabled": true,
+            "data": {
+              "heading": "Our projects",
+              "subheading": "Selected work",
+              "subtitle": "A look across completed, ongoing and upcoming developments.",
+              "count": 3
+            },
+            "section_data": {
+              "heading": "Our projects",
+              "subheading": "Selected work",
+              "subtitle": "A look across completed, ongoing and upcoming developments.",
+              "count": 3
+            }
+          },
+          {
+            "id": "sec_process",
+            "type": "timeline",
+            "section_type": "timeline",
+            "order": 5,
+            "display_order": 5,
+            "isVisible": true,
+            "is_enabled": true,
+            "data": {
+              "heading": "Thoughtful at every step.",
+              "subheading": "From idea to place",
+              "description": "A clear framework helps every decision feel connected.",
+              "items": [
+                {
+                  "year": "01",
+                  "title": "Plan",
+                  "description": "Start with place, people and purpose."
+                },
+                {
+                  "year": "02",
+                  "title": "Build",
+                  "description": "Bring the vision into physical form."
+                },
+                {
+                  "year": "03",
+                  "title": "Deliver",
+                  "description": "Create a lasting sense of place."
+                }
+              ]
+            },
+            "section_data": {
+              "heading": "Thoughtful at every step.",
+              "subheading": "From idea to place",
+              "description": "A clear framework helps every decision feel connected.",
+              "items": [
+                {
+                  "year": "01",
+                  "title": "Plan",
+                  "description": "Start with place, people and purpose."
+                },
+                {
+                  "year": "02",
+                  "title": "Build",
+                  "description": "Bring the vision into physical form."
+                },
+                {
+                  "year": "03",
+                  "title": "Deliver",
+                  "description": "Create a lasting sense of place."
+                }
+              ]
+            }
+          },
+          {
+            "id": "sec_group",
+            "type": "business_showcase",
+            "section_type": "business_showcase",
+            "order": 6,
+            "display_order": 6,
+            "isVisible": true,
+            "is_enabled": true,
+            "data": {
+              "heading": "A broader point of view.",
+              "subheading": "Business references",
+              "subtitle": "The following names and official references were supplied for review."
+            },
+            "section_data": {
+              "heading": "A broader point of view.",
+              "subheading": "Business references",
+              "subtitle": "The following names and official references were supplied for review."
+            }
+          },
+          {
+            "id": "sec_faq",
+            "type": "faq",
+            "section_type": "faq",
+            "order": 7,
+            "display_order": 7,
+            "isVisible": true,
+            "is_enabled": true,
+            "data": {
+              "heading": "Good to know.",
+              "subheading": "A few answers"
+            },
+            "section_data": {
+              "heading": "Good to know.",
+              "subheading": "A few answers"
+            }
+          },
+          {
+            "id": "sec_testimonials",
+            "type": "testimonials",
+            "section_type": "testimonials",
+            "order": 8,
+            "display_order": 8,
+            "isVisible": true,
+            "is_enabled": true,
+            "data": {
+              "heading": "Client Perspectives",
+              "subheading": "Trust & Reputation"
+            },
+            "section_data": {
+              "heading": "Client Perspectives",
+              "subheading": "Trust & Reputation"
+            }
+          },
+          {
+            "id": "sec_cta",
+            "type": "cta",
+            "section_type": "cta",
+            "order": 9,
+            "display_order": 9,
+            "isVisible": true,
+            "is_enabled": true,
+            "data": {
+              "heading": "Let’s build what’s next.",
+              "subheading": "Start a conversation",
+              "description": "For project or company inquiries, reach out to our architectural and engineering team.",
+              "primaryBtnLabel": "Contact us",
+              "primaryBtnUrl": "/contact"
+            },
+            "section_data": {
+              "heading": "Let’s build what’s next.",
+              "subheading": "Start a conversation",
+              "description": "For project or company inquiries, reach out to our architectural and engineering team.",
+              "primaryBtnLabel": "Contact us",
+              "primaryBtnUrl": "/contact"
+            }
+          },
+          {
+            "id": "sec_statistics_1795589930738",
+            "section_type": "statistics",
+            "label": "Statistics Section",
+            "is_enabled": true,
+            "display_order": 10,
+            "section_data": {
+              "heading": "Our Impact in Numbers",
+              "subheading": "",
+              "description": "Section descriptive text...",
+              "content": "Section descriptive text...",
+              "buttonLabel": "",
+              "buttonUrl": "",
+              "stats": [
+                {
+                  "number": "35",
+                  "suffix": "+",
+                  "label": "Years of Trust"
+                },
+                {
+                  "number": "1.2",
+                  "suffix": "M",
+                  "label": "Sq. Ft. Delivered"
+                },
+                {
+                  "number": "18",
+                  "suffix": "+",
+                  "label": "Landmark Projects"
+                },
+                {
+                  "number": "100",
+                  "suffix": "%",
+                  "label": "On-Time Completion"
+                }
+              ]
+            }
+          }
+        ],
+        "updatedAt": "2026-11-25T06:58:57.322Z"
+      },
+      "author": "Administrator",
+      "createdAt": "2026-11-25T06:58:57.342Z"
+    },
+    {
+      "id": "ver_pg_home_1795589873531",
+      "pageId": "pg_home",
+      "pageTitle": "Page",
+      "versionNumber": 1,
+      "status": "published",
+      "summary": "Test version",
+      "changes": [],
+      "snapshot": {
+        "title": "Home Page"
+      },
+      "author": "Administrator",
+      "createdAt": "2026-11-25T06:57:53.531Z"
+    }
+  ]
 }

@@ -424,6 +424,11 @@ export default function PagesListPage() {
       if (!sec) return prev;
       if (!sec.section_data) sec.section_data = {};
       sec.section_data[field] = value;
+      if (field === 'description' && sec.section_data.content !== undefined) {
+        sec.section_data.content = value;
+      } else if (field === 'content' && sec.section_data.description !== undefined) {
+        sec.section_data.description = value;
+      }
       return updated;
     });
   };
@@ -478,6 +483,7 @@ export default function PagesListPage() {
 
   const handleInsertSection = (def) => {
     if (!activePage) return;
+    const defaultData = def.defaultData || {};
     const newSection = {
       id: `sec_${def.type}_${Date.now()}`,
       section_type: def.type,
@@ -485,11 +491,13 @@ export default function PagesListPage() {
       is_enabled: true,
       display_order: (activePage.sections?.length || 0) + 1,
       section_data: {
-        heading: def.label,
-        subheading: 'New section subtitle',
-        description: 'Section descriptive text...',
-        buttonLabel: 'Learn more',
-        buttonUrl: '#',
+        heading: defaultData.heading || def.label,
+        subheading: defaultData.subheading || '',
+        description: defaultData.description || defaultData.content || 'Section descriptive text...',
+        content: defaultData.content || defaultData.description || 'Section descriptive text...',
+        buttonLabel: defaultData.buttonLabel || '',
+        buttonUrl: defaultData.buttonUrl || '',
+        ...defaultData,
       },
     };
 
@@ -498,8 +506,8 @@ export default function PagesListPage() {
       return { ...prev, sections };
     });
     setExpandedSections({ [(activePage.sections?.length || 0)]: true });
-    setStatusMessage({ type: 'success', text: `Added "${def.label}" section.` });
-    setTimeout(() => setStatusMessage(null), 3000);
+    setStatusMessage({ type: 'success', text: `Added "${def.label}". Click "Publish Changes" to show on website.` });
+    setTimeout(() => setStatusMessage(null), 3500);
   };
 
   // Media Picker Handler

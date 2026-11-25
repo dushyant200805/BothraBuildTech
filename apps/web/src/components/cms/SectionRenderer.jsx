@@ -45,50 +45,71 @@ const SECTION_COMPONENTS = {
 
 const TYPE_ALIASES = {
   'hero-banner': 'hero',
+  'text-image': 'text_image',
+  'text_and_image': 'text_image',
+  'full-image': 'full_image',
+  'full-width-image': 'full_image',
+  'full_width_image': 'full_image',
+  'rich-text': 'rich_text',
+  'statistics-section': 'statistics',
+  'stats': 'statistics',
   'horizontal-projects': 'featured_projects',
   'project-preview': 'featured_projects',
-  'testimonial-marquee': 'testimonials',
-  'contact-band': 'cta',
-  'statement-band': 'cta',
-  'process-steps': 'timeline',
-  'process-section': 'timeline',
+  'featured-projects': 'featured_projects',
+  'project-grid': 'project_grid',
+  'project-carousel': 'project_carousel',
+  'group-companies': 'group_companies',
   'group-preview': 'business_showcase',
+  'business-showcase': 'business_showcase',
+  'testimonial-marquee': 'testimonials',
   'faq-accordion': 'faq',
   'faq-section': 'faq',
+  'contact-band': 'cta',
+  'statement-band': 'cta',
+  'call-to-action': 'cta',
+  'image-gallery': 'image_gallery',
+  'process-steps': 'timeline',
+  'process-section': 'timeline',
+  'contact-info': 'contact_info',
+  'contact-form': 'contact_form',
 };
 
-export default function SectionRenderer({ sections = [] }) {
-  if (!sections || !Array.isArray(sections) || sections.length === 0) {
+export default function SectionRenderer({ sections = null, section = null }) {
+  const list = sections ? (Array.isArray(sections) ? sections : [sections]) : (section ? [section] : []);
+
+  if (!list || list.length === 0) {
     return null;
   }
 
-  return (
-    <div className="cms-sections-container">
-      {sections.map((section, index) => {
-        // Only render enabled / visible sections
-        const isEnabled = section.is_enabled !== false && section.is_active !== false && section.isVisible !== false;
-        if (!isEnabled) return null;
+  const rendered = list.map((sec, index) => {
+    // Only render enabled / visible sections
+    const isEnabled = sec.is_enabled !== false && sec.is_active !== false && sec.isVisible !== false;
+    if (!isEnabled) return null;
 
-        const rawType = section.section_type || section.type || '';
-        const normalizedType = TYPE_ALIASES[rawType] || rawType;
-        const Component = SECTION_COMPONENTS[normalizedType];
-        if (!Component) {
-          console.warn(`[CMS] Unknown section type: ${rawType}`);
-          return null;
-        }
+    const rawType = sec.section_type || sec.type || '';
+    const cleanType = String(rawType).trim().toLowerCase();
+    const normalizedType = TYPE_ALIASES[cleanType] || TYPE_ALIASES[cleanType.replace(/-/g, '_')] || cleanType.replace(/-/g, '_');
+    const Component = SECTION_COMPONENTS[normalizedType];
+    if (!Component) {
+      console.warn(`[CMS] Unknown section type: ${rawType}`);
+      return null;
+    }
 
-        const data = section.section_data || section.config || section.data || {};
-        return (
-          <div
-            key={section.id || index}
-            className={`cms-section cms-section--${normalizedType}`}
-            data-section-index={index}
-            data-section-type={normalizedType}
-          >
-            <Component data={data} index={index} />
-          </div>
-        );
-      })}
-    </div>
-  );
+    const data = sec.section_data || sec.config || sec.data || {};
+    return (
+      <div
+        key={sec.id || index}
+        className={`cms-section cms-section--${normalizedType}`}
+        data-section-index={index}
+        data-section-type={normalizedType}
+      >
+        <Component data={data} index={index} />
+      </div>
+    );
+  }).filter(Boolean);
+
+  if (rendered.length === 0) return null;
+  if (rendered.length === 1 && !sections) return rendered[0];
+
+  return <div className="cms-sections-container">{rendered}</div>;
 }

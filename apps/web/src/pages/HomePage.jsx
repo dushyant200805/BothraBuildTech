@@ -1,10 +1,11 @@
+import React, { useRef, useState, useMemo } from 'react'
 import { ArrowUpRight, Plus } from 'lucide-react'
-import { useRef, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { cubicBezier, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import Button from '../components/ui/Button.jsx'
 import ParallaxRevealImage from '../components/ui/ParallaxRevealImage.jsx'
 import TestimonialMarquee from '../components/sections/TestimonialMarquee.jsx'
+import SectionRenderer from '../components/cms/SectionRenderer.jsx'
 import useReveal from '../animations/useReveal.js'
 import useTypewriter from '../animations/useTypewriter.js'
 import { groupBusinesses } from '../data/groupBusinesses.js'
@@ -15,6 +16,18 @@ import useCmsPage from '../hooks/useCmsPage.js'
 
 const cinematicEase = cubicBezier(0.25, 0.1, 0.25, 1)
 
+const DEFAULT_HOME_SECTIONS = [
+  { id: 'sec_home_hero', section_type: 'hero', is_enabled: true },
+  { id: 'sec_home_intro', section_type: 'text_image', is_enabled: true },
+  { id: 'sec_home_statement', section_type: 'cta', is_enabled: true },
+  { id: 'sec_home_projects', section_type: 'featured_projects', is_enabled: true },
+  { id: 'sec_home_process', section_type: 'timeline', is_enabled: true },
+  { id: 'sec_home_group', section_type: 'business_showcase', is_enabled: true },
+  { id: 'sec_home_faq', section_type: 'faq', is_enabled: true },
+  { id: 'sec_home_testimonials', section_type: 'testimonials', is_enabled: true },
+  { id: 'sec_home_cta', section_type: 'cta', is_enabled: true },
+]
+
 export default function HomePage() {
   useReveal()
   const [openFaq, setOpenFaq] = useState(0)
@@ -23,6 +36,7 @@ export default function HomePage() {
 
   // Dynamic CMS Hydration Hook
   const {
+    page,
     getSectionData,
     isSectionVisible,
     dynamicProjects,
@@ -244,283 +258,329 @@ export default function HomePage() {
     { ease: cinematicEase }
   )
 
-  return (
-    <>
-      {/* 1. Hero Section */}
-      {isSectionVisible('sec_home_hero') && (
-        <section className="home-hero" ref={heroRef} style={{ '--hero-image': `url(${heroBgUrl})` }}>
-          <motion.div
-            className="home-hero__media"
-            style={{
-              scale: bgScale,
-              filter: bgBlur,
-            }}
-            aria-hidden="true"
-          >
-            <div
-              className="home-hero__bg-image"
-              style={{ backgroundImage: `url(${heroBgUrl})` }}
-            />
-            <motion.div
-              className="home-hero__overlay"
-              style={{ opacity: overlayOpacity }}
-            />
-          </motion.div>
+  // Built-in specialized section renderers
+  const renderHeroSection = () => (
+    <section className="home-hero" ref={heroRef} style={{ '--hero-image': `url(${heroBgUrl})` }}>
+      <motion.div
+        className="home-hero__media"
+        style={{
+          scale: bgScale,
+          filter: bgBlur,
+        }}
+        aria-hidden="true"
+      >
+        <div
+          className="home-hero__bg-image"
+          style={{ backgroundImage: `url(${heroBgUrl})` }}
+        />
+        <motion.div
+          className="home-hero__overlay"
+          style={{ opacity: overlayOpacity }}
+        />
+      </motion.div>
 
-          <motion.div
-            className="hero-grid-mark"
-            aria-hidden="true"
-            style={{ opacity: contentOpacity }}
+      <motion.div
+        className="hero-grid-mark"
+        aria-hidden="true"
+        style={{ opacity: contentOpacity }}
+      />
+
+      <motion.div
+        className="wrap hero-content"
+        style={{
+          y: contentY,
+          opacity: contentOpacity,
+        }}
+      >
+        <span className="eyebrow">{heroSec.subheading || 'A construction & development brand'}</span>
+        <h1 aria-label={heroHeadingLines.join(' ')}>
+          {heroHeadingLines.map((line, index) => {
+            const lineStart = heroHeadingLines.slice(0, index).reduce((len, prev) => len + prev.length, 0)
+            const text = visibleText.slice(lineStart, lineStart + line.length)
+            const isTypingLine =
+              isTyping &&
+              visibleText.length >= lineStart &&
+              (visibleText.length < lineStart + line.length ||
+                (index === heroHeadingLines.length - 1 && visibleText.length === lineStart + line.length))
+            return (
+              <span className="home-hero__typed-line" key={line + index} aria-hidden="true">
+                {index === 1 ? <em>{text}</em> : text}
+                {isTypingLine && <span className="typewriter-cursor" />}
+              </span>
+            )
+          })}
+        </h1>
+
+        <div className="hero-bottom">
+          <p>{heroSec.description || 'Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.'}</p>
+          <div className="hero-actions">
+            <Button to={heroSec.buttonUrl || '/projects'}>{heroSec.buttonLabel || 'Explore projects'}</Button>
+            <Button to={heroSec.secondaryBtnUrl || '/about-us'} variant="outline">
+              {heroSec.secondaryBtnLabel || 'Discover our story'}
+            </Button>
+          </div>
+        </div>
+      </motion.div>
+
+      <div className="home-hero__bottom-feather" aria-hidden="true" />
+    </section>
+  );
+
+  const renderIntroSection = () => (
+    <section className="section intro-section" id="introduction">
+      <div className="wrap intro-grid">
+        <div data-reveal>
+          <span className="eyebrow">{introSec.subheading || 'A considered beginning'}</span>
+          <h2>{introSec.heading || 'Good spaces start with good questions.'}</h2>
+          <p>{introSec.description || introSec.content}</p>
+          <Button to={introSec.buttonUrl || '/about-us'} variant="outline">
+            {introSec.buttonLabel || 'Discover more'}
+          </Button>
+        </div>
+        <ParallaxRevealImage
+          src={introImg1}
+          alt="Curving white architectural facade"
+          className="intro-image image-frame"
+          parallaxStrength={70}
+          data-reveal
+        >
+          <span className="image-caption">Spaces shaped by intention</span>
+        </ParallaxRevealImage>
+        <div className="intro-aside" data-reveal>
+          <span>Design, construction and development</span>
+          <ParallaxRevealImage
+            src={introImg2}
+            alt="Blue glass tower seen from below"
+            className="image-frame"
+            parallaxStrength={40}
           />
+        </div>
+      </div>
+    </section>
+  );
 
-          <motion.div
-            className="wrap hero-content"
-            style={{
-              y: contentY,
-              opacity: contentOpacity,
-            }}
-          >
-            <span className="eyebrow">{heroSec.subheading || 'A construction & development brand'}</span>
-            <h1 aria-label={heroHeadingLines.join(' ')}>
-              {heroHeadingLines.map((line, index) => {
-                const lineStart = heroHeadingLines.slice(0, index).reduce((len, prev) => len + prev.length, 0)
-                const text = visibleText.slice(lineStart, lineStart + line.length)
-                const isTypingLine =
-                  isTyping &&
-                  visibleText.length >= lineStart &&
-                  (visibleText.length < lineStart + line.length ||
-                    (index === heroHeadingLines.length - 1 && visibleText.length === lineStart + line.length))
-                return (
-                  <span className="home-hero__typed-line" key={line + index} aria-hidden="true">
-                    {index === 1 ? <em>{text}</em> : text}
-                    {isTypingLine && <span className="typewriter-cursor" />}
-                  </span>
-                )
-              })}
-            </h1>
-            <div className="hero-bottom">
-              <p>{heroSec.description || 'Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.'}</p>
-              <div className="hero-actions">
-                <Button to={heroSec.buttonUrl || '/projects'}>{heroSec.buttonLabel || 'Explore projects'}</Button>
-                <Button to={heroSec.secondaryBtnUrl || '/about-us'} variant="outline">
-                  {heroSec.secondaryBtnLabel || 'Discover our story'}
-                </Button>
-              </div>
-            </div>
-          </motion.div>
+  const renderStatementSection = () => (
+    <section className="statement-band">
+      <div className="wrap statement-grid">
+        <span className="eyebrow">{statementSec.subheading || 'Our approach'}</span>
+        <h2>{statementSec.heading || 'Place, purpose and possibility.'}</h2>
+        <p>{statementSec.description}</p>
+        <Link className="round-link" to={statementSec.primaryBtnUrl || '/about-us'} aria-label="Read about our approach">
+          <ArrowUpRight />
+        </Link>
+      </div>
+    </section>
+  );
 
-          <div className="home-hero__bottom-feather" aria-hidden="true" />
-        </section>
-      )}
-
-      {/* 2. Intro Section */}
-      {isSectionVisible('sec_home_intro') && (
-        <section className="section intro-section" id="introduction">
-          <div className="wrap intro-grid">
-            <div data-reveal>
-              <span className="eyebrow">{introSec.subheading || 'A considered beginning'}</span>
-              <h2>{introSec.heading || 'Good spaces start with good questions.'}</h2>
-              <p>{introSec.description || introSec.content}</p>
-              <Button to={introSec.buttonUrl || '/about-us'} variant="outline">
-                {introSec.buttonLabel || 'Discover more'}
-              </Button>
-            </div>
-            <ParallaxRevealImage
-              src={introImg1}
-              alt="Curving white architectural facade"
-              className="intro-image image-frame"
-              parallaxStrength={70}
+  const renderProjectsSection = () => (
+    <section className="section project-preview">
+      <div className="wrap">
+        <div className="section-heading project-preview-heading" data-reveal>
+          <div>
+            <span className="eyebrow">{projectsSec.subheading || 'Selected work'}</span>
+            <h2>{projectsSec.heading || 'Our projects'}</h2>
+            <p>{projectsSec.subtitle || projectsSec.description}</p>
+          </div>
+          <Button to={projectsSec.buttonUrl || '/projects'} variant="outline">
+            {projectsSec.buttonLabel || 'View all projects'}
+          </Button>
+        </div>
+        <div className="home-project-grid">
+          {activeProjects.map((project) => (
+            <Link
+              className="home-project-card"
+              to={`/projects/${project.slug}`}
+              key={project.slug || project.id}
               data-reveal
             >
-              <span className="image-caption">Spaces shaped by intention</span>
-            </ParallaxRevealImage>
-            <div className="intro-aside" data-reveal>
-              <span>Design, construction and development</span>
-              <ParallaxRevealImage
-                src={introImg2}
-                alt="Blue glass tower seen from below"
-                className="image-frame"
-                parallaxStrength={40}
-              />
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* 3. Statement Band */}
-      {isSectionVisible('sec_home_statement') && (
-        <section className="statement-band">
-          <div className="wrap statement-grid">
-            <span className="eyebrow">{statementSec.subheading || 'Our approach'}</span>
-            <h2>{statementSec.heading || 'Place, purpose and possibility.'}</h2>
-            <p>{statementSec.description}</p>
-            <Link className="round-link" to={statementSec.primaryBtnUrl || '/about-us'} aria-label="Read about our approach">
-              <ArrowUpRight />
-            </Link>
-          </div>
-        </section>
-      )}
-
-      {/* 4. Projects Preview Grid */}
-      {isSectionVisible('sec_home_projects') && (
-        <section className="section project-preview">
-          <div className="wrap">
-            <div className="section-heading project-preview-heading" data-reveal>
-              <div>
-                <span className="eyebrow">{projectsSec.subheading || 'Selected work'}</span>
-                <h2>{projectsSec.heading || 'Our projects'}</h2>
-                <p>{projectsSec.subtitle || projectsSec.description}</p>
+              <div className="home-project-card__media">
+                <img
+                  src={resolveImageUrl(project.image)}
+                  alt={project.name}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className={`project-status-tag project-status-tag--${(project.status || 'ongoing').toLowerCase()}`}>
+                  {project.status}
+                </span>
               </div>
-              <Button to={projectsSec.buttonUrl || '/projects'} variant="outline">
-                {projectsSec.buttonLabel || 'View all projects'}
-              </Button>
-            </div>
-            <div className="home-project-grid">
-              {activeProjects.map((project) => (
-                <Link
-                  className="home-project-card"
-                  to={`/projects/${project.slug}`}
-                  key={project.slug || project.id}
-                  data-reveal
-                >
-                  <div className="home-project-card__media">
-                    <img
-                      src={resolveImageUrl(project.image)}
-                      alt={project.name}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                    <span className={`project-status-tag project-status-tag--${(project.status || 'ongoing').toLowerCase()}`}>
-                      {project.status}
-                    </span>
-                  </div>
-                  <div className="home-project-card__body">
-                    <span className="home-project-card__meta">
-                      {project.category}, {project.location}
-                    </span>
-                    <h3>{project.name}</h3>
-                    <p>{project.tagline}</p>
-                    <span className="home-project-card__cta">
-                      View project <ArrowUpRight size={16} aria-hidden="true" />
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+              <div className="home-project-card__body">
+                <span className="home-project-card__meta">
+                  {project.category}, {project.location}
+                </span>
+                <h3>{project.name}</h3>
+                <p>{project.tagline}</p>
+                <span className="home-project-card__cta">
+                  View project <ArrowUpRight size={16} aria-hidden="true" />
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 
-      {/* 5. Process Section */}
-      {isSectionVisible('sec_home_process') && (
-        <section className="section process-section">
-          <div className="wrap">
-            <div className="section-heading" data-reveal>
-              <span className="eyebrow">{processSec.subheading || 'From idea to place'}</span>
-              <h2>{processSec.heading || 'Thoughtful at every step.'}</h2>
-              <p>{processSec.description}</p>
-            </div>
-            <div className="process-grid">
-              {[
-                ['01', 'Plan', 'Start with place, people and purpose.'],
-                ['02', 'Build', 'Bring the vision into physical form.'],
-                ['03', 'Deliver', 'Create a lasting sense of place.'],
-              ].map(([number, title, copy]) => (
-                <article className="process-item" key={number} data-reveal>
-                  <span>{number}</span>
-                  <h3>{title}</h3>
-                  <p>{copy}</p>
-                  <div className="process-line" />
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+  const renderProcessSection = () => (
+    <section className="section process-section">
+      <div className="wrap">
+        <div className="section-heading" data-reveal>
+          <span className="eyebrow">{processSec.subheading || 'From idea to place'}</span>
+          <h2>{processSec.heading || 'Thoughtful at every step.'}</h2>
+          <p>{processSec.description}</p>
+        </div>
+        <div className="process-grid">
+          {[
+            ['01', 'Plan', 'Start with place, people and purpose.'],
+            ['02', 'Build', 'Bring the vision into physical form.'],
+            ['03', 'Deliver', 'Create a lasting sense of place.'],
+          ].map(([number, title, copy]) => (
+            <article className="process-item" key={number} data-reveal>
+              <span>{number}</span>
+              <h3>{title}</h3>
+              <p>{copy}</p>
+              <div className="process-line" />
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 
-      {/* 6. Group Preview Section */}
-      {isSectionVisible('sec_home_group') && (
-        <section className="group-preview">
-          <ParallaxRevealImage
-            src={groupImg}
-            alt="Geometric architectural facade"
-            className="group-photo"
-            parallaxStrength={65}
-          />
-          <div className="group-copy">
-            <div className="section-heading" data-reveal>
-              <span className="eyebrow">{groupSec.subheading || 'Business references'}</span>
-              <h2>{groupSec.heading || 'A broader point of view.'}</h2>
-              <p>{groupSec.description}</p>
-            </div>
-            <div className="group-link-list">
-              {groupBusinesses.map((business, index) => (
-                <Link to="/other-businesses" key={business.slug}>
-                  <span>0{index + 1}</span>
-                  <b>{business.name}</b>
-                  <ArrowUpRight size={18} />
-                </Link>
-              ))}
-            </div>
-            <Button to={groupSec.buttonUrl || '/other-businesses'} variant="outline">
-              {groupSec.buttonLabel || 'View all business references'}
-            </Button>
-          </div>
-        </section>
-      )}
+  const renderGroupSection = () => (
+    <section className="group-preview">
+      <ParallaxRevealImage
+        src={groupImg}
+        alt="Geometric architectural facade"
+        className="group-photo"
+        parallaxStrength={65}
+      />
+      <div className="group-copy">
+        <div className="section-heading" data-reveal>
+          <span className="eyebrow">{groupSec.subheading || 'Business references'}</span>
+          <h2>{groupSec.heading || 'A broader point of view.'}</h2>
+          <p>{groupSec.description}</p>
+        </div>
+        <div className="group-link-list">
+          {groupBusinesses.map((business, index) => (
+            <Link to="/other-businesses" key={business.slug}>
+              <span>0{index + 1}</span>
+              <b>{business.name}</b>
+              <ArrowUpRight size={18} />
+            </Link>
+          ))}
+        </div>
+        <Button to={groupSec.buttonUrl || '/other-businesses'} variant="outline">
+          {groupSec.buttonLabel || 'View all business references'}
+        </Button>
+      </div>
+    </section>
+  );
 
-      {/* 7. FAQ Section */}
-      {isSectionVisible('sec_home_faq') && (
-        <section className="section faq-section">
-          <div className="wrap faq-layout">
-            <div className="section-heading" data-reveal>
-              <span className="eyebrow">{faqSec.subheading || 'A few answers'}</span>
-              <h2>{faqSec.heading || 'Good to know.'}</h2>
-              <p>{faqSec.description}</p>
-              <Button to={faqSec.buttonUrl || '/contact'} variant="outline">
-                {faqSec.buttonLabel || 'Ask a question'}
-              </Button>
-            </div>
-            <div className="faq-list">
-              {activeFaqs.map(([question, answer], index) => (
-                <article className="faq-item" key={question}>
-                  <button
-                    type="button"
-                    aria-expanded={openFaq === index}
-                    onClick={() => setOpenFaq((curr) => (curr === index ? -1 : index))}
-                  >
-                    <span>{question}</span>
-                    <Plus size={18} aria-hidden="true" />
-                  </button>
-                  {openFaq === index && <p>{answer}</p>}
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+  const renderFaqSection = () => (
+    <section className="section faq-section">
+      <div className="wrap faq-layout">
+        <div className="section-heading" data-reveal>
+          <span className="eyebrow">{faqSec.subheading || 'A few answers'}</span>
+          <h2>{faqSec.heading || 'Good to know.'}</h2>
+          <p>{faqSec.description}</p>
+          <Button to={faqSec.buttonUrl || '/contact'} variant="outline">
+            {faqSec.buttonLabel || 'Ask a question'}
+          </Button>
+        </div>
+        <div className="faq-list">
+          {activeFaqs.map(([question, answer], index) => (
+            <article className="faq-item" key={question}>
+              <button
+                type="button"
+                aria-expanded={openFaq === index}
+                onClick={() => setOpenFaq((curr) => (curr === index ? -1 : index))}
+              >
+                <span>{question}</span>
+                <Plus size={18} aria-hidden="true" />
+              </button>
+              {openFaq === index && <p>{answer}</p>}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 
-      {/* 8. Testimonials Section */}
-      {isSectionVisible('sec_home_testimonials') && (
-        <TestimonialMarquee
-          items={activeTestimonials}
-          title={testimonialsSec.heading || 'What Clients Say'}
-        />
-      )}
+  const renderTestimonialsSection = () => (
+    <TestimonialMarquee
+      items={activeTestimonials}
+      title={testimonialsSec.heading || 'What Clients Say'}
+    />
+  );
 
-      {/* 9. Contact Band Section */}
-      {isSectionVisible('sec_home_cta') && (
-        <section className="contact-band" style={{ '--contact-image': `url(${heroBgUrl})` }}>
-          <div className="wrap contact-band-inner">
-            <span className="eyebrow">{contactSec.subheading || 'Start a conversation'}</span>
-            <h2>{contactSec.heading || 'Let’s build what’s next.'}</h2>
-            <p>{contactSec.description || 'For project or company inquiries, reach out to our team.'}</p>
-            <Button to={contactSec.buttonUrl || '/contact'} variant="light">
-              {contactSec.buttonLabel || 'Contact us'}
-            </Button>
-          </div>
-        </section>
-      )}
+  const renderCtaSection = () => (
+    <section className="contact-band" style={{ '--contact-image': `url(${heroBgUrl})` }}>
+      <div className="wrap contact-band-inner">
+        <span className="eyebrow">{contactSec.subheading || 'Start a conversation'}</span>
+        <h2>{contactSec.heading || 'Let’s build what’s next.'}</h2>
+        <p>{contactSec.description || 'For project or company inquiries, reach out to our team.'}</p>
+        <Button to={contactSec.buttonUrl || '/contact'} variant="light">
+          {contactSec.buttonLabel || 'Contact us'}
+        </Button>
+      </div>
+    </section>
+  );
+
+  // Dynamic section dispatcher: renders specialized components for built-in sections,
+  // or dynamically configured CMS components for any inserted/custom sections.
+  const renderSectionItem = (section, index) => {
+    const secId = section.id || section._id || '';
+    switch (secId) {
+      case 'sec_home_hero':
+      case 'sec_hero':
+        return renderHeroSection();
+      case 'sec_home_intro':
+      case 'sec_intro':
+        return renderIntroSection();
+      case 'sec_home_statement':
+      case 'sec_approach':
+      case 'sec_statement':
+        return renderStatementSection();
+      case 'sec_home_projects':
+      case 'sec_featured':
+        return renderProjectsSection();
+      case 'sec_home_process':
+      case 'sec_process':
+        return renderProcessSection();
+      case 'sec_home_group':
+      case 'sec_group':
+        return renderGroupSection();
+      case 'sec_home_faq':
+      case 'sec_faq':
+        return renderFaqSection();
+      case 'sec_home_testimonials':
+      case 'sec_testimonials':
+        return renderTestimonialsSection();
+      case 'sec_home_cta':
+      case 'sec_home_contact':
+      case 'sec_cta':
+        return renderCtaSection();
+      default:
+        // Any newly inserted or custom section from CMS
+        return <SectionRenderer section={section} index={index} />;
+    }
+  };
+
+  const sectionsToRender = useMemo(() => {
+    if (page?.sections && Array.isArray(page.sections) && page.sections.length > 0) {
+      return page.sections.filter((s) => s.is_enabled !== false);
+    }
+    return DEFAULT_HOME_SECTIONS.filter((s) => isSectionVisible(s.id));
+  }, [page?.sections, isSectionVisible]);
+
+  return (
+    <>
+      {sectionsToRender.map((section, idx) => (
+        <React.Fragment key={section.id || `home_sec_${idx}`}>
+          {renderSectionItem(section, idx)}
+        </React.Fragment>
+      ))}
     </>
   )
 }
