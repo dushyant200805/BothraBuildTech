@@ -134,6 +134,10 @@ export default function BlogsPage() {
             title={heroSec.heading || <>Architectural insights,<br />built to last.</>}
             description={heroSec.description || 'Thought leadership on stone engineering, sustainable construction in arid climates, and the evolving skylines of Rajasthan.'}
             image={resolveImageUrl(heroSec.imageUrl || '/office-glass-facade-amber.jpg')}
+            buttonLabel={heroSec.buttonLabel || heroSec.primaryBtnLabel}
+            buttonUrl={heroSec.buttonUrl || heroSec.primaryBtnUrl}
+            secondaryBtnLabel={heroSec.secondaryBtnLabel}
+            secondaryBtnUrl={heroSec.secondaryBtnUrl}
           />
         )
       case 'sec_blg_feed':

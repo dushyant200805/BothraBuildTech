@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
 import PageHero from './PageHero.jsx'
 
 describe('PageHero', () => {
@@ -44,5 +45,48 @@ describe('PageHero', () => {
 
     const hero = container.querySelector('.page-hero')
     expect(hero).toHaveClass('page-hero--compact')
+  })
+
+  it('renders primary and secondary action buttons dynamically when configured', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <PageHero
+          title="Dynamic Hero"
+          buttonLabel="Explore projects"
+          buttonUrl="/projects"
+          secondaryBtnLabel="Discover our story"
+          secondaryBtnUrl="/about-us"
+        />
+      </MemoryRouter>
+    )
+
+    const primaryBtn = screen.getByRole('link', { name: 'Explore projects' })
+    expect(primaryBtn).toBeInTheDocument()
+    expect(primaryBtn).toHaveAttribute('href', '/projects')
+
+    const secondaryBtn = screen.getByRole('link', { name: 'Discover our story' })
+    expect(secondaryBtn).toBeInTheDocument()
+    expect(secondaryBtn).toHaveAttribute('href', '/about-us')
+    expect(secondaryBtn).toHaveClass('button--outline')
+
+    const heroActions = container.querySelector('.hero-actions')
+    expect(heroActions).toBeInTheDocument()
+  })
+
+  it('handles external URLs as secure external links', () => {
+    render(
+      <MemoryRouter>
+        <PageHero
+          title="External Link Hero"
+          primaryBtnLabel="Visit External"
+          primaryBtnUrl="https://example.com"
+        />
+      </MemoryRouter>
+    )
+
+    const link = screen.getByRole('link', { name: 'Visit External' })
+    expect(link).toHaveAttribute('href', 'https://example.com')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
   })
 })

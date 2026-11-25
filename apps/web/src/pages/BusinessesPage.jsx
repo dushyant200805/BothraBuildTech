@@ -41,6 +41,10 @@ export default function BusinessesPage() {
             description={heroSec.description || 'Explore the broader business ecosystem, affiliated ventures and enterprise initiatives associated with Bothra Group.'}
             image={resolveImageUrl(heroSec.imageUrl || '/architecture-apartment-corner.jpg')}
             size="compact"
+            buttonLabel={heroSec.buttonLabel || heroSec.primaryBtnLabel}
+            buttonUrl={heroSec.buttonUrl || heroSec.primaryBtnUrl}
+            secondaryBtnLabel={heroSec.secondaryBtnLabel}
+            secondaryBtnUrl={heroSec.secondaryBtnUrl}
           />
         )
       case 'sec_biz_overview':

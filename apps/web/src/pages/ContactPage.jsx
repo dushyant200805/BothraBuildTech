@@ -89,6 +89,10 @@ export default function ContactPage() {
             description={heroSec.description || 'Fill out the inquiry form below to connect with our architectural and development leadership.'}
             image={resolveImageUrl(heroSec.imageUrl || '/architecture-curved-white-facade.jpg')}
             size="compact"
+            buttonLabel={heroSec.buttonLabel || heroSec.primaryBtnLabel}
+            buttonUrl={heroSec.buttonUrl || heroSec.primaryBtnUrl}
+            secondaryBtnLabel={heroSec.secondaryBtnLabel}
+            secondaryBtnUrl={heroSec.secondaryBtnUrl}
           />
         )
       case 'sec_cnt_form':

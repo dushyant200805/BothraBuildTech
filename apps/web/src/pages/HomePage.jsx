@@ -314,10 +314,16 @@ export default function HomePage() {
         <div className="hero-bottom">
           <p>{heroSec.description || 'Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.'}</p>
           <div className="hero-actions">
-            <Button to={heroSec.buttonUrl || '/projects'}>{heroSec.buttonLabel || 'Explore projects'}</Button>
-            <Button to={heroSec.secondaryBtnUrl || '/about-us'} variant="outline">
-              {heroSec.secondaryBtnLabel || 'Discover our story'}
-            </Button>
+            {(heroSec.buttonLabel || heroSec.primaryBtnLabel) && (
+              <Button to={heroSec.buttonUrl || heroSec.primaryBtnUrl || '/projects'}>
+                {heroSec.buttonLabel || heroSec.primaryBtnLabel}
+              </Button>
+            )}
+            {(heroSec.secondaryBtnLabel || heroSec.secondaryButtonText) && (
+              <Button to={heroSec.secondaryBtnUrl || heroSec.secondaryDestinationUrl || '/about-us'} variant="outline">
+                {heroSec.secondaryBtnLabel || heroSec.secondaryButtonText}
+              </Button>
+            )}
           </div>
         </div>
       </motion.div>

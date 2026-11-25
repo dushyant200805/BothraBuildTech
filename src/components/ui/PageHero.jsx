@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { cubicBezier, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import useReveal from '../../animations/useReveal.js'
 import TypewriterHeading from './TypewriterHeading.jsx'
+import Button from './Button.jsx'
 import { resolveImageUrl } from '../../utils/url.js'
 
 const cinematicEase = cubicBezier(0.25, 0.1, 0.25, 1)
@@ -12,10 +13,26 @@ export default function PageHero({
   description,
   image = '/architecture-white-tower.jpg',
   size = 'default',
+  buttonLabel,
+  buttonUrl,
+  primaryBtnLabel,
+  primaryBtnUrl,
+  buttonText,
+  primaryButtonText,
+  destinationUrl,
+  secondaryBtnLabel,
+  secondaryBtnUrl,
+  secondaryButtonText,
+  secondaryDestinationUrl,
 }) {
   useReveal()
   const heroRef = useRef(null)
   const prefersReducedMotion = useReducedMotion()
+
+  const primaryText = buttonLabel || primaryBtnLabel || buttonText || primaryButtonText || ''
+  const primaryLink = buttonUrl || primaryBtnUrl || destinationUrl || ''
+  const secondaryText = secondaryBtnLabel || secondaryButtonText || ''
+  const secondaryLink = secondaryBtnUrl || secondaryDestinationUrl || ''
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -101,6 +118,20 @@ export default function PageHero({
         <span className="eyebrow" style={{ color: 'var(--sandstone-light, #D3A574)' }}>{eyebrow}</span>
         <TypewriterHeading title={title} style={{ color: '#FFFFFF' }} />
         {description && <p style={{ color: 'rgba(255, 255, 255, 0.92)' }}>{description}</p>}
+        {(primaryText || secondaryText) && (
+          <div className="hero-actions" style={{ marginTop: '28px' }}>
+            {primaryText && (
+              <Button to={primaryLink || '#'}>
+                {primaryText}
+              </Button>
+            )}
+            {secondaryText && (
+              <Button to={secondaryLink || '#'} variant="outline">
+                {secondaryText}
+              </Button>
+            )}
+          </div>
+        )}
       </motion.div>
 
       {/* Smooth bottom feather gradient transition to next section */}

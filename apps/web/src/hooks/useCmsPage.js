@@ -225,11 +225,36 @@ export function useCmsPage(pathOrSlug) {
   const getSectionData = (key, defaultValues = {}) => {
     const sec = resolveSection(key);
     if (!sec) return { isVisible: true, ...defaultValues };
-    return {
+    const merged = {
       isVisible: sec.isVisible,
       ...defaultValues,
       ...sec.data,
     };
+    if (sec.data?.primaryBtnLabel !== undefined && sec.data?.buttonLabel === undefined) {
+      merged.buttonLabel = sec.data.primaryBtnLabel;
+    }
+    if (sec.data?.buttonLabel !== undefined && sec.data?.primaryBtnLabel === undefined) {
+      merged.primaryBtnLabel = sec.data.buttonLabel;
+    }
+    if (sec.data?.primaryBtnUrl !== undefined && sec.data?.buttonUrl === undefined) {
+      merged.buttonUrl = sec.data.primaryBtnUrl;
+    }
+    if (sec.data?.buttonUrl !== undefined && sec.data?.primaryBtnUrl === undefined) {
+      merged.primaryBtnUrl = sec.data.buttonUrl;
+    }
+    if (sec.data?.secondaryBtnLabel !== undefined && sec.data?.secondaryButtonText === undefined) {
+      merged.secondaryButtonText = sec.data.secondaryBtnLabel;
+    }
+    if (sec.data?.secondaryButtonText !== undefined && sec.data?.secondaryBtnLabel === undefined) {
+      merged.secondaryBtnLabel = sec.data.secondaryButtonText;
+    }
+    if (sec.data?.secondaryBtnUrl !== undefined && sec.data?.secondaryDestinationUrl === undefined) {
+      merged.secondaryDestinationUrl = sec.data.secondaryBtnUrl;
+    }
+    if (sec.data?.secondaryDestinationUrl !== undefined && sec.data?.secondaryBtnUrl === undefined) {
+      merged.secondaryBtnUrl = sec.data.secondaryDestinationUrl;
+    }
+    return merged;
   };
 
   const isSectionVisible = (key) => {

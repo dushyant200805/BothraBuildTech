@@ -7,13 +7,46 @@ export default function CallToActionSection({ data = {} }) {
     heading = 'Ready to build your next landmark?',
     subheading = '',
     description = 'Speak with our infrastructure consultants and property specialists today.',
-    primaryBtnLabel = 'Contact Us',
-    primaryBtnUrl = '/contact',
-    secondaryBtnLabel = '',
-    secondaryBtnUrl = '',
     backgroundImage = '',
     bgTheme = 'indigo',
   } = data;
+
+  const primaryBtnLabel = data.primaryBtnLabel || data.buttonLabel || 'Contact Us';
+  const primaryBtnUrl = data.primaryBtnUrl || data.buttonUrl || '/contact';
+  const secondaryBtnLabel = data.secondaryBtnLabel || data.secondaryButtonText || '';
+  const secondaryBtnUrl = data.secondaryBtnUrl || data.secondaryDestinationUrl || '';
+
+  const renderActionLink = (url, label, isSecondary = false) => {
+    if (!url || !label) return null;
+    const isExternal = typeof url === 'string' && /^(https?:|\/\/|mailto:|tel:)/i.test(url);
+    const className = isSecondary
+      ? "inline-flex items-center gap-2 px-8 py-4 rounded-md font-semibold border transition-all"
+      : "inline-flex items-center gap-2 px-8 py-4 rounded-md font-bold shadow-xl transition-all transform hover:-translate-y-0.5";
+    const style = isSecondary
+      ? {
+          borderColor: bgTheme === 'indigo' || backgroundImage ? 'rgba(255, 255, 255, 0.35)' : 'currentColor',
+          color: bgTheme === 'indigo' || backgroundImage ? '#FFFFFF' : undefined,
+        }
+      : {
+          backgroundColor: 'var(--sandstone-light, #D3A574)',
+          color: 'var(--indigo-deep, #0F172A)',
+        };
+
+    if (isExternal) {
+      return (
+        <a href={url} target="_blank" rel="noopener noreferrer" className={className} style={style}>
+          <span>{label}</span>
+          {!isSecondary && <ArrowRight className="w-4 h-4" />}
+        </a>
+      );
+    }
+    return (
+      <Link to={url} className={className} style={style}>
+        <span>{label}</span>
+        {!isSecondary && <ArrowRight className="w-4 h-4" />}
+      </Link>
+    );
+  };
 
   const bgStyle = bgTheme === 'sandstone'
     ? 'bg-[#EFECE6] dark:bg-slate-900 text-slate-900 dark:text-white'
@@ -51,31 +84,8 @@ export default function CallToActionSection({ data = {} }) {
           </p>
         )}
         <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-          {primaryBtnLabel && primaryBtnUrl && (
-            <Link
-              to={primaryBtnUrl}
-              className="inline-flex items-center gap-2 px-8 py-4 rounded-md font-bold shadow-xl transition-all transform hover:-translate-y-0.5"
-              style={{
-                backgroundColor: 'var(--sandstone-light, #D3A574)',
-                color: 'var(--indigo-deep, #0F172A)',
-              }}
-            >
-              <span>{primaryBtnLabel}</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          )}
-          {secondaryBtnLabel && secondaryBtnUrl && (
-            <Link
-              to={secondaryBtnUrl}
-              className="inline-flex items-center gap-2 px-8 py-4 rounded-md font-semibold border transition-all"
-              style={{
-                borderColor: bgTheme === 'indigo' || backgroundImage ? 'rgba(255, 255, 255, 0.35)' : 'currentColor',
-                color: bgTheme === 'indigo' || backgroundImage ? '#FFFFFF' : undefined,
-              }}
-            >
-              <span>{secondaryBtnLabel}</span>
-            </Link>
-          )}
+          {primaryBtnLabel && renderActionLink(primaryBtnUrl, primaryBtnLabel, false)}
+          {secondaryBtnLabel && renderActionLink(secondaryBtnUrl, secondaryBtnLabel, true)}
         </div>
       </div>
     </div>

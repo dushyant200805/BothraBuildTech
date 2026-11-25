@@ -135,6 +135,10 @@ export default function FoundersPage() {
             title={heroSec.heading || 'The people behind the vision.'}
             description={heroSec.description || 'Meet the founders, directors and architects shaping our developments and guiding our principles.'}
             image={resolveImageUrl(heroSec.imageUrl || '/architecture-minimal-blue-building.jpg')}
+            buttonLabel={heroSec.buttonLabel || heroSec.primaryBtnLabel}
+            buttonUrl={heroSec.buttonUrl || heroSec.primaryBtnUrl}
+            secondaryBtnLabel={heroSec.secondaryBtnLabel}
+            secondaryBtnUrl={heroSec.secondaryBtnUrl}
           />
         )
       case 'sec_fnd_talent':

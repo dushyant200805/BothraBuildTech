@@ -70,6 +70,10 @@ export default function AboutPage() {
             title={heroSec.heading || <>A place to begin.<br />A purpose to build.</>}
             description={heroSec.description || 'An introduction to the brand, its story and the principles behind its work.'}
             image={heroImg}
+            buttonLabel={heroSec.buttonLabel || heroSec.primaryBtnLabel}
+            buttonUrl={heroSec.buttonUrl || heroSec.primaryBtnUrl}
+            secondaryBtnLabel={heroSec.secondaryBtnLabel}
+            secondaryBtnUrl={heroSec.secondaryBtnUrl}
           />
         )
       case 'sec_about_story':

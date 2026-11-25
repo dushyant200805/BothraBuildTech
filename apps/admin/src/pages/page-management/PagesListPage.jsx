@@ -428,6 +428,18 @@ export default function PagesListPage() {
         sec.section_data.content = value;
       } else if (field === 'content' && sec.section_data.description !== undefined) {
         sec.section_data.description = value;
+      } else if (field === 'buttonLabel' || field === 'primaryBtnLabel') {
+        sec.section_data.buttonLabel = value;
+        sec.section_data.primaryBtnLabel = value;
+      } else if (field === 'buttonUrl' || field === 'primaryBtnUrl') {
+        sec.section_data.buttonUrl = value;
+        sec.section_data.primaryBtnUrl = value;
+      } else if (field === 'secondaryBtnLabel' || field === 'secondaryButtonText') {
+        sec.section_data.secondaryBtnLabel = value;
+        sec.section_data.secondaryButtonText = value;
+      } else if (field === 'secondaryBtnUrl' || field === 'secondaryDestinationUrl') {
+        sec.section_data.secondaryBtnUrl = value;
+        sec.section_data.secondaryDestinationUrl = value;
       }
       return updated;
     });
@@ -1341,7 +1353,10 @@ export default function PagesListPage() {
                                     <input
                                       type="text"
                                       value={data.buttonLabel || data.primaryBtnLabel || ''}
-                                      onChange={(e) => handleSectionFieldChange(idx, data.primaryBtnLabel !== undefined ? 'primaryBtnLabel' : 'buttonLabel', e.target.value)}
+                                      onChange={(e) => {
+                                        handleSectionFieldChange(idx, 'buttonLabel', e.target.value);
+                                        handleSectionFieldChange(idx, 'primaryBtnLabel', e.target.value);
+                                      }}
                                       className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
                                       placeholder="e.g. Explore projects"
                                     />
@@ -1353,7 +1368,10 @@ export default function PagesListPage() {
                                     <input
                                       type="text"
                                       value={data.buttonUrl || data.primaryBtnUrl || ''}
-                                      onChange={(e) => handleSectionFieldChange(idx, data.primaryBtnUrl !== undefined ? 'primaryBtnUrl' : 'buttonUrl', e.target.value)}
+                                      onChange={(e) => {
+                                        handleSectionFieldChange(idx, 'buttonUrl', e.target.value);
+                                        handleSectionFieldChange(idx, 'primaryBtnUrl', e.target.value);
+                                      }}
                                       className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-mono"
                                       placeholder="/projects or https://..."
                                     />

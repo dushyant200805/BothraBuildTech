@@ -143,6 +143,10 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
             title={heroSec.heading || 'Projects, with purpose.'}
             description={heroSec.description || 'Browse our portfolio of developments and landmark projects built with architectural rigor and sustainable engineering.'}
             image={resolveImageUrl(heroSec.imageUrl || '/architecture-white-tower.jpg')}
+            buttonLabel={heroSec.buttonLabel || heroSec.primaryBtnLabel}
+            buttonUrl={heroSec.buttonUrl || heroSec.primaryBtnUrl}
+            secondaryBtnLabel={heroSec.secondaryBtnLabel}
+            secondaryBtnUrl={heroSec.secondaryBtnUrl}
           />
         )
       case 'sec_prj_overview':

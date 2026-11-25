@@ -10,10 +10,11 @@ export default function TextImageSection({ data = {} }) {
     content = '',
     imageUrl = '/commercial-complex.webp',
     imagePlacement = 'right',
-    buttonLabel = '',
-    buttonUrl = '',
     bgStyle = 'default',
   } = data;
+
+  const buttonLabel = data.buttonLabel || data.primaryBtnLabel || '';
+  const buttonUrl = data.buttonUrl || data.primaryBtnUrl || '';
 
   const bgClasses = bgStyle === 'alt'
     ? 'bg-slate-50 dark:bg-slate-900/60'
@@ -44,13 +45,25 @@ export default function TextImageSection({ data = {} }) {
               </div>
               {buttonLabel && buttonUrl && (
                 <div className="pt-2">
-                  <Link
-                    to={buttonUrl}
-                    className="inline-flex items-center gap-2 text-indigo-600 dark:text-amber-400 font-semibold hover:underline"
-                  >
-                    <span>{buttonLabel}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
+                  {typeof buttonUrl === 'string' && /^(https?:|\/\/|mailto:|tel:)/i.test(buttonUrl) ? (
+                    <a
+                      href={buttonUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 text-indigo-600 dark:text-amber-400 font-semibold hover:underline"
+                    >
+                      <span>{buttonLabel}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </a>
+                  ) : (
+                    <Link
+                      to={buttonUrl}
+                      className="inline-flex items-center gap-2 text-indigo-600 dark:text-amber-400 font-semibold hover:underline"
+                    >
+                      <span>{buttonLabel}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                  )}
                 </div>
               )}
             </div>
