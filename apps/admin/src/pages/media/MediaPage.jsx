@@ -291,7 +291,7 @@ export default function MediaPage() {
                 className="admin-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-md transition-all group"
               >
                 {/* Thumbnail Header */}
-                <div className="h-44 bg-slate-100 dark:bg-slate-800 relative overflow-hidden flex items-center justify-center">
+                <div className="h-44 w-full bg-slate-100 dark:bg-slate-800 relative overflow-hidden flex items-center justify-center shrink-0">
                   <img
                     src={resolveImageUrl(rawUrl)}
                     alt={item.title}
