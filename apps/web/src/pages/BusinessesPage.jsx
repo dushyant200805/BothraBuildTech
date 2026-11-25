@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, Fragment } from 'react'
 import PageHero from '../components/ui/PageHero.jsx'
 import Button from '../components/ui/Button.jsx'
 import ParallaxRevealImage from '../components/ui/ParallaxRevealImage.jsx'
@@ -7,7 +7,7 @@ import HorizontalProjects from '../components/sections/HorizontalProjects.jsx'
 import SectionRenderer from '../components/cms/SectionRenderer.jsx'
 import useReveal from '../animations/useReveal.js'
 import { groupBusinesses } from '../data/groupBusinesses.js'
-import useCmsPage from '../hooks/useCmsPage.js'
+import useCmsPage, { mergePageSections } from '../hooks/useCmsPage.js'
 import { resolveImageUrl } from '../utils/url.js'
 
 const DEFAULT_BUSINESS_SECTIONS = [
@@ -104,18 +104,15 @@ export default function BusinessesPage() {
   }
 
   const sectionsToRender = useMemo(() => {
-    if (page?.sections && Array.isArray(page.sections) && page.sections.length > 0) {
-      return page.sections.filter((s) => s.is_enabled !== false)
-    }
-    return DEFAULT_BUSINESS_SECTIONS.filter((s) => isSectionVisible(s.id))
+    return mergePageSections(page?.sections, DEFAULT_BUSINESS_SECTIONS, isSectionVisible)
   }, [page?.sections, isSectionVisible])
 
   return (
     <>
       {sectionsToRender.map((section, idx) => (
-        <React.Fragment key={section.id || `biz_sec_${idx}`}>
+        <Fragment key={section.id || `biz_sec_${idx}`}>
           {renderSectionItem(section, idx)}
-        </React.Fragment>
+        </Fragment>
       ))}
     </>
   )

@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react'
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom'
 import { PageTransitionProvider } from './context/PageTransitionContext.jsx'
 import SiteLayout from './components/layout/SiteLayout.jsx'
+import ErrorBoundary from './components/common/ErrorBoundary.jsx'
 
 const HomePage = lazy(() => import('./pages/HomePage.jsx'))
 const AboutPage = lazy(() => import('./pages/AboutPage.jsx'))
@@ -35,8 +36,9 @@ function App() {
     <BrowserRouter basename={basename}>
       <PageTransitionProvider>
         <SiteLayout>
-          <Suspense fallback={<div className="route-loader" aria-label="Loading page" />}>
-            <Routes>
+          <ErrorBoundary>
+            <Suspense fallback={<div className="route-loader" aria-label="Loading page" />}>
+              <Routes>
               {/* Dedicated Specialized Application Pages */}
               <Route path="/" element={<HomePage />} />
               <Route path="/about-us" element={<AboutPage />} />
@@ -70,7 +72,8 @@ function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
-        </SiteLayout>
+        </ErrorBoundary>
+      </SiteLayout>
       </PageTransitionProvider>
     </BrowserRouter>
   )

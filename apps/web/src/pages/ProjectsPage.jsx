@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState, Fragment } from 'react'
 import { Search, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero.jsx'
@@ -8,7 +8,7 @@ import SectionRenderer from '../components/cms/SectionRenderer.jsx'
 import useReveal from '../animations/useReveal.js'
 import { projects as defaultProjects, projectStatuses, statusDescriptions } from '../data/projects.js'
 import apiClient from '../services/apiClient.js'
-import useCmsPage from '../hooks/useCmsPage.js'
+import useCmsPage, { mergePageSections } from '../hooks/useCmsPage.js'
 import { resolveImageUrl } from '../utils/url.js'
 
 const statusRoutes = {
@@ -233,7 +233,7 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
             </section>
           )
         ) : initialStatus === 'All' ? (
-          <React.Fragment key="sec_prj_directory_all">
+          <Fragment key="sec_prj_directory_all">
             <HorizontalProjects
               category="Completed"
               eyebrow="Delivered"
@@ -260,7 +260,7 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
               projects={upcomingProjects}
               id="upcoming-projects"
             />
-          </React.Fragment>
+          </Fragment>
         ) : (
           <HorizontalProjects
             key={`sec_prj_directory_${initialStatus}`}
@@ -279,18 +279,15 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
   }
 
   const sectionsToRender = useMemo(() => {
-    if (page?.sections && Array.isArray(page.sections) && page.sections.length > 0) {
-      return page.sections.filter((s) => s.is_enabled !== false)
-    }
-    return DEFAULT_PROJECTS_SECTIONS.filter((s) => isSectionVisible(s.id))
+    return mergePageSections(page?.sections, DEFAULT_PROJECTS_SECTIONS, isSectionVisible)
   }, [page?.sections, isSectionVisible])
 
   return (
     <>
       {sectionsToRender.map((section, idx) => (
-        <React.Fragment key={section.id || `prj_sec_${idx}`}>
+        <Fragment key={section.id || `prj_sec_${idx}`}>
           {renderSectionItem(section, idx)}
-        </React.Fragment>
+        </Fragment>
       ))}
     </>
   )

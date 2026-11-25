@@ -271,4 +271,56 @@ export function useCmsPage(pathOrSlug) {
   };
 }
 
+/**
+ * Intelligent section merger: preserves CMS ordered and newly added sections
+ * while ensuring default core page sections are never inadvertently dropped
+ * unless explicitly disabled in CMS.
+ */
+export function mergePageSections(cmsSections, defaultSections = [], isSectionVisible = () => true) {
+  if (!cmsSections || !Array.isArray(cmsSections) || cmsSections.length === 0) {
+    return defaultSections.filter((s) => isSectionVisible(s.id) && s.is_enabled !== false && s.isVisible !== false);
+  }
+
+  const normalizeId = (id) => {
+    if (!id) return '';
+    if (id === 'sec_founders_hero' || id === 'sec_hero') return 'sec_fnd_hero';
+    if (id === 'sec_about_hero') return 'sec_about_hero';
+    if (id === 'sec_projects_hero') return 'sec_prj_hero';
+    if (id === 'sec_businesses_hero') return 'sec_biz_hero';
+    if (id === 'sec_blogs_hero') return 'sec_blg_hero';
+    if (id === 'sec_contact_hero') return 'sec_cnt_hero';
+    return id;
+  };
+
+  const representedInCms = new Set();
+  const explicitlyDisabled = new Set();
+
+  cmsSections.forEach((s) => {
+    const rawId = s.id || s._id || '';
+    const norm = normalizeId(rawId);
+    if (rawId) representedInCms.add(rawId);
+    if (norm) representedInCms.add(norm);
+    if (s.is_enabled === false || s.isVisible === false) {
+      if (rawId) explicitlyDisabled.add(rawId);
+      if (norm) explicitlyDisabled.add(norm);
+    }
+  });
+
+  const activeCmsSections = cmsSections.filter((s) => s.is_enabled !== false && s.isVisible !== false);
+
+  const missingDefaults = defaultSections.filter((def) => {
+    const rawId = def.id || '';
+    const norm = normalizeId(rawId);
+    if (representedInCms.has(rawId) || representedInCms.has(norm)) {
+      return false;
+    }
+    if (explicitlyDisabled.has(rawId) || explicitlyDisabled.has(norm)) {
+      return false;
+    }
+    return isSectionVisible(rawId) && def.is_enabled !== false && def.isVisible !== false;
+  });
+
+  return [...activeCmsSections, ...missingDefaults];
+}
+
 export default useCmsPage;

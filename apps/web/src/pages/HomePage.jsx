@@ -1,4 +1,4 @@
-import React, { useRef, useState, useMemo } from 'react'
+import React, { useRef, useState, useMemo, Fragment } from 'react'
 import { ArrowUpRight, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { cubicBezier, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
@@ -12,7 +12,7 @@ import { groupBusinesses } from '../data/groupBusinesses.js'
 import { faqItems as defaultFaqItems } from '../data/faq.js'
 import { projects as defaultProjects } from '../data/projects.js'
 import { resolveImageUrl } from '../utils/url.js'
-import useCmsPage from '../hooks/useCmsPage.js'
+import useCmsPage, { mergePageSections } from '../hooks/useCmsPage.js'
 
 const cinematicEase = cubicBezier(0.25, 0.1, 0.25, 1)
 
@@ -568,18 +568,15 @@ export default function HomePage() {
   };
 
   const sectionsToRender = useMemo(() => {
-    if (page?.sections && Array.isArray(page.sections) && page.sections.length > 0) {
-      return page.sections.filter((s) => s.is_enabled !== false);
-    }
-    return DEFAULT_HOME_SECTIONS.filter((s) => isSectionVisible(s.id));
+    return mergePageSections(page?.sections, DEFAULT_HOME_SECTIONS, isSectionVisible);
   }, [page?.sections, isSectionVisible]);
 
   return (
     <>
       {sectionsToRender.map((section, idx) => (
-        <React.Fragment key={section.id || `home_sec_${idx}`}>
+        <Fragment key={section.id || `home_sec_${idx}`}>
           {renderSectionItem(section, idx)}
-        </React.Fragment>
+        </Fragment>
       ))}
     </>
   )

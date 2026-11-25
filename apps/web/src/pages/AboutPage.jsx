@@ -1,11 +1,11 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, Fragment } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero.jsx'
 import Button from '../components/ui/Button.jsx'
 import ParallaxRevealImage from '../components/ui/ParallaxRevealImage.jsx'
 import SectionRenderer from '../components/cms/SectionRenderer.jsx'
-import useCmsPage from '../hooks/useCmsPage.js'
+import useCmsPage, { mergePageSections } from '../hooks/useCmsPage.js'
 import { resolveImageUrl } from '../utils/url.js'
 
 const defaultAboutImage = '/architecture-minimal-blue-building.jpg'
@@ -151,18 +151,15 @@ export default function AboutPage() {
   }
 
   const sectionsToRender = useMemo(() => {
-    if (page?.sections && Array.isArray(page.sections) && page.sections.length > 0) {
-      return page.sections.filter((s) => s.is_enabled !== false)
-    }
-    return DEFAULT_ABOUT_SECTIONS.filter((s) => isSectionVisible(s.id))
+    return mergePageSections(page?.sections, DEFAULT_ABOUT_SECTIONS, isSectionVisible)
   }, [page?.sections, isSectionVisible])
 
   return (
     <>
       {sectionsToRender.map((section, idx) => (
-        <React.Fragment key={section.id || `about_sec_${idx}`}>
+        <Fragment key={section.id || `about_sec_${idx}`}>
           {renderSectionItem(section, idx)}
-        </React.Fragment>
+        </Fragment>
       ))}
     </>
   )

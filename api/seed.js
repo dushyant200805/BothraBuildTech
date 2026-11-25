@@ -298,419 +298,687 @@ By implementing strict BIM coordination, anti-corrosive epoxy rebar coatings, an
       { id: 'med_23', title: 'Tea Plantation Misty Hills', url: '/tea-plantation-misty-hills.jpg', category: 'Enterprises', dimensions: '1400 × 900', size: 48422, usedIn: 'High-Altitude Plantations' },
     ],
     pages: [
+  {
+    "id": "pg_home",
+    "title": "Home Page",
+    "slug": "home",
+    "path": "/",
+    "templateKey": "standard",
+    "status": "published",
+    "isIndexable": true,
+    "seo": {
+      "title": "Bothra Buildtech | Building spaces. Shaping tomorrow.",
+      "description": "A construction and real-estate development brand shaped by architectural rigor, sustainable engineering, and 40 years of Rajasthan heritage."
+    },
+    "sections": [
       {
-        id: 'pg_home',
-        title: 'Home',
-        slug: 'home',
-        path: '/',
-        templateKey: 'standard',
-        status: 'published',
-        isIndexable: true,
-        seo: {
-          title: 'Bothra Buildtech | Building spaces. Shaping tomorrow.',
-          description: 'A construction and real-estate development brand shaped by architectural rigor, sustainable engineering, and 40 years of Rajasthan heritage.',
+        "id": "sec_hero",
+        "type": "hero",
+        "section_type": "hero",
+        "order": 1,
+        "display_order": 1,
+        "isVisible": true,
+        "is_enabled": true,
+        "data": {
+          "heading": "BUILDING SPACES. SHAPING TOMORROW.",
+          "subheading": "A construction & development brand",
+          "description": "Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.",
+          "backgroundImage": "/city-office-skyline.jpg",
+          "buttonLabel": "Explore Projects",
+          "buttonUrl": "/projects",
+          "secondaryBtnLabel": "Discover our story",
+          "secondaryBtnUrl": "/about-us"
         },
-        sections: [
-          {
-            id: 'sec_hero',
-            type: 'hero',
-            section_type: 'hero',
-            order: 1,
-            display_order: 1,
-            isVisible: true,
-            is_enabled: true,
-            data: {
-              heading: 'BUILDING SPACES. SHAPING TOMORROW.',
-              subheading: 'A construction & development brand',
-              description: 'Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.',
-              backgroundImage: '/city-office-skyline.jpg',
-              buttonLabel: 'Explore Projects',
-              buttonUrl: '/projects',
-              secondaryBtnLabel: 'Discover our story',
-              secondaryBtnUrl: '/about-us',
-            },
-            section_data: {
-              heading: 'BUILDING SPACES. SHAPING TOMORROW.',
-              subheading: 'A construction & development brand',
-              description: 'Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.',
-              backgroundImage: '/city-office-skyline.jpg',
-              buttonLabel: 'Explore Projects',
-              buttonUrl: '/projects',
-              secondaryBtnLabel: 'Discover our story',
-              secondaryBtnUrl: '/about-us',
-            },
-          },
-          {
-            id: 'sec_intro',
-            type: 'text_image',
-            section_type: 'text_image',
-            order: 2,
-            display_order: 2,
-            isVisible: true,
-            is_enabled: true,
-            data: {
-              heading: 'Good spaces start with good questions.',
-              subheading: 'A considered beginning',
-              content: 'Bothra Buildtech is a construction and real-estate development brand. Company history, capabilities and project information will be added here once approved details are available.',
-              imageUrl: '/architecture-curved-white-facade.jpg',
-              imagePlacement: 'right',
-              buttonLabel: 'Discover more',
-              buttonUrl: '/about-us',
-            },
-            section_data: {
-              heading: 'Good spaces start with good questions.',
-              subheading: 'A considered beginning',
-              content: 'Bothra Buildtech is a construction and real-estate development brand. Company history, capabilities and project information will be added here once approved details are available.',
-              imageUrl: '/architecture-curved-white-facade.jpg',
-              imagePlacement: 'right',
-              buttonLabel: 'Discover more',
-              buttonUrl: '/about-us',
-            },
-          },
-          {
-            id: 'sec_approach',
-            type: 'cta',
-            section_type: 'cta',
-            order: 3,
-            display_order: 3,
-            isVisible: true,
-            is_enabled: true,
-            data: {
-              heading: 'Place, purpose and possibility.',
-              subheading: 'Our approach',
-              description: 'We believe the built environment should feel considered at every scale. Our specific approach and services are being confirmed.',
-              primaryBtnLabel: 'Read about our approach',
-              primaryBtnUrl: '/about-us',
-              bgTheme: 'indigo',
-            },
-            section_data: {
-              heading: 'Place, purpose and possibility.',
-              subheading: 'Our approach',
-              description: 'We believe the built environment should feel considered at every scale. Our specific approach and services are being confirmed.',
-              primaryBtnLabel: 'Read about our approach',
-              primaryBtnUrl: '/about-us',
-              bgTheme: 'indigo',
-            },
-          },
-          {
-            id: 'sec_featured',
-            type: 'featured_projects',
-            section_type: 'featured_projects',
-            order: 4,
-            display_order: 4,
-            isVisible: true,
-            is_enabled: true,
-            data: {
-              heading: 'Our projects',
-              subheading: 'Selected work',
-              subtitle: 'A look across completed, ongoing and upcoming developments.',
-              count: 3,
-            },
-            section_data: {
-              heading: 'Our projects',
-              subheading: 'Selected work',
-              subtitle: 'A look across completed, ongoing and upcoming developments.',
-              count: 3,
-            },
-          },
-          {
-            id: 'sec_process',
-            type: 'timeline',
-            section_type: 'timeline',
-            order: 5,
-            display_order: 5,
-            isVisible: true,
-            is_enabled: true,
-            data: {
-              heading: 'Thoughtful at every step.',
-              subheading: 'From idea to place',
-              description: 'A clear framework helps every decision feel connected.',
-              items: [
-                { year: '01', title: 'Plan', description: 'Start with place, people and purpose.' },
-                { year: '02', title: 'Build', description: 'Bring the vision into physical form.' },
-                { year: '03', title: 'Deliver', description: 'Create a lasting sense of place.' },
-              ],
-            },
-            section_data: {
-              heading: 'Thoughtful at every step.',
-              subheading: 'From idea to place',
-              description: 'A clear framework helps every decision feel connected.',
-              items: [
-                { year: '01', title: 'Plan', description: 'Start with place, people and purpose.' },
-                { year: '02', title: 'Build', description: 'Bring the vision into physical form.' },
-                { year: '03', title: 'Deliver', description: 'Create a lasting sense of place.' },
-              ],
-            },
-          },
-          {
-            id: 'sec_group',
-            type: 'business_showcase',
-            section_type: 'business_showcase',
-            order: 6,
-            display_order: 6,
-            isVisible: true,
-            is_enabled: true,
-            data: {
-              heading: 'A broader point of view.',
-              subheading: 'Business references',
-              subtitle: 'The following names and official references were supplied for review.',
-            },
-            section_data: {
-              heading: 'A broader point of view.',
-              subheading: 'Business references',
-              subtitle: 'The following names and official references were supplied for review.',
-            },
-          },
-          {
-            id: 'sec_faq',
-            type: 'faq',
-            section_type: 'faq',
-            order: 7,
-            display_order: 7,
-            isVisible: true,
-            is_enabled: true,
-            data: {
-              heading: 'Good to know.',
-              subheading: 'A few answers',
-            },
-            section_data: {
-              heading: 'Good to know.',
-              subheading: 'A few answers',
-            },
-          },
-          {
-            id: 'sec_testimonials',
-            type: 'testimonials',
-            section_type: 'testimonials',
-            order: 8,
-            display_order: 8,
-            isVisible: true,
-            is_enabled: true,
-            data: {
-              heading: 'Client Perspectives',
-              subheading: 'Trust & Reputation',
-            },
-            section_data: {
-              heading: 'Client Perspectives',
-              subheading: 'Trust & Reputation',
-            },
-          },
-          {
-            id: 'sec_cta',
-            type: 'cta',
-            section_type: 'cta',
-            order: 9,
-            display_order: 9,
-            isVisible: true,
-            is_enabled: true,
-            data: {
-              heading: 'Let’s build what’s next.',
-              subheading: 'Start a conversation',
-              description: 'For project or company inquiries, reach out to our architectural and engineering team.',
-              primaryBtnLabel: 'Contact us',
-              primaryBtnUrl: '/contact',
-            },
-            section_data: {
-              heading: 'Let’s build what’s next.',
-              subheading: 'Start a conversation',
-              description: 'For project or company inquiries, reach out to our architectural and engineering team.',
-              primaryBtnLabel: 'Contact us',
-              primaryBtnUrl: '/contact',
-            },
-          },
-        ],
+        "section_data": {
+          "heading": "BUILDING SPACES. SHAPING TOMORROW.",
+          "subheading": "A construction & development brand",
+          "description": "Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.",
+          "backgroundImage": "/city-office-skyline.jpg",
+          "buttonLabel": "Explore Projects",
+          "buttonUrl": "/projects",
+          "secondaryBtnLabel": "Discover our story",
+          "secondaryBtnUrl": "/about-us"
+        }
       },
       {
-        id: 'pg_about',
-        title: 'About Us',
-        slug: 'about-us',
-        path: '/about-us',
-        templateKey: 'standard',
-        status: 'published',
-        isIndexable: true,
-        seo: {
-          title: 'About Bothra Buildtech | History & Vision',
-          description: 'An introduction to Bothra Buildtech, our Rajasthan craftsmanship heritage, and core engineering philosophy.',
+        "id": "sec_intro",
+        "type": "text_image",
+        "section_type": "text_image",
+        "order": 2,
+        "display_order": 2,
+        "isVisible": true,
+        "is_enabled": true,
+        "data": {
+          "heading": "Good spaces start with good questions.",
+          "subheading": "A considered beginning",
+          "content": "Bothra Buildtech is a construction and real-estate development brand. Company history, capabilities and project information will be added here once approved details are available.",
+          "imageUrl": "/architecture-curved-white-facade.jpg",
+          "imagePlacement": "right",
+          "buttonLabel": "Discover more",
+          "buttonUrl": "/about-us"
         },
-        sections: [
-          {
-            id: 'sec_about_hero',
-            type: 'hero',
-            order: 1,
-            isVisible: true,
-            data: {
-              heading: 'A place to begin. A purpose to build.',
-              subheading: 'About Bothra Buildtech',
-              description: 'An introduction to the brand, its story and the principles behind its work.',
-              backgroundImage: '/architecture-minimal-blue-building.jpg',
+        "section_data": {
+          "heading": "Good spaces start with good questions.",
+          "subheading": "A considered beginning",
+          "content": "Bothra Buildtech is a construction and real-estate development brand. Company history, capabilities and project information will be added here once approved details are available.",
+          "imageUrl": "/architecture-curved-white-facade.jpg",
+          "imagePlacement": "right",
+          "buttonLabel": "Discover more",
+          "buttonUrl": "/about-us"
+        }
+      },
+      {
+        "id": "sec_approach",
+        "type": "cta",
+        "section_type": "cta",
+        "order": 3,
+        "display_order": 3,
+        "isVisible": true,
+        "is_enabled": true,
+        "data": {
+          "heading": "Place, purpose and possibility.",
+          "subheading": "Our approach",
+          "description": "We believe the built environment should feel considered at every scale. Our specific approach and services are being confirmed.",
+          "primaryBtnLabel": "Read about our approach",
+          "primaryBtnUrl": "/about-us",
+          "bgTheme": "indigo"
+        },
+        "section_data": {
+          "heading": "Place, purpose and possibility.",
+          "subheading": "Our approach",
+          "description": "We believe the built environment should feel considered at every scale. Our specific approach and services are being confirmed.",
+          "primaryBtnLabel": "Read about our approach",
+          "primaryBtnUrl": "/about-us",
+          "bgTheme": "indigo"
+        }
+      },
+      {
+        "id": "sec_featured",
+        "type": "featured_projects",
+        "section_type": "featured_projects",
+        "order": 4,
+        "display_order": 4,
+        "isVisible": true,
+        "is_enabled": true,
+        "data": {
+          "heading": "Our projects",
+          "subheading": "Selected work",
+          "subtitle": "A look across completed, ongoing and upcoming developments.",
+          "count": 3
+        },
+        "section_data": {
+          "heading": "Our projects",
+          "subheading": "Selected work",
+          "subtitle": "A look across completed, ongoing and upcoming developments.",
+          "count": 3
+        }
+      },
+      {
+        "id": "sec_process",
+        "type": "timeline",
+        "section_type": "timeline",
+        "order": 5,
+        "display_order": 5,
+        "isVisible": true,
+        "is_enabled": true,
+        "data": {
+          "heading": "Thoughtful at every step.",
+          "subheading": "From idea to place",
+          "description": "A clear framework helps every decision feel connected.",
+          "items": [
+            {
+              "year": "01",
+              "title": "Plan",
+              "description": "Start with place, people and purpose."
             },
-          },
-        ],
-      },
-      {
-        id: 'pg_founders',
-        title: 'Founders & Our Story',
-        slug: 'founders',
-        path: '/about-us/founders',
-        templateKey: 'standard',
-        status: 'published',
-        isIndexable: true,
-        seo: {
-          title: 'Founders & Leadership | Bothra Buildtech',
-          description: 'Meet the executive leadership and founders of Bothra Buildtech guiding four decades of excellence.',
-        },
-        sections: [
-          {
-            id: 'sec_founders_hero',
-            type: 'hero',
-            order: 1,
-            isVisible: true,
-            data: {
-              heading: 'The people behind the vision.',
-              subheading: 'Leadership',
-              description: 'Meet the founders, directors and architects shaping our developments and guiding our principles.',
-              backgroundImage: '/architecture-minimal-blue-building.jpg',
+            {
+              "year": "02",
+              "title": "Build",
+              "description": "Bring the vision into physical form."
             },
-          },
-        ],
-      },
-      {
-        id: 'pg_projects',
-        title: 'Projects Portfolio',
-        slug: 'projects',
-        path: '/projects',
-        templateKey: 'standard',
-        status: 'published',
-        isIndexable: true,
-        seo: {
-          title: 'Selected Projects | Bothra Buildtech Developments',
-          description: 'Discover landmark commercial towers, luxury residences, and sustainable industrial parks.',
+            {
+              "year": "03",
+              "title": "Deliver",
+              "description": "Create a lasting sense of place."
+            }
+          ]
         },
-        sections: [
-          {
-            id: 'sec_projects_hero',
-            type: 'hero',
-            order: 1,
-            isVisible: true,
-            data: {
-              heading: 'Projects, with purpose.',
-              subheading: 'Our work',
-              description: 'Browse our portfolio of developments and landmark projects built with architectural rigor.',
-              backgroundImage: '/architecture-white-tower.jpg',
+        "section_data": {
+          "heading": "Thoughtful at every step.",
+          "subheading": "From idea to place",
+          "description": "A clear framework helps every decision feel connected.",
+          "items": [
+            {
+              "year": "01",
+              "title": "Plan",
+              "description": "Start with place, people and purpose."
             },
-          },
-        ],
-      },
-      {
-        id: 'pg_businesses',
-        title: 'Other Businesses',
-        slug: 'other-businesses',
-        path: '/other-businesses',
-        templateKey: 'standard',
-        status: 'published',
-        isIndexable: true,
-        seo: {
-          title: 'Group Companies & Affiliated Businesses | Bothra Group',
-          description: 'Bothra Group enterprise ecosystem spanning international trade, tea agriculture, and world-class education.',
-        },
-        sections: [
-          {
-            id: 'sec_businesses_hero',
-            type: 'hero',
-            order: 1,
-            isVisible: true,
-            data: {
-              heading: 'Different disciplines. Distinct identities.',
-              subheading: 'Business directory',
-              description: 'Explore the broader business ecosystem, affiliated ventures and enterprise initiatives associated with Bothra Group.',
-              backgroundImage: '/architecture-apartment-corner.jpg',
+            {
+              "year": "02",
+              "title": "Build",
+              "description": "Bring the vision into physical form."
             },
-          },
-        ],
+            {
+              "year": "03",
+              "title": "Deliver",
+              "description": "Create a lasting sense of place."
+            }
+          ]
+        }
       },
       {
-        id: 'pg_blogs',
-        title: 'Insights & Articles',
-        slug: 'blogs',
-        path: '/blogs',
-        templateKey: 'standard',
-        status: 'published',
-        isIndexable: true,
-        seo: {
-          title: 'Architectural Insights & Engineering Perspectives | Bothra Buildtech',
-          description: 'Articles on Rajasthani sandstone structural engineering, passive cooling in arid climates, and lifecycle construction planning.',
+        "id": "sec_group",
+        "type": "business_showcase",
+        "section_type": "business_showcase",
+        "order": 6,
+        "display_order": 6,
+        "isVisible": true,
+        "is_enabled": true,
+        "data": {
+          "heading": "A broader point of view.",
+          "subheading": "Business references",
+          "subtitle": "The following names and official references were supplied for review."
         },
-        sections: [
-          {
-            id: 'sec_blogs_hero',
-            type: 'hero',
-            order: 1,
-            isVisible: true,
-            data: {
-              heading: 'Architectural insights, built to last.',
-              subheading: 'Insights & Perspectives',
-              description: 'Thought leadership on stone engineering, sustainable construction in arid climates, and the evolving skylines of Rajasthan.',
-              backgroundImage: '/office-glass-facade-amber.jpg',
+        "section_data": {
+          "heading": "A broader point of view.",
+          "subheading": "Business references",
+          "subtitle": "The following names and official references were supplied for review."
+        }
+      },
+      {
+        "id": "sec_faq",
+        "type": "faq",
+        "section_type": "faq",
+        "order": 7,
+        "display_order": 7,
+        "isVisible": true,
+        "is_enabled": true,
+        "data": {
+          "heading": "Good to know.",
+          "subheading": "A few answers"
+        },
+        "section_data": {
+          "heading": "Good to know.",
+          "subheading": "A few answers"
+        }
+      },
+      {
+        "id": "sec_testimonials",
+        "type": "testimonials",
+        "section_type": "testimonials",
+        "order": 8,
+        "display_order": 8,
+        "isVisible": true,
+        "is_enabled": true,
+        "data": {
+          "heading": "Client Perspectives",
+          "subheading": "Trust & Reputation"
+        },
+        "section_data": {
+          "heading": "Client Perspectives",
+          "subheading": "Trust & Reputation"
+        }
+      },
+      {
+        "id": "sec_cta",
+        "type": "cta",
+        "section_type": "cta",
+        "order": 9,
+        "display_order": 9,
+        "isVisible": true,
+        "is_enabled": true,
+        "data": {
+          "heading": "Let’s build what’s next.",
+          "subheading": "Start a conversation",
+          "description": "For project or company inquiries, reach out to our architectural and engineering team.",
+          "primaryBtnLabel": "Contact us",
+          "primaryBtnUrl": "/contact"
+        },
+        "section_data": {
+          "heading": "Let’s build what’s next.",
+          "subheading": "Start a conversation",
+          "description": "For project or company inquiries, reach out to our architectural and engineering team.",
+          "primaryBtnLabel": "Contact us",
+          "primaryBtnUrl": "/contact"
+        }
+      },
+      {
+        "id": "sec_statistics_1795589930738",
+        "section_type": "statistics",
+        "label": "Statistics Section",
+        "is_enabled": true,
+        "display_order": 10,
+        "section_data": {
+          "heading": "Our Impact in Numbers",
+          "subheading": "",
+          "description": "Section descriptive text...",
+          "content": "Section descriptive text...",
+          "buttonLabel": "",
+          "buttonUrl": "",
+          "stats": [
+            {
+              "number": "35",
+              "suffix": "+",
+              "label": "Years of Trust"
             },
-          },
-        ],
-      },
-      {
-        id: 'pg_contact',
-        title: 'Contact Us',
-        slug: 'contact',
-        path: '/contact',
-        templateKey: 'standard',
-        status: 'published',
-        isIndexable: true,
-        seo: {
-          title: 'Contact Bothra Buildtech | Inquiries & Consultation',
-          description: 'Get in touch with Bothra Buildtech for commercial leasing, residential purchases, or joint venture development opportunities.',
-        },
-        sections: [
-          {
-            id: 'sec_contact_hero',
-            type: 'hero',
-            order: 1,
-            isVisible: true,
-            data: {
-              heading: 'Let’s start a conversation.',
-              subheading: 'Contact',
-              description: 'Fill out the inquiry form below to connect with our architectural and development leadership.',
-              backgroundImage: '/architecture-curved-white-facade.jpg',
+            {
+              "number": "1.2",
+              "suffix": "M",
+              "label": "Sq. Ft. Delivered"
             },
-          },
-        ],
-      },
-      {
-        id: 'pg_privacy',
-        title: 'Privacy Policy',
-        slug: 'privacy-policy',
-        path: '/privacy-policy',
-        templateKey: 'standard',
-        status: 'published',
-        isIndexable: false,
-        seo: {
-          title: 'Privacy Policy | Bothra Buildtech',
-          description: 'Official privacy statement and data protection policy for Bothra Buildtech.',
-        },
-        sections: [],
-      },
-      {
-        id: 'pg_terms',
-        title: 'Terms of Use',
-        slug: 'terms-of-use',
-        path: '/terms-of-use',
-        templateKey: 'standard',
-        status: 'published',
-        isIndexable: false,
-        seo: {
-          title: 'Terms of Use | Bothra Buildtech',
-          description: 'Official terms and conditions for Bothra Buildtech.',
-        },
-        sections: [],
-      },
+            {
+              "number": "18",
+              "suffix": "+",
+              "label": "Landmark Projects"
+            },
+            {
+              "number": "100",
+              "suffix": "%",
+              "label": "On-Time Completion"
+            }
+          ]
+        }
+      }
     ],
+    "updatedAt": "2026-11-25T06:58:57.327Z"
+  },
+  {
+    "id": "pg_about",
+    "title": "About Us",
+    "slug": "about-us",
+    "path": "/about-us",
+    "templateKey": "standard",
+    "status": "published",
+    "isIndexable": true,
+    "seo": {
+      "title": "About Bothra Buildtech | History & Vision",
+      "description": "An introduction to Bothra Buildtech, our Rajasthan craftsmanship heritage, and core engineering philosophy."
+    },
+    "sections": [
+      {
+        "id": "sec_about_hero",
+        "type": "hero",
+        "order": 1,
+        "isVisible": true,
+        "data": {
+          "heading": "A place to begin. A purpose to build.",
+          "subheading": "About Bothra Buildtech",
+          "description": "An introduction to the brand, its story and the principles behind its work.",
+          "backgroundImage": "/architecture-minimal-blue-building.jpg"
+        }
+      },
+      {
+        "id": "sec_about_story",
+        "type": "text_image",
+        "order": 2,
+        "isVisible": true,
+        "data": {
+          "heading": "Building with clarity, from the ground up.",
+          "subheading": "Our story",
+          "description": "For now, this page provides a framework for the company’s story rather than presenting unconfirmed milestones as fact.",
+          "imageUrl": "/architecture-minimal-blue-building.jpg",
+          "buttonLabel": "Connect with us",
+          "buttonUrl": "/contact"
+        }
+      },
+      {
+        "id": "sec_about_vision",
+        "type": "rich_text",
+        "order": 3,
+        "isVisible": true,
+        "data": {
+          "heading": "Grounded in a point of view.",
+          "subheading": "Vision & mission",
+          "description": "Vision and mission statement awaiting confirmation."
+        }
+      },
+      {
+        "id": "sec_about_values",
+        "type": "rich_text",
+        "order": 4,
+        "isVisible": true,
+        "data": {
+          "heading": "Core values",
+          "subheading": "What matters",
+          "description": "Approved company values, quality philosophy, and leadership principles."
+        }
+      },
+      {
+        "id": "sec_about_founders_link",
+        "type": "cta",
+        "order": 5,
+        "isVisible": true,
+        "data": {
+          "heading": "Meet the people behind the work.",
+          "subheading": "Next",
+          "buttonLabel": "Founders information",
+          "buttonUrl": "/about-us/founders"
+        }
+      }
+    ]
+  },
+  {
+    "id": "pg_founders",
+    "title": "Founders & Our Story",
+    "slug": "founders",
+    "path": "/about-us/founders",
+    "templateKey": "standard",
+    "status": "published",
+    "isIndexable": true,
+    "seo": {
+      "title": "Founders & Leadership | Bothra Buildtech",
+      "description": "Meet the executive leadership and founders of Bothra Buildtech guiding four decades of excellence."
+    },
+    "sections": [
+      {
+        "id": "sec_founders_hero",
+        "type": "hero",
+        "order": 1,
+        "isVisible": true,
+        "data": {
+          "heading": "The people behind the vision.",
+          "subheading": "Leadership",
+          "description": "Meet the founders, directors and architects shaping our developments and guiding our principles.",
+          "backgroundImage": "/architecture-minimal-blue-building.jpg"
+        }
+      },
+      {
+        "id": "sec_fnd_talent",
+        "type": "cta",
+        "order": 2,
+        "isVisible": true,
+        "data": {
+          "heading": "Looking for the right partners for your vision?",
+          "subheading": "Executive Partnerships",
+          "description": "Connect with the leadership and engineering minds behind Bothra Buildtech.",
+          "buttonLabel": "Connect with leadership",
+          "buttonUrl": "/contact"
+        }
+      },
+      {
+        "id": "sec_fnd_grid",
+        "type": "founders",
+        "order": 3,
+        "isVisible": true,
+        "data": {
+          "heading": "Meet the founders",
+          "subheading": "Executive leadership",
+          "description": "Visionary guidance driving our construction standards, architectural integrity, and client trust."
+        }
+      },
+      {
+        "id": "sec_fnd_showcase",
+        "type": "full_image",
+        "order": 4,
+        "isVisible": true,
+        "data": {
+          "heading": "Built on integrity. Guided by experience.",
+          "subheading": "Architectural governance",
+          "description": "Our founders unite strategic capital allocation with architectural and civil engineering rigor.",
+          "backgroundImage": "/dark-office-tower.jpg"
+        }
+      },
+      {
+        "id": "sec_fnd_metrics",
+        "type": "statistics",
+        "order": 5,
+        "isVisible": true,
+        "data": {
+          "heading": "Our skills & track record",
+          "subheading": "Verified metrics",
+          "description": "Leading with architectural discipline, precision engineering, and modern sustainable design across large-scale developments."
+        }
+      }
+    ]
+  },
+  {
+    "id": "pg_projects",
+    "title": "Projects Portfolio",
+    "slug": "projects",
+    "path": "/projects",
+    "templateKey": "standard",
+    "status": "published",
+    "isIndexable": true,
+    "seo": {
+      "title": "Selected Projects | Bothra Buildtech Developments",
+      "description": "Discover landmark commercial towers, luxury residences, and sustainable industrial parks."
+    },
+    "sections": [
+      {
+        "id": "sec_projects_hero",
+        "type": "hero",
+        "order": 1,
+        "isVisible": true,
+        "data": {
+          "heading": "Projects, with purpose.",
+          "subheading": "Our work",
+          "description": "Browse our portfolio of developments and landmark projects built with architectural rigor.",
+          "backgroundImage": "/architecture-white-tower.jpg"
+        }
+      },
+      {
+        "id": "sec_prj_overview",
+        "type": "rich_text",
+        "order": 2,
+        "isVisible": true,
+        "data": {
+          "heading": "Status & Verification Overview",
+          "subheading": "Current Portfolio",
+          "description": "Verified development phases across luxury residential and commercial hubs."
+        }
+      },
+      {
+        "id": "sec_prj_directory",
+        "type": "featured_projects",
+        "order": 3,
+        "isVisible": true,
+        "data": {
+          "heading": "Landmark Developments",
+          "subheading": "Directory",
+          "description": "Completed, ongoing, and upcoming developments."
+        }
+      },
+      {
+        "id": "sec_prj_testimonials",
+        "type": "testimonials",
+        "order": 4,
+        "isVisible": true,
+        "data": {
+          "heading": "Projects built on trust.",
+          "subheading": "Endorsements",
+          "description": "What our institutional partners and homeowners say."
+        }
+      }
+    ]
+  },
+  {
+    "id": "pg_businesses",
+    "title": "Other Businesses",
+    "slug": "other-businesses",
+    "path": "/other-businesses",
+    "templateKey": "standard",
+    "status": "published",
+    "isIndexable": true,
+    "seo": {
+      "title": "Group Companies & Affiliated Businesses | Bothra Group",
+      "description": "Bothra Group enterprise ecosystem spanning international trade, tea agriculture, and world-class education."
+    },
+    "sections": [
+      {
+        "id": "sec_businesses_hero",
+        "type": "hero",
+        "order": 1,
+        "isVisible": true,
+        "data": {
+          "heading": "Different disciplines. Distinct identities.",
+          "subheading": "Business directory",
+          "description": "Explore the broader business ecosystem, affiliated ventures and enterprise initiatives associated with Bothra Group.",
+          "backgroundImage": "/architecture-apartment-corner.jpg"
+        }
+      },
+      {
+        "id": "sec_biz_overview",
+        "type": "rich_text",
+        "order": 2,
+        "isVisible": true,
+        "data": {
+          "heading": "Diversified Operations",
+          "subheading": "Enterprise Portfolio",
+          "description": "Diversified operations spanning international trade, tea agriculture, and world-class education."
+        }
+      },
+      {
+        "id": "sec_biz_showcase",
+        "type": "business_showcase",
+        "order": 3,
+        "isVisible": true,
+        "data": {
+          "heading": "Affiliated Enterprise Portfolio",
+          "subheading": "Cross-sector leadership",
+          "description": "Diversified business entities operating across international supply chains, agro-plantations, and accredited academic institutions."
+        }
+      },
+      {
+        "id": "sec_biz_vision",
+        "type": "text_image",
+        "order": 4,
+        "isVisible": true,
+        "data": {
+          "heading": "Integrated scale across industry sectors.",
+          "subheading": "Multidisciplinary strength",
+          "description": "From large-scale real-estate developments to international trade and academic institutions.",
+          "imageUrl": "/tea-plantation-misty-hills.jpg"
+        }
+      },
+      {
+        "id": "sec_biz_gallery",
+        "type": "image_gallery",
+        "order": 5,
+        "isVisible": true,
+        "data": {
+          "heading": "Enterprise & Asset Gallery",
+          "subheading": "Visual Archive",
+          "description": "A curated visual index of facilities, plantations, and architectural sites."
+        }
+      }
+    ]
+  },
+  {
+    "id": "pg_blogs",
+    "title": "Insights & Articles",
+    "slug": "blogs",
+    "path": "/blogs",
+    "templateKey": "standard",
+    "status": "published",
+    "isIndexable": true,
+    "seo": {
+      "title": "Architectural Insights & Engineering Perspectives | Bothra Buildtech",
+      "description": "Articles on Rajasthani sandstone structural engineering, passive cooling in arid climates, and lifecycle construction planning."
+    },
+    "sections": [
+      {
+        "id": "sec_blogs_hero",
+        "type": "hero",
+        "order": 1,
+        "isVisible": true,
+        "data": {
+          "heading": "Insights, research & perspective.",
+          "subheading": "The journal",
+          "description": "Critical thinking on architecture, engineering standards, urban density, and sustainable construction.",
+          "backgroundImage": "/courtyard-walkway-perspective.jpg"
+        }
+      },
+      {
+        "id": "sec_blg_feed",
+        "type": "rich_text",
+        "order": 2,
+        "isVisible": true,
+        "data": {
+          "heading": "Latest Insights & Articles",
+          "subheading": "Verified Feed",
+          "description": "In-depth perspectives from our structural engineers and architectural leads."
+        }
+      }
+    ]
+  },
+  {
+    "id": "pg_contact",
+    "title": "Contact Us",
+    "slug": "contact",
+    "path": "/contact",
+    "templateKey": "standard",
+    "status": "published",
+    "isIndexable": true,
+    "seo": {
+      "title": "Contact Bothra Buildtech | Inquiries & Consultation",
+      "description": "Get in touch with Bothra Buildtech for commercial leasing, residential purchases, or joint venture development opportunities."
+    },
+    "sections": [
+      {
+        "id": "sec_contact_hero",
+        "type": "hero",
+        "order": 1,
+        "isVisible": true,
+        "data": {
+          "heading": "Start the conversation.",
+          "subheading": "Get in touch",
+          "description": "Whether you are inquiring about a project, partnership, or general information, we welcome your inquiry.",
+          "backgroundImage": "/reception-lounge-interior.jpg"
+        }
+      },
+      {
+        "id": "sec_cnt_form",
+        "type": "contact_form",
+        "order": 2,
+        "isVisible": true,
+        "data": {
+          "heading": "Direct Inquiry Desk",
+          "subheading": "Connect",
+          "description": "Send a message directly to our relationship and engineering desk."
+        }
+      },
+      {
+        "id": "sec_cnt_testimonials",
+        "type": "testimonials",
+        "order": 3,
+        "isVisible": true,
+        "data": {
+          "heading": "A conversation starts here.",
+          "subheading": "Client Trust",
+          "description": "Endorsements from our partners."
+        }
+      }
+    ]
+  },
+  {
+    "id": "pg_privacy",
+    "title": "Privacy Policy",
+    "slug": "privacy-policy",
+    "path": "/privacy-policy",
+    "templateKey": "standard",
+    "status": "published",
+    "isIndexable": false,
+    "seo": {
+      "title": "Privacy Policy | Bothra Buildtech",
+      "description": "Official privacy statement and data protection policy for Bothra Buildtech."
+    },
+    "sections": []
+  },
+  {
+    "id": "pg_terms",
+    "title": "Terms of Use",
+    "slug": "terms-of-use",
+    "path": "/terms-of-use",
+    "templateKey": "standard",
+    "status": "published",
+    "isIndexable": false,
+    "seo": {
+      "title": "Terms of Use | Bothra Buildtech",
+      "description": "Official terms and conditions for Bothra Buildtech."
+    },
+    "sections": []
+  }
+],
     inquiries: [],
   };
 }

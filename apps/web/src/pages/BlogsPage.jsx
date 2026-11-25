@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import { Calendar, Clock, User, ArrowRight, Search, BookOpen } from 'lucide-react'
 import PageHero from '../components/ui/PageHero.jsx'
 import SectionRenderer from '../components/cms/SectionRenderer.jsx'
 import useReveal from '../animations/useReveal.js'
 import apiClient from '../services/apiClient.js'
-import useCmsPage from '../hooks/useCmsPage.js'
+import useCmsPage, { mergePageSections } from '../hooks/useCmsPage.js'
 import { resolveImageUrl } from '../utils/url.js'
 
 const DEFAULT_BLOGS_SECTIONS = [
@@ -301,18 +301,15 @@ export default function BlogsPage() {
   }
 
   const sectionsToRender = useMemo(() => {
-    if (page?.sections && Array.isArray(page.sections) && page.sections.length > 0) {
-      return page.sections.filter((s) => s.is_enabled !== false)
-    }
-    return DEFAULT_BLOGS_SECTIONS.filter((s) => isSectionVisible(s.id))
+    return mergePageSections(page?.sections, DEFAULT_BLOGS_SECTIONS, isSectionVisible)
   }, [page?.sections, isSectionVisible])
 
   return (
     <>
       {sectionsToRender.map((section, idx) => (
-        <React.Fragment key={section.id || `blg_sec_${idx}`}>
+        <Fragment key={section.id || `blg_sec_${idx}`}>
           {renderSectionItem(section, idx)}
-        </React.Fragment>
+        </Fragment>
       ))}
     </>
   )

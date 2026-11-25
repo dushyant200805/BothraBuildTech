@@ -262,6 +262,41 @@ app.get(['/api/v1/public/projects/:slug', '/api/v1/projects/:slug'], async (req,
   }
 });
 
+// Founders & Leadership
+app.get(['/api/v1/public/founders', '/api/v1/founders'], async (req, res) => {
+  try {
+    const defaultFounders = [
+      {
+        name: 'Shri M. C. Bothra',
+        designation: 'Founder & Chairman Emeritus',
+        image_url: '/owner-1.jpg',
+        biography: 'Pioneered Bothra Buildtech with a vision for enduring Rajasthan architectural excellence and structural integrity.',
+      },
+      {
+        name: 'Rajesh Bothra',
+        designation: 'Managing Director',
+        image_url: '/owner-2.jpg',
+        biography: 'Leading strategic expansion, commercial high-rises, and institutional partnerships across western India.',
+      },
+      {
+        name: 'Amit Bothra',
+        designation: 'Director - Infrastructure & Projects',
+        image_url: '/owner-3.jpg',
+        biography: 'Directing on-site engineering, turnkey EPC operations, and sustainable structural frameworks.',
+      },
+      {
+        name: 'Ankit Bothra',
+        designation: 'Director - Finance & Business Strategy',
+        image_url: '/owner-4.jpg',
+        biography: 'Stewarding capital allocation, joint ventures, and sustainable corporate governance.',
+      },
+    ];
+    return res.json({ success: true, data: defaultFounders });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // Reviews / Testimonials
 app.get(['/api/v1/public/testimonials', '/api/v1/testimonials'], async (req, res) => {
   try {

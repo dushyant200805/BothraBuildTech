@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useMemo } from 'react'
+import React, { useEffect, useRef, useState, useMemo, Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero.jsx'
 import ParallaxRevealImage from '../components/ui/ParallaxRevealImage.jsx'
@@ -7,7 +7,7 @@ import useReveal from '../animations/useReveal.js'
 import { founders as staticFounders } from '../data/founders.js'
 import { resolveImageUrl } from '../utils/url.js'
 import apiClient from '../services/apiClient.js'
-import useCmsPage from '../hooks/useCmsPage.js'
+import useCmsPage, { mergePageSections } from '../hooks/useCmsPage.js'
 
 const DEFAULT_FOUNDERS_SECTIONS = [
   { id: 'sec_fnd_hero', section_type: 'hero', is_enabled: true },
@@ -300,18 +300,15 @@ export default function FoundersPage() {
   }
 
   const sectionsToRender = useMemo(() => {
-    if (page?.sections && Array.isArray(page.sections) && page.sections.length > 0) {
-      return page.sections.filter((s) => s.is_enabled !== false)
-    }
-    return DEFAULT_FOUNDERS_SECTIONS.filter((s) => isSectionVisible(s.id))
+    return mergePageSections(page?.sections, DEFAULT_FOUNDERS_SECTIONS, isSectionVisible)
   }, [page?.sections, isSectionVisible])
 
   return (
     <>
       {sectionsToRender.map((section, idx) => (
-        <React.Fragment key={section.id || `fnd_sec_${idx}`}>
+        <Fragment key={section.id || `fnd_sec_${idx}`}>
           {renderSectionItem(section, idx)}
-        </React.Fragment>
+        </Fragment>
       ))}
     </>
   )

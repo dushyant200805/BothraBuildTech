@@ -620,6 +620,54 @@
             "description": "An introduction to the brand, its story and the principles behind its work.",
             "backgroundImage": "/architecture-minimal-blue-building.jpg"
           }
+        },
+        {
+          "id": "sec_about_story",
+          "type": "text_image",
+          "order": 2,
+          "isVisible": true,
+          "data": {
+            "heading": "Building with clarity, from the ground up.",
+            "subheading": "Our story",
+            "description": "For now, this page provides a framework for the company’s story rather than presenting unconfirmed milestones as fact.",
+            "imageUrl": "/architecture-minimal-blue-building.jpg",
+            "buttonLabel": "Connect with us",
+            "buttonUrl": "/contact"
+          }
+        },
+        {
+          "id": "sec_about_vision",
+          "type": "rich_text",
+          "order": 3,
+          "isVisible": true,
+          "data": {
+            "heading": "Grounded in a point of view.",
+            "subheading": "Vision & mission",
+            "description": "Vision and mission statement awaiting confirmation."
+          }
+        },
+        {
+          "id": "sec_about_values",
+          "type": "rich_text",
+          "order": 4,
+          "isVisible": true,
+          "data": {
+            "heading": "Core values",
+            "subheading": "What matters",
+            "description": "Approved company values, quality philosophy, and leadership principles."
+          }
+        },
+        {
+          "id": "sec_about_founders_link",
+          "type": "cta",
+          "order": 5,
+          "isVisible": true,
+          "data": {
+            "heading": "Meet the people behind the work.",
+            "subheading": "Next",
+            "buttonLabel": "Founders information",
+            "buttonUrl": "/about-us/founders"
+          }
         }
       ]
     },
@@ -646,6 +694,53 @@
             "subheading": "Leadership",
             "description": "Meet the founders, directors and architects shaping our developments and guiding our principles.",
             "backgroundImage": "/architecture-minimal-blue-building.jpg"
+          }
+        },
+        {
+          "id": "sec_fnd_talent",
+          "type": "cta",
+          "order": 2,
+          "isVisible": true,
+          "data": {
+            "heading": "Looking for the right partners for your vision?",
+            "subheading": "Executive Partnerships",
+            "description": "Connect with the leadership and engineering minds behind Bothra Buildtech.",
+            "buttonLabel": "Connect with leadership",
+            "buttonUrl": "/contact"
+          }
+        },
+        {
+          "id": "sec_fnd_grid",
+          "type": "founders",
+          "order": 3,
+          "isVisible": true,
+          "data": {
+            "heading": "Meet the founders",
+            "subheading": "Executive leadership",
+            "description": "Visionary guidance driving our construction standards, architectural integrity, and client trust."
+          }
+        },
+        {
+          "id": "sec_fnd_showcase",
+          "type": "full_image",
+          "order": 4,
+          "isVisible": true,
+          "data": {
+            "heading": "Built on integrity. Guided by experience.",
+            "subheading": "Architectural governance",
+            "description": "Our founders unite strategic capital allocation with architectural and civil engineering rigor.",
+            "backgroundImage": "/dark-office-tower.jpg"
+          }
+        },
+        {
+          "id": "sec_fnd_metrics",
+          "type": "statistics",
+          "order": 5,
+          "isVisible": true,
+          "data": {
+            "heading": "Our skills & track record",
+            "subheading": "Verified metrics",
+            "description": "Leading with architectural discipline, precision engineering, and modern sustainable design across large-scale developments."
           }
         }
       ]
@@ -674,6 +769,39 @@
             "description": "Browse our portfolio of developments and landmark projects built with architectural rigor.",
             "backgroundImage": "/architecture-white-tower.jpg"
           }
+        },
+        {
+          "id": "sec_prj_overview",
+          "type": "rich_text",
+          "order": 2,
+          "isVisible": true,
+          "data": {
+            "heading": "Status & Verification Overview",
+            "subheading": "Current Portfolio",
+            "description": "Verified development phases across luxury residential and commercial hubs."
+          }
+        },
+        {
+          "id": "sec_prj_directory",
+          "type": "featured_projects",
+          "order": 3,
+          "isVisible": true,
+          "data": {
+            "heading": "Landmark Developments",
+            "subheading": "Directory",
+            "description": "Completed, ongoing, and upcoming developments."
+          }
+        },
+        {
+          "id": "sec_prj_testimonials",
+          "type": "testimonials",
+          "order": 4,
+          "isVisible": true,
+          "data": {
+            "heading": "Projects built on trust.",
+            "subheading": "Endorsements",
+            "description": "What our institutional partners and homeowners say."
+          }
         }
       ]
     },
@@ -701,6 +829,51 @@
             "description": "Explore the broader business ecosystem, affiliated ventures and enterprise initiatives associated with Bothra Group.",
             "backgroundImage": "/architecture-apartment-corner.jpg"
           }
+        },
+        {
+          "id": "sec_biz_overview",
+          "type": "rich_text",
+          "order": 2,
+          "isVisible": true,
+          "data": {
+            "heading": "Diversified Operations",
+            "subheading": "Enterprise Portfolio",
+            "description": "Diversified operations spanning international trade, tea agriculture, and world-class education."
+          }
+        },
+        {
+          "id": "sec_biz_showcase",
+          "type": "business_showcase",
+          "order": 3,
+          "isVisible": true,
+          "data": {
+            "heading": "Affiliated Enterprise Portfolio",
+            "subheading": "Cross-sector leadership",
+            "description": "Diversified business entities operating across international supply chains, agro-plantations, and accredited academic institutions."
+          }
+        },
+        {
+          "id": "sec_biz_vision",
+          "type": "text_image",
+          "order": 4,
+          "isVisible": true,
+          "data": {
+            "heading": "Integrated scale across industry sectors.",
+            "subheading": "Multidisciplinary strength",
+            "description": "From large-scale real-estate developments to international trade and academic institutions.",
+            "imageUrl": "/tea-plantation-misty-hills.jpg"
+          }
+        },
+        {
+          "id": "sec_biz_gallery",
+          "type": "image_gallery",
+          "order": 5,
+          "isVisible": true,
+          "data": {
+            "heading": "Enterprise & Asset Gallery",
+            "subheading": "Visual Archive",
+            "description": "A curated visual index of facilities, plantations, and architectural sites."
+          }
         }
       ]
     },
@@ -723,10 +896,21 @@
           "order": 1,
           "isVisible": true,
           "data": {
-            "heading": "Architectural insights, built to last.",
-            "subheading": "Insights & Perspectives",
-            "description": "Thought leadership on stone engineering, sustainable construction in arid climates, and the evolving skylines of Rajasthan.",
-            "backgroundImage": "/office-glass-facade-amber.jpg"
+            "heading": "Insights, research & perspective.",
+            "subheading": "The journal",
+            "description": "Critical thinking on architecture, engineering standards, urban density, and sustainable construction.",
+            "backgroundImage": "/courtyard-walkway-perspective.jpg"
+          }
+        },
+        {
+          "id": "sec_blg_feed",
+          "type": "rich_text",
+          "order": 2,
+          "isVisible": true,
+          "data": {
+            "heading": "Latest Insights & Articles",
+            "subheading": "Verified Feed",
+            "description": "In-depth perspectives from our structural engineers and architectural leads."
           }
         }
       ]
@@ -750,10 +934,32 @@
           "order": 1,
           "isVisible": true,
           "data": {
-            "heading": "Let’s start a conversation.",
-            "subheading": "Contact",
-            "description": "Fill out the inquiry form below to connect with our architectural and development leadership.",
-            "backgroundImage": "/architecture-curved-white-facade.jpg"
+            "heading": "Start the conversation.",
+            "subheading": "Get in touch",
+            "description": "Whether you are inquiring about a project, partnership, or general information, we welcome your inquiry.",
+            "backgroundImage": "/reception-lounge-interior.jpg"
+          }
+        },
+        {
+          "id": "sec_cnt_form",
+          "type": "contact_form",
+          "order": 2,
+          "isVisible": true,
+          "data": {
+            "heading": "Direct Inquiry Desk",
+            "subheading": "Connect",
+            "description": "Send a message directly to our relationship and engineering desk."
+          }
+        },
+        {
+          "id": "sec_cnt_testimonials",
+          "type": "testimonials",
+          "order": 3,
+          "isVisible": true,
+          "data": {
+            "heading": "A conversation starts here.",
+            "subheading": "Client Trust",
+            "description": "Endorsements from our partners."
           }
         }
       ]
