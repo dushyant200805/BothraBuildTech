@@ -44,7 +44,7 @@ export default function PageEditorPage() {
     excerpt: '',
     template_key: 'standard',
     featured_image: '',
-    status: 'draft',
+    status: 'published',
     is_indexable: true,
     seo_title: '',
     seo_description: '',
@@ -86,7 +86,7 @@ export default function PageEditorPage() {
         excerpt: p.excerpt || '',
         template_key: p.template_key || 'standard',
         featured_image: p.featured_image || '',
-        status: p.status || 'draft',
+        status: p.status || 'published',
         is_indexable: p.is_indexable ?? true,
         seo_title: p.seo_title || '',
         seo_description: p.seo_description || '',
@@ -198,7 +198,7 @@ export default function PageEditorPage() {
 
   const handlePreviewTrigger = async () => {
     if (isNew) {
-      alert('Please save the page as draft first before previewing.');
+      alert('Please save the page first before previewing.');
       return;
     }
 
@@ -280,16 +280,6 @@ export default function PageEditorPage() {
           >
             <Eye className="w-3.5 h-3.5 text-slate-500" />
             <span>Preview</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => handleSave('draft')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-semibold disabled:opacity-50 transition-colors"
-          >
-            <Save className="w-3.5 h-3.5" />
-            <span>Save Draft</span>
           </button>
 
           <button
@@ -641,13 +631,6 @@ export default function PageEditorPage() {
           <div className="admin-card p-6 sm:p-8 space-y-6">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">Publication Controls</h3>
             <div className="flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                onClick={() => handleSave('draft')}
-                className="px-5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold hover:bg-slate-50"
-              >
-                Set Status: Draft
-              </button>
               <button
                 type="button"
                 onClick={() => handleSave('published')}

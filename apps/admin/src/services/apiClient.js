@@ -240,7 +240,7 @@ export async function apiRequest(endpoint, options = {}) {
         pageId,
         pageTitle: activePage?.title || 'Page',
         versionNumber: backupVerNum,
-        status: 'draft',
+        status: 'published',
         summary: `Pre-rollback backup before restoring Version ${targetVersion.versionNumber}`,
         changes: [{ field: 'rollback', sectionId: 'all', sectionLabel: 'Full Page', changeType: 'backup', oldValue: 'pre-restore', newValue: 'restored' }],
         snapshot: JSON.parse(JSON.stringify(activePage || targetVersion.snapshot)),

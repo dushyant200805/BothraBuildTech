@@ -568,14 +568,14 @@ export default function PagesListPage() {
   };
 
   // Save / Publish with Version Snapshot Generation
-  const handleSavePage = async (statusToSet = null) => {
+  const handleSavePage = async (statusToSet = 'published') => {
     if (!activePage) return;
     setSaving(true);
 
-    const targetStatus = statusToSet || activePage.status || 'published';
+    const targetStatus = 'published';
     const payload = {
       ...activePage,
-      status: targetStatus,
+      status: 'published',
       updatedAt: new Date().toISOString(),
     };
 
@@ -590,8 +590,8 @@ export default function PagesListPage() {
         // 2. Automatically record recoverable version snapshot
         await pagesService.createVersion(activePage.id, {
           snapshot: payload,
-          status: targetStatus,
-          summary: summary || `${targetStatus === 'published' ? 'Published' : 'Saved'} content revision`,
+          status: 'published',
+          summary: summary || 'Published content revision',
           changes: changes || [],
           author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
         });
@@ -614,7 +614,7 @@ export default function PagesListPage() {
 
         setStatusMessage({
           type: 'success',
-          text: targetStatus === 'published' ? 'Page published live to public website!' : 'Draft version saved successfully.',
+          text: 'Page published live to public website!',
         });
         setTimeout(() => setStatusMessage(null), 3500);
       } else {
@@ -660,7 +660,7 @@ export default function PagesListPage() {
       // 1. Create a safety backup version of the current active page before rolling back
       await pagesService.createVersion(activePage.id, {
         snapshot: activePage,
-        status: activePage.status || 'draft',
+        status: activePage.status || 'published',
         summary: `Pre-restore safety backup (prior to Version ${version.versionNumber})`,
         changes: [{ field: 'Safety Backup', changeType: 'modified', details: `Automatic backup before restoring Version ${version.versionNumber}` }],
         author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
@@ -727,7 +727,7 @@ export default function PagesListPage() {
         // Safety backup of current state
         await pagesService.createVersion(activePage.id, {
           snapshot: activePage,
-          status: activePage.status || 'draft',
+          status: activePage.status || 'published',
           summary: `Pre-restore safety backup (prior to section restore from Version ${version.versionNumber})`,
           changes: [{ field: 'Section Backup', changeType: 'modified', details: `Automatic backup before restoring section from Version ${version.versionNumber}` }],
           author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
@@ -1052,16 +1052,6 @@ export default function PagesListPage() {
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>Reset</span>
-                  </button>
-
-                  {/* Save Draft Button */}
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => handleSavePage('draft')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-semibold disabled:opacity-50 transition-colors"
-                  >
-                    <span>Save Draft</span>
                   </button>
 
                   {/* Publish Changes Button (Highlighted Primary) */}

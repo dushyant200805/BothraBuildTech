@@ -117,7 +117,6 @@ export default function VersionHistoryDrawer({
               {[
                 { id: 'all', label: 'All Versions' },
                 { id: 'published', label: 'Published' },
-                { id: 'draft', label: 'Drafts' },
                 { id: 'restored', label: 'Rollbacks' },
               ].map((tab) => (
                 <button
@@ -218,7 +217,7 @@ export default function VersionHistoryDrawer({
                                   : 'bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300'
                               }`}
                             >
-                              {v.status === 'published' ? 'Published' : 'Draft'}
+                              {v.status === 'published' ? 'Published' : 'Revision'}
                             </span>
                           </div>
 

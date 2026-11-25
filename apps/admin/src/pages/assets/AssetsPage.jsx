@@ -473,7 +473,7 @@ export default function AssetsPage() {
           <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 block">{stats.active}</span>
         </div>
         <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">Inactive / Drafts</span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">Inactive</span>
           <span className="text-2xl font-black text-amber-500 mt-1 block">{stats.inactive}</span>
         </div>
         <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs">
