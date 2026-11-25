@@ -20,6 +20,25 @@ import { projectsService, mediaService } from '../../services/contentService';
 import { apiClient } from '../../services/apiClient';
 import authService from '../../services/authService';
 
+function getPageEditorUrl(p) {
+  if (!p) return '/pages/home';
+  const id = (p.id || '').toLowerCase();
+  const slug = (p.slug || '').toLowerCase();
+  const path = (p.path || '').toLowerCase();
+
+  if (id === 'pg_home' || slug === 'home' || path === '/') return '/pages/home';
+  if (id === 'pg_founders' || slug === 'founders' || path.includes('founders')) return '/pages/founders';
+  if (id === 'pg_about' || slug === 'about-us' || slug === 'about' || path.includes('about')) return '/pages/about-us';
+  if (id === 'pg_projects' || slug === 'projects' || path.includes('projects')) return '/pages/projects';
+  if (id === 'pg_blogs' || slug === 'blogs' || slug === 'insights' || path.includes('blogs')) return '/pages/blogs';
+  if (id === 'pg_businesses' || slug === 'other-businesses' || slug === 'businesses' || path.includes('other-businesses')) return '/pages/other-businesses';
+  if (id === 'pg_contact' || slug === 'contact' || path.includes('contact')) return '/pages/contact';
+  if (id === 'pg_privacy' || slug === 'privacy-policy' || path.includes('privacy')) return '/pages/privacy-policy';
+  if (id === 'pg_terms' || slug === 'terms-of-use' || path.includes('terms')) return '/pages/terms-of-use';
+
+  return `/pages/${slug || id}`;
+}
+
 export default function DashboardPage() {
   const user = authService.getCurrentUser();
   const [stats, setStats] = useState({
@@ -68,11 +87,11 @@ export default function DashboardPage() {
   }, []);
 
   const statCards = [
-    { label: 'Website Pages', value: stats.totalPages, icon: FileText, color: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-50 dark:bg-indigo-950/40', link: '/pages' },
-    { label: 'Page Sections', value: stats.totalSections, icon: Layers, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/40', link: '/pages' },
-    { label: 'Project Cards', value: stats.totalProjects, icon: Building2, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-950/40', link: '/pages' },
-    { label: 'Testimonials', value: stats.totalTestimonials, icon: MessageSquareQuote, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/40', link: '/pages' },
-    { label: 'FAQs Managed', value: stats.totalFaqs, icon: HelpCircle, color: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-50 dark:bg-rose-950/40', link: '/pages' },
+    { label: 'Website Pages', value: stats.totalPages, icon: FileText, color: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-50 dark:bg-indigo-950/40', link: '/pages/home' },
+    { label: 'Page Sections', value: stats.totalSections, icon: Layers, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/40', link: '/pages/home' },
+    { label: 'Project Cards', value: stats.totalProjects, icon: Building2, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-950/40', link: '/assets?tab=projects' },
+    { label: 'Testimonials', value: stats.totalTestimonials, icon: MessageSquareQuote, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/40', link: '/assets?tab=testimonials' },
+    { label: 'FAQs Managed', value: stats.totalFaqs, icon: HelpCircle, color: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-50 dark:bg-rose-950/40', link: '/assets?tab=faqs' },
     { label: 'Media Assets', value: stats.totalMedia, icon: ImageIcon, color: 'text-purple-600 dark:text-purple-400', bg: 'bg-purple-50 dark:bg-purple-950/40', link: '/media' },
   ];
 
@@ -95,7 +114,7 @@ export default function DashboardPage() {
           </div>
           <div className="flex gap-3 flex-shrink-0">
             <Link
-              to="/pages"
+              to="/pages/home"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition-all transform hover:-translate-y-0.5"
             >
               <FileText className="w-4 h-4" />
@@ -156,7 +175,7 @@ export default function DashboardPage() {
             </p>
           </div>
           <Link
-            to="/pages"
+            to="/pages/home"
             className="text-xs font-bold text-indigo-600 dark:text-amber-400 hover:underline flex items-center gap-1"
           >
             <span>Open Pages Manager</span>
@@ -170,7 +189,7 @@ export default function DashboardPage() {
             return (
               <Link
                 key={p.id}
-                to={`/pages?selected=${p.id}`}
+                to={getPageEditorUrl(p)}
                 className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-500 dark:hover:border-indigo-400/60 bg-slate-50/50 dark:bg-slate-950/40 hover:bg-white dark:hover:bg-slate-900 transition-all group flex flex-col justify-between"
               >
                 <div>

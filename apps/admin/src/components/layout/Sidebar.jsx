@@ -24,23 +24,111 @@ import { getPublicWebsiteUrl } from '../../utils/url';
 
 export default function Sidebar({ isOpen, onClose }) {
   const location = useLocation();
-  const currentPath = location.pathname;
+
+  // Extract current slug/id from pathname or query param
+  const currentSlugOrId = React.useMemo(() => {
+    const searchParams = new URLSearchParams(location.search);
+    const selected = searchParams.get('selected')?.toLowerCase();
+    if (selected) {
+      if (selected === 'pg_home') return 'home';
+      if (selected === 'pg_about') return 'about-us';
+      if (selected === 'pg_founders') return 'founders';
+      if (selected === 'pg_projects') return 'projects';
+      if (selected === 'pg_blogs') return 'blogs';
+      if (selected === 'pg_businesses') return 'other-businesses';
+      if (selected === 'pg_contact') return 'contact';
+      if (selected === 'pg_privacy') return 'privacy-policy';
+      if (selected === 'pg_terms') return 'terms-of-use';
+      return selected;
+    }
+    const path = location.pathname.toLowerCase();
+    if (path.startsWith('/pages/')) {
+      return path.replace('/pages/', '');
+    }
+    return '';
+  }, [location.pathname, location.search]);
 
   // Expandable sub-menu states
   const [aboutUsExpanded, setAboutUsExpanded] = useState(() => {
-    return currentPath.includes('about-us') || currentPath.includes('founders');
+    const curr = location.pathname.toLowerCase();
+    const search = location.search.toLowerCase();
+    return curr.includes('about') || curr.includes('founders') || search.includes('about') || search.includes('founders');
   });
+
+  // Auto-expand About Us when navigated to About Us or Founders
+  React.useEffect(() => {
+    const curr = location.pathname.toLowerCase();
+    const search = location.search.toLowerCase();
+    if (
+      curr.includes('about') ||
+      curr.includes('founders') ||
+      search.includes('about') ||
+      search.includes('founders') ||
+      currentSlugOrId === 'about-us' ||
+      currentSlugOrId === 'founders'
+    ) {
+      setAboutUsExpanded(true);
+    }
+  }, [location.pathname, location.search, currentSlugOrId]);
 
   // Desktop sidebar collapsed state
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   // Check if a path is currently active
   const isPageActive = (path) => {
-    if (path === '/dashboard') return currentPath === '/dashboard' || currentPath === '/';
-    if (path === '/pages/home') return currentPath === '/pages/home' || currentPath === '/pages';
-    if (path === '/pages/about-us') return currentPath === '/pages/about-us' || currentPath.includes('selected=pg_about');
-    if (path === '/pages/founders') return currentPath === '/pages/founders' || currentPath.includes('selected=pg_founders');
-    return currentPath === path || currentPath.startsWith(`${path}/`);
+    const p = path.toLowerCase();
+    const curr = location.pathname.toLowerCase();
+
+    // 1. Dashboard
+    if (p === '/dashboard') {
+      return curr === '/dashboard' || curr === '/' || curr === '/admin';
+    }
+
+    // 2. Centralized Assets
+    if (p === '/assets') {
+      return curr === '/assets' || curr.startsWith('/assets/');
+    }
+
+    // 3. Media Library
+    if (p === '/media') {
+      return curr === '/media' || curr.startsWith('/media/');
+    }
+
+    // 4. SEO Settings
+    if (p === '/seo' || p === '/settings/seo') {
+      return curr === '/seo' || curr.startsWith('/seo') || curr === '/settings/seo';
+    }
+
+    // 5. Individual website pages
+    if (p === '/pages/home') {
+      return curr === '/pages/home' || (curr === '/pages' && (!currentSlugOrId || currentSlugOrId === 'home' || currentSlugOrId === 'pg_home'));
+    }
+    if (p === '/pages/about-us') {
+      return curr === '/pages/about-us' || (curr === '/pages' && (currentSlugOrId === 'about-us' || currentSlugOrId === 'about' || currentSlugOrId === 'pg_about'));
+    }
+    if (p === '/pages/founders') {
+      return curr === '/pages/founders' || (curr === '/pages' && (currentSlugOrId === 'founders' || currentSlugOrId === 'pg_founders'));
+    }
+    if (p === '/pages/projects') {
+      return curr === '/pages/projects' || (curr === '/pages' && (currentSlugOrId === 'projects' || currentSlugOrId === 'pg_projects'));
+    }
+    if (p === '/pages/blogs') {
+      return curr === '/pages/blogs' || curr === '/pages/insights' || (curr === '/pages' && (currentSlugOrId === 'blogs' || currentSlugOrId === 'insights' || currentSlugOrId === 'pg_blogs'));
+    }
+    if (p === '/pages/other-businesses') {
+      return curr === '/pages/other-businesses' || curr === '/pages/businesses' || (curr === '/pages' && (currentSlugOrId === 'other-businesses' || currentSlugOrId === 'businesses' || currentSlugOrId === 'pg_businesses'));
+    }
+    if (p === '/pages/contact') {
+      return curr === '/pages/contact' || (curr === '/pages' && (currentSlugOrId === 'contact' || currentSlugOrId === 'pg_contact'));
+    }
+    if (p === '/pages/privacy-policy') {
+      return curr === '/pages/privacy-policy' || (curr === '/pages' && (currentSlugOrId === 'privacy-policy' || currentSlugOrId === 'pg_privacy'));
+    }
+    if (p === '/pages/terms-of-use') {
+      return curr === '/pages/terms-of-use' || (curr === '/pages' && (currentSlugOrId === 'terms-of-use' || currentSlugOrId === 'pg_terms'));
+    }
+
+    return curr === p || curr.startsWith(`${p}/`);
   };
 
   return (
@@ -93,9 +181,9 @@ export default function Sidebar({ isOpen, onClose }) {
           <NavLink
             to="/dashboard"
             onClick={() => onClose && onClose()}
-            className={({ isActive }) =>
+            className={() =>
               `flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                isActive
+                isPageActive('/dashboard')
                   ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
               }`
@@ -290,9 +378,9 @@ export default function Sidebar({ isOpen, onClose }) {
           <NavLink
             to="/assets"
             onClick={() => onClose && onClose()}
-            className={({ isActive }) =>
+            className={() =>
               `flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                isActive
+                isPageActive('/assets')
                   ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
               }`
@@ -307,9 +395,9 @@ export default function Sidebar({ isOpen, onClose }) {
           <NavLink
             to="/media"
             onClick={() => onClose && onClose()}
-            className={({ isActive }) =>
+            className={() =>
               `flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                isActive
+                isPageActive('/media')
                   ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
               }`
@@ -320,13 +408,13 @@ export default function Sidebar({ isOpen, onClose }) {
             {!isCollapsed && <span className="truncate">Media Library</span>}
           </NavLink>
 
-          {/* 10. SEO Settings */}
+          {/* 11. SEO Settings */}
           <NavLink
             to="/seo"
             onClick={() => onClose && onClose()}
-            className={({ isActive }) =>
+            className={() =>
               `flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                isActive
+                isPageActive('/seo')
                   ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
               }`
