@@ -1185,8 +1185,65 @@ export const SEED_STATS = [
   },
 ];
 
+export const SEED_SLIDERS = [
+  {
+    id: 'slider_1',
+    title: 'Architectural Rigor & Engineering Heritage',
+    caption: '40+ Years of Crafting Landmark Structures Across Rajasthan',
+    image: '/architecture-white-tower.jpg',
+    category: 'Hero Showcase',
+    buttonLabel: 'Explore Projects',
+    buttonUrl: '/projects',
+    order: 1,
+    isActive: true,
+    assignedPages: ['Home', 'About Us'],
+  },
+  {
+    id: 'slider_2',
+    title: 'Next-Generation Commercial Landmarks',
+    caption: 'Sustainable Turnkey Commercial & Institutional Developments',
+    image: '/architecture-minimal-blue-building.jpg',
+    category: 'Commercial',
+    buttonLabel: 'View Portfolio',
+    buttonUrl: '/projects',
+    order: 2,
+    isActive: true,
+    assignedPages: ['Home'],
+  },
+  {
+    id: 'slider_3',
+    title: 'Transforming Horizons Across Sectors',
+    caption: 'From Modern Urban Architecture to Global Enterprises',
+    image: '/city-office-skyline.jpg',
+    category: 'Enterprises',
+    buttonLabel: 'Our Businesses',
+    buttonUrl: '/other-businesses',
+    order: 3,
+    isActive: true,
+    assignedPages: ['Home', 'Other Businesses'],
+  },
+];
+
 // Unified Centralized Reusable Assets Registry
 export const SEED_ASSETS = [
+  // 1. Sliders & Carousels
+  ...SEED_SLIDERS.map((sl) => ({
+    id: sl.id,
+    type: 'slider',
+    title: sl.title,
+    slug: sl.id,
+    category: sl.category || 'Hero Slider',
+    description: sl.caption || '',
+    image: sl.image || '',
+    isActive: sl.isActive !== false,
+    order: sl.order || 0,
+    assignedPages: sl.assignedPages || ['Home'],
+    data: {
+      caption: sl.caption,
+      buttonLabel: sl.buttonLabel || 'Learn More',
+      buttonUrl: sl.buttonUrl || '/projects',
+    },
+  })),
   // 1. Projects
   ...SEED_PROJECTS.map((p) => ({
     id: p.id,
@@ -1313,7 +1370,7 @@ export const SEED_FALLBACK = {
   founders: SEED_FOUNDERS,
   businesses: SEED_BUSINESSES,
   services: SEED_SERVICES,
-  stats: SEED_STATS,
+  sliders: SEED_SLIDERS,
   assets: SEED_ASSETS,
   blogs: SEED_BLOGS,
   media: SEED_MEDIA,

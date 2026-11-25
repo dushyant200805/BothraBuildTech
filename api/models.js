@@ -170,7 +170,7 @@ const AssetSchema = new mongoose.Schema(
     type: {
       type: String,
       required: true,
-      enum: ['project', 'testimonial', 'faq', 'service', 'founder', 'business', 'stat'],
+      enum: ['project', 'testimonial', 'faq', 'service', 'founder', 'business', 'slider'],
       index: true,
     },
     title: { type: String, required: true },

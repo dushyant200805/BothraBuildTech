@@ -295,9 +295,9 @@ export default function PagesListPage() {
       }
 
       const loadedAssets =
-        assetsRes.success && assetsRes.data && assetsRes.data.length > 0
+        (assetsRes.success && assetsRes.data && assetsRes.data.length > 0
           ? assetsRes.data
-          : (SEED_FALLBACK.assets || []);
+          : (SEED_FALLBACK.assets || [])).filter((a) => a.type !== 'stat');
       setAllAssets(loadedAssets);
 
       const matched = findMatchingPage(currentRouteSlug, loadedPages);
@@ -313,7 +313,7 @@ export default function PagesListPage() {
     } catch (err) {
       console.error('Failed to load CMS data:', err);
       setPages(SEED_PAGES);
-      setAllAssets(SEED_FALLBACK.assets || []);
+      setAllAssets((SEED_FALLBACK.assets || []).filter((a) => a.type !== 'stat'));
       const matched = findMatchingPage(currentRouteSlug, SEED_PAGES);
       if (matched) {
         setSelectedPageId(matched.id);
@@ -795,7 +795,7 @@ export default function PagesListPage() {
     else if (t.includes('founder')) mappedType = 'founder';
     else if (t.includes('business') || t.includes('group')) mappedType = 'business';
     else if (t.includes('service') || t.includes('feature') || t.includes('discipline')) mappedType = 'service';
-    else if (t.includes('stat')) mappedType = 'stat';
+    else if (t.includes('slider') || t.includes('carousel') || t.includes('slide')) mappedType = 'slider';
 
     setAssetSelectorConfig({
       isOpen: true,
@@ -878,7 +878,9 @@ export default function PagesListPage() {
       t.includes('service') ||
       t.includes('discipline') ||
       t.includes('feature') ||
-      t.includes('stat') ||
+      t.includes('slider') ||
+      t.includes('slide') ||
+      t.includes('carousel') ||
       id.includes('project') ||
       id.includes('testimonial') ||
       id.includes('faq') ||
@@ -899,7 +901,7 @@ export default function PagesListPage() {
     else if (t.includes('founder')) mappedType = 'founder';
     else if (t.includes('business') || t.includes('group')) mappedType = 'business';
     else if (t.includes('service') || t.includes('feature') || t.includes('discipline')) mappedType = 'service';
-    else if (t.includes('stat')) mappedType = 'stat';
+    else if (t.includes('slider') || t.includes('carousel') || t.includes('slide')) mappedType = 'slider';
 
     return allAssets.filter((a) => a.type === mappedType && a.isActive !== false).map((a) => a.id);
   };

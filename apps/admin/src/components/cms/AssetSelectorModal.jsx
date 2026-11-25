@@ -15,18 +15,19 @@ import {
   HelpCircle,
   Briefcase,
   Users,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { resolveImageUrl } from '../../utils/url';
 import { SEED_FALLBACK } from '../../services/fallbackData';
 
 const TYPE_ICONS = {
+  slider: SlidersHorizontal,
   project: Building2,
   testimonial: MessageSquareQuote,
   faq: HelpCircle,
   service: Sparkles,
   founder: Users,
   business: Briefcase,
-  stat: Layers,
 };
 
 export default function AssetSelectorModal({
@@ -52,14 +53,15 @@ export default function AssetSelectorModal({
   useEffect(() => {
     if (!isOpen || typeof window === 'undefined') return;
     try {
-      const raw = localStorage.getItem('bothra_admin_assets');
+      const raw = localStorage.getItem('bothra_admin_assets') || localStorage.getItem('bothra_cms_assets');
       if (raw) {
-        setAllAssets(JSON.parse(raw));
+        const parsed = JSON.parse(raw);
+        setAllAssets(Array.isArray(parsed) ? parsed.filter((a) => a.type !== 'stat') : (SEED_FALLBACK.assets || []));
       } else {
-        setAllAssets(SEED_FALLBACK.assets || []);
+        setAllAssets((SEED_FALLBACK.assets || []).filter((a) => a.type !== 'stat'));
       }
     } catch {
-      setAllAssets(SEED_FALLBACK.assets || []);
+      setAllAssets((SEED_FALLBACK.assets || []).filter((a) => a.type !== 'stat'));
     }
   }, [isOpen]);
 

@@ -32,6 +32,9 @@ import {
   Split,
   Clock,
   ShieldAlert,
+  SlidersHorizontal,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import assetsService from '../../services/assetsService';
 import { SEED_FALLBACK } from '../../services/fallbackData';
@@ -40,6 +43,7 @@ import { resolveImageUrl } from '../../utils/url';
 
 const CATEGORIES = [
   { id: 'all', label: 'All Assets', icon: Boxes },
+  { id: 'slider', label: 'Sliders', icon: SlidersHorizontal },
   { id: 'project', label: 'Projects', icon: Building2 },
   { id: 'testimonial', label: 'Testimonials', icon: MessageSquareQuote },
   { id: 'faq', label: 'FAQs', icon: HelpCircle },
@@ -60,11 +64,14 @@ const WEBSITE_PAGES = [
 
 export default function AssetsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialCategory = searchParams.get('category') || 'all';
+  const rawCategory = searchParams.get('category');
+  const initialCategory = (!rawCategory || rawCategory === 'stat') ? 'all' : rawCategory;
 
   const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all', 'active', 'inactive'
+
+  const categoriesContainerRef = React.useRef(null);
 
   const [assets, setAssets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -86,6 +93,14 @@ export default function AssetsPage() {
   const [mediaPickerTarget, setMediaPickerTarget] = useState('image');
 
   useEffect(() => {
+    // If URL has deprecated stat category, clean it up
+    if (searchParams.get('category') === 'stat') {
+      searchParams.delete('category');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+
+  useEffect(() => {
     loadAssets();
   }, []);
 
@@ -93,16 +108,34 @@ export default function AssetsPage() {
     setLoading(true);
     try {
       const res = await assetsService.getAssets();
-      if (res.success && res.data && res.data.length > 0) {
-        setAssets(res.data);
-      } else {
-        setAssets(SEED_FALLBACK.assets || []);
+      let rawList = (res.success && res.data && res.data.length > 0) ? res.data : (SEED_FALLBACK.assets || []);
+      // Filter out any legacy stat assets completely
+      let cleanList = rawList.filter((a) => a.type !== 'stat');
+
+      // Ensure initial slider items exist
+      if (!cleanList.some((a) => a.type === 'slider')) {
+        const sliderSeeds = (SEED_FALLBACK.assets || []).filter((a) => a.type === 'slider');
+        if (sliderSeeds.length > 0) {
+          cleanList = [...cleanList, ...sliderSeeds];
+        }
       }
+      setAssets(cleanList);
     } catch (err) {
       console.error('Failed to load assets:', err);
-      setAssets(SEED_FALLBACK.assets || []);
+      const cleanFallback = (SEED_FALLBACK.assets || []).filter((a) => a.type !== 'stat');
+      setAssets(cleanFallback);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleScrollCategories = (direction) => {
+    if (categoriesContainerRef.current) {
+      const distance = 240;
+      categoriesContainerRef.current.scrollBy({
+        left: direction === 'left' ? -distance : distance,
+        behavior: 'smooth',
+      });
     }
   };
 
@@ -260,22 +293,24 @@ export default function AssetsPage() {
 
   // Open Create Modal
   const openCreateModal = () => {
-    const defaultType = activeCategory !== 'all' ? activeCategory : 'project';
+    const defaultType = activeCategory !== 'all' ? activeCategory : 'slider';
     const newAsset = {
       id: `ast_${defaultType}_${Date.now()}`,
       type: defaultType,
       title: '',
       slug: '',
-      category: 'General',
+      category: defaultType === 'slider' ? 'Hero Showcase' : 'General',
       description: '',
-      image: '',
+      image: defaultType === 'slider' ? '/architecture-white-tower.jpg' : '',
       isActive: true,
       order: assets.length + 1,
       assignedPages: ['Home'],
       data: {},
     };
 
-    if (defaultType === 'testimonial') {
+    if (defaultType === 'slider') {
+      newAsset.data = { caption: '', buttonLabel: 'Explore Projects', buttonUrl: '/projects' };
+    } else if (defaultType === 'testimonial') {
       newAsset.data = { author: '', role: 'Client', company: '', rating: 5, project: '' };
     } else if (defaultType === 'faq') {
       newAsset.data = { question: '', answer: '' };
@@ -299,7 +334,9 @@ export default function AssetsPage() {
 
     const toSave = { ...editingAsset };
     toSave.data = { ...(toSave.data || {}) };
-    if (toSave.type === 'testimonial') {
+    if (toSave.type === 'slider') {
+      toSave.data.caption = toSave.description;
+    } else if (toSave.type === 'testimonial') {
       toSave.data.author = toSave.title;
       toSave.data.content = toSave.description;
     } else if (toSave.type === 'faq') {
@@ -481,37 +518,70 @@ export default function AssetsPage() {
         </div>
       </div>
 
-      {/* Category Navigation Pills */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-xs">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-          {CATEGORIES.map((cat) => {
-            const Icon = cat.icon;
-            const count = cat.id === 'all' ? assets.length : assets.filter((a) => a.type === cat.id).length;
-            const isSelected = activeCategory === cat.id;
+      {/* Category Navigation Slider */}
+      <div className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5 shadow-xs">
+        <div className="flex items-center gap-1.5">
+          {/* Left Slide Button */}
+          <button
+            type="button"
+            onClick={() => handleScrollCategories('left')}
+            className="flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-all shrink-0 shadow-2xs hover:scale-105 active:scale-95"
+            title="Slide categories left"
+            aria-label="Slide categories left"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
 
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => handleCategoryChange(cat.id)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
-                  isSelected
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{cat.label}</span>
-                <span
-                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                    isSelected ? 'bg-indigo-800 text-indigo-200' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+          {/* Scrollable Categories List */}
+          <div
+            ref={categoriesContainerRef}
+            className="flex items-center gap-2 overflow-x-auto scrollbar-none py-1 px-1 scroll-smooth flex-1"
+          >
+            {CATEGORIES.map((cat) => {
+              const Icon = cat.icon;
+              const count =
+                cat.id === 'all'
+                  ? assets.filter((a) => a.type !== 'stat').length
+                  : assets.filter((a) => a.type === cat.id).length;
+              const isSelected = activeCategory === cat.id;
+
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => handleCategoryChange(cat.id)}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
+                    isSelected
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{cat.label}</span>
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+                      isSelected
+                        ? 'bg-indigo-800 text-indigo-200'
+                        : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right Slide Button */}
+          <button
+            type="button"
+            onClick={() => handleScrollCategories('right')}
+            className="flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-all shrink-0 shadow-2xs hover:scale-105 active:scale-95"
+            title="Slide categories right"
+            aria-label="Slide categories right"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
       </div>
 
@@ -769,6 +839,7 @@ export default function AssetsPage() {
                     onChange={(e) => setEditingAsset({ ...editingAsset, type: e.target.value })}
                     className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
                   >
+                    <option value="slider">Hero Slider / Banner Slide</option>
                     <option value="project">Project Card</option>
                     <option value="testimonial">Testimonial Card</option>
                     <option value="faq">FAQ Question & Answer</option>
@@ -794,7 +865,7 @@ export default function AssetsPage() {
               {/* Title / Name */}
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
-                  {editingAsset.type === 'faq' ? 'FAQ Question' : editingAsset.type === 'testimonial' ? 'Client / Author Name' : 'Asset Title / Primary Name'}
+                  {editingAsset.type === 'faq' ? 'FAQ Question' : editingAsset.type === 'testimonial' ? 'Client / Author Name' : editingAsset.type === 'slider' ? 'Slide Heading / Title' : 'Asset Title / Primary Name'}
                 </label>
                 <input
                   type="text"
@@ -806,6 +877,41 @@ export default function AssetsPage() {
               </div>
 
               {/* Type-Specific Helper Fields */}
+              {editingAsset.type === 'slider' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">CTA Button Label</label>
+                    <input
+                      type="text"
+                      value={editingAsset.data?.buttonLabel || ''}
+                      onChange={(e) =>
+                        setEditingAsset({
+                          ...editingAsset,
+                          data: { ...(editingAsset.data || {}), buttonLabel: e.target.value },
+                        })
+                      }
+                      className="w-full text-xs px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                      placeholder="e.g. Explore Projects"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">CTA Destination URL</label>
+                    <input
+                      type="text"
+                      value={editingAsset.data?.buttonUrl || ''}
+                      onChange={(e) =>
+                        setEditingAsset({
+                          ...editingAsset,
+                          data: { ...(editingAsset.data || {}), buttonUrl: e.target.value },
+                        })
+                      }
+                      className="w-full text-xs px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                      placeholder="e.g. /projects or https://..."
+                    />
+                  </div>
+                </div>
+              )}
+
               {editingAsset.type === 'testimonial' && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800">
                   <div>
@@ -909,7 +1015,7 @@ export default function AssetsPage() {
               {/* Description / Content Body */}
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
-                  {editingAsset.type === 'faq' ? 'FAQ Answer' : editingAsset.type === 'testimonial' ? 'Testimonial Quote' : 'Description / Narrative'}
+                  {editingAsset.type === 'faq' ? 'FAQ Answer' : editingAsset.type === 'testimonial' ? 'Testimonial Quote' : editingAsset.type === 'slider' ? 'Slide Subtitle / Caption' : 'Description / Narrative'}
                 </label>
                 <textarea
                   rows={2}

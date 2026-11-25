@@ -1187,14 +1187,13 @@ app.get('/api/v1/public/assets', async (req, res) => {
     const { type } = req.query;
     const AssetMod = await getCollection('assets');
     if (AssetMod) {
-      const query = { isActive: true };
+      const query = { isActive: true, type: { $ne: 'stat' } };
       if (type && type !== 'all') query.type = type;
       const list = await AssetMod.find(query).sort({ order: 1, createdAt: -1 });
       return res.json({ success: true, data: list });
     }
 
-    let list = getLocalItems('assets') || [];
-    list = list.filter((a) => a.isActive !== false);
+    let list = (getLocalItems('assets') || []).filter((a) => a.type !== 'stat' && a.isActive !== false);
     if (type && type !== 'all') {
       list = list.filter((a) => a.type === type);
     }
@@ -1211,7 +1210,7 @@ app.get('/api/v1/admin/assets', authenticateAdmin, async (req, res) => {
     const { type, search, status } = req.query;
     const AssetMod = await getCollection('assets');
     if (AssetMod) {
-      const filter = {};
+      const filter = { type: { $ne: 'stat' } };
       if (type && type !== 'all') filter.type = type;
       if (status === 'active') filter.isActive = true;
       if (status === 'inactive') filter.isActive = false;
@@ -1226,7 +1225,7 @@ app.get('/api/v1/admin/assets', authenticateAdmin, async (req, res) => {
       return res.json({ success: true, data: list });
     }
 
-    let list = getLocalItems('assets') || [];
+    let list = (getLocalItems('assets') || []).filter((a) => a.type !== 'stat');
     if (type && type !== 'all') list = list.filter((a) => a.type === type);
     if (status === 'active') list = list.filter((a) => a.isActive !== false);
     if (status === 'inactive') list = list.filter((a) => a.isActive === false);

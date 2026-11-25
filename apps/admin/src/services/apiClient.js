@@ -351,6 +351,26 @@ export async function apiRequest(endpoint, options = {}) {
   // Centralized Reusable Assets Management & Asset Version History
   if (cleanEndpoint.startsWith('/assets')) {
     let items = getStoredItems('assets', SEED_FALLBACK.assets);
+    let shouldUpdateStorage = false;
+
+    // Purge any legacy 'stat' assets
+    if (items.some((a) => a.type === 'stat')) {
+      items = items.filter((a) => a.type !== 'stat');
+      shouldUpdateStorage = true;
+    }
+
+    // Ensure initial slider assets are present if none exist
+    if (!items.some((a) => a.type === 'slider')) {
+      const sliderSeeds = (SEED_FALLBACK.assets || []).filter((a) => a.type === 'slider');
+      if (sliderSeeds.length > 0) {
+        items = [...items, ...sliderSeeds];
+        shouldUpdateStorage = true;
+      }
+    }
+
+    if (shouldUpdateStorage) {
+      setStoredItems('assets', items);
+    }
 
     // Duplicate Asset: /assets/:id/duplicate
     const dupMatch = cleanEndpoint.match(/^\/assets\/([^/?]+)\/duplicate/);
