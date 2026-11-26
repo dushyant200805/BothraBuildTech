@@ -198,10 +198,12 @@ export default function Sidebar({
               type="button"
               onClick={toggleCollapse}
               className="group relative w-10 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center text-white font-extrabold text-base tracking-wider transition-all shadow-md shadow-indigo-600/30"
-              title="Expand Sidebar"
+              title="Expand Sidebar (Click to expand)"
             >
-              <span className="group-hover:hidden font-extrabold">B</span>
-              <PanelLeftOpen className="w-5 h-5 hidden group-hover:block transition-transform group-hover:scale-110" />
+              <span className="font-extrabold">B</span>
+              <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center text-indigo-400 group-hover:text-white group-hover:bg-indigo-500 transition-colors shadow-sm">
+                <PanelLeftOpen className="w-2.5 h-2.5" />
+              </span>
             </button>
           )}
         </div>

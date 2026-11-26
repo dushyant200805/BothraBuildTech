@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Menu as MenuIcon, Sun, Moon, LogOut } from 'lucide-react';
+import { Menu as MenuIcon, Sun, Moon, LogOut, PanelLeftOpen } from 'lucide-react';
 import authService from '../../services/authService';
 
-export default function TopNav({ onToggleSidebar }) {
+export default function TopNav({ onToggleSidebar, isCollapsed, onToggleCollapse }) {
   const user = authService.getCurrentUser();
   const [theme, setTheme] = useState('light');
 
@@ -47,6 +47,19 @@ export default function TopNav({ onToggleSidebar }) {
         >
           <MenuIcon className="w-5 h-5" />
         </button>
+
+        {/* Desktop Sidebar Toggle (visible when collapsed) */}
+        {isCollapsed && onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="hidden lg:flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-white bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/80 border border-slate-300/80 dark:border-slate-700/80 transition-all shadow-sm"
+            title="Expand Sidebar (Click to expand)"
+          >
+            <PanelLeftOpen className="w-4 h-4 text-indigo-600 dark:text-amber-400" />
+            <span className="text-[11px] font-medium tracking-wide">Expand Menu</span>
+          </button>
+        )}
 
         <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />

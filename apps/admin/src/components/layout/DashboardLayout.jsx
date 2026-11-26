@@ -33,7 +33,11 @@ export default function DashboardLayout() {
       />
 
       <div className={`transition-all duration-300 ${isCollapsed ? 'lg:pl-20' : 'lg:pl-64'} flex flex-col flex-1 min-w-0`}>
-        <TopNav onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
+        <TopNav
+          onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
+          isCollapsed={isCollapsed}
+          onToggleCollapse={handleToggleCollapse}
+        />
 
         <main className="flex-1 p-6 sm:p-8 max-w-7xl w-full mx-auto">
           <Outlet />
