@@ -7,7 +7,6 @@ import {
   Plus,
   Trash2,
   Edit3,
-  Copy,
   History,
   CheckCircle2,
   AlertTriangle,
@@ -232,25 +231,6 @@ export default function AssetsPage() {
       assetsService.updateAsset(currentItem.id, updatedCurrent),
       assetsService.updateAsset(targetItem.id, updatedTarget),
     ]);
-  };
-
-  // Duplicate Asset
-  const handleDuplicate = async (asset) => {
-    try {
-      const res = await assetsService.duplicateAsset(asset.id);
-      if (res.success && res.data) {
-        const nextAssets = [res.data, ...assets];
-        setAssets(nextAssets);
-        notifyUpdate('assets', nextAssets);
-        setStatusMessage({
-          type: 'success',
-          text: `Duplicated "${asset.title}" as a new central asset.`,
-        });
-        setTimeout(() => setStatusMessage(null), 3000);
-      }
-    } catch {
-      alert('Failed to duplicate asset.');
-    }
   };
 
   // Delete Asset
@@ -756,16 +736,6 @@ export default function AssetsPage() {
                       title="Asset Version History & Rollback"
                     >
                       <History className="w-3.5 h-3.5" />
-                    </button>
-
-                    {/* Duplicate */}
-                    <button
-                      type="button"
-                      onClick={() => handleDuplicate(asset)}
-                      className="p-2 rounded-lg text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-slate-200 dark:border-slate-800"
-                      title="Duplicate this asset"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
                     </button>
 
                     {/* Edit */}
