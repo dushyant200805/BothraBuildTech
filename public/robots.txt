@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://bothrabuildtech-mxx9-ten.vercel.app/sitemap.xml

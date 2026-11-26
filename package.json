@@ -12,7 +12,7 @@
     "build:web": "npm --prefix apps/web run build",
     "build:admin": "npm --prefix apps/admin run build",
     "build:all": "node scripts/build-unified.js",
-    "test:web": "vitest run --config apps/web/vite.config.js",
+    "test:web": "npm --prefix apps/web test",
     "test:e2e": "playwright test",
     "lint": "eslint ."
   },
