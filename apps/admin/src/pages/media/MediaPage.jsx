@@ -256,9 +256,9 @@ export default function MediaPage() {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-all ${
+                className={`badge-tab px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-all ${
                   selectedCategory === cat
-                    ? 'bg-indigo-600 text-white font-semibold shadow-sm'
+                    ? 'badge-tab-active bg-indigo-600 text-white font-semibold shadow-sm'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-700 dark:hover:text-white'
                 }`}
               >

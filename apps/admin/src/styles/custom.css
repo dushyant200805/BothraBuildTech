@@ -92,3 +92,34 @@
   color: #475569;
   border: 1px solid #cbd5e1;
 }
+
+/* Badges & Category Filter Tabs High-Contrast Hover Styles */
+.badge-tab {
+  transition: all 0.15s ease;
+}
+
+/* Light mode hover: Slate-200 background with dark slate-900 text */
+.badge-tab:hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+/* Dark mode hover: Slate-700 background with pure crisp white text */
+.dark .badge-tab:hover,
+[data-theme="dark"] .badge-tab:hover,
+.dark button.badge-tab:hover,
+[data-theme="dark"] button.badge-tab:hover {
+  background-color: #334155 !important;
+  color: #ffffff !important;
+}
+
+/* Selected active tab styling - vibrant indigo with white text */
+.badge-tab-active,
+.dark .badge-tab-active,
+[data-theme="dark"] .badge-tab-active,
+.badge-tab-active:hover,
+.dark .badge-tab-active:hover,
+[data-theme="dark"] .badge-tab-active:hover {
+  background-color: #4f46e5 !important;
+  color: #ffffff !important;
+}

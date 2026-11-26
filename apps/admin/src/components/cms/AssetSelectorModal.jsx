@@ -158,14 +158,14 @@ export default function AssetSelectorModal({
             <button
               type="button"
               onClick={handleSelectAll}
-              className="px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200"
+              className="badge-tab px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
             >
               Select All
             </button>
             <button
               type="button"
               onClick={handleDeselectAll}
-              className="px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200"
+              className="badge-tab px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
             >
               Clear
             </button>
