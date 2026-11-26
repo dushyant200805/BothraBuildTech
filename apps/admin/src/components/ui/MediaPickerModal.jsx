@@ -169,7 +169,7 @@ export default function MediaPickerModal({ isOpen, onClose, onSelect, currentUrl
                 className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors ${
                   categoryFilter === cat
                     ? 'bg-indigo-600 text-white font-semibold shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-700 dark:hover:text-white'
                 }`}
               >
                 {cat === 'all' ? 'All Assets' : cat}

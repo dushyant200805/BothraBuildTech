@@ -259,7 +259,7 @@ export default function MediaPage() {
                 className={`px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-all ${
                   selectedCategory === cat
                     ? 'bg-indigo-600 text-white font-semibold shadow-sm'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-700 dark:hover:text-white'
                 }`}
               >
                 {cat === 'all' ? 'All Categories' : cat}
@@ -304,13 +304,13 @@ export default function MediaPage() {
                   />
                   {/* Category Badge */}
                   {item.category && (
-                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-slate-900/80 backdrop-blur-sm text-white text-[10px] font-semibold uppercase tracking-wider">
+                    <span className="z-10 absolute top-2 left-2 px-2 py-0.5 rounded-md bg-slate-900/80 backdrop-blur-sm text-white text-[10px] font-semibold uppercase tracking-wider pointer-events-none shadow-xs">
                       {item.category}
                     </span>
                   )}
                   {/* Dimensions Badge */}
                   {item.dimensions && (
-                    <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-mono">
+                    <span className="z-10 absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/75 backdrop-blur-xs text-white text-[10px] font-mono pointer-events-none shadow-xs">
                       {item.dimensions}
                     </span>
                   )}
