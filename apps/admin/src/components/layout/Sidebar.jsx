@@ -22,8 +22,18 @@ import {
 import authService from '../../services/authService';
 import { getPublicWebsiteUrl } from '../../utils/url';
 
-export default function Sidebar({ isOpen, onClose }) {
+export default function Sidebar({
+  isOpen,
+  onClose,
+  isCollapsed: propIsCollapsed,
+  onToggleCollapse: propOnToggleCollapse,
+}) {
   const location = useLocation();
+
+  // Desktop sidebar collapsed state (supports controlled or uncontrolled)
+  const [internalCollapsed, setInternalCollapsed] = useState(false);
+  const isCollapsed = propIsCollapsed !== undefined ? propIsCollapsed : internalCollapsed;
+  const toggleCollapse = propOnToggleCollapse || (() => setInternalCollapsed(!internalCollapsed));
 
   // Extract current slug/id from pathname or query param
   const currentSlugOrId = React.useMemo(() => {
@@ -70,9 +80,6 @@ export default function Sidebar({ isOpen, onClose }) {
       setAboutUsExpanded(true);
     }
   }, [location.pathname, location.search, currentSlugOrId]);
-
-  // Desktop sidebar collapsed state
-  const [isCollapsed, setIsCollapsed] = useState(false);
 
   // Check if a path is currently active
   const isPageActive = (path) => {
@@ -131,6 +138,17 @@ export default function Sidebar({ isOpen, onClose }) {
     return curr === p || curr.startsWith(`${p}/`);
   };
 
+  const getNavItemClass = (isActive) =>
+    `flex items-center rounded-lg text-xs sm:text-sm font-medium transition-all ${
+      isCollapsed
+        ? 'w-11 h-11 mx-auto justify-center my-0.5'
+        : 'gap-3 px-3 py-2'
+    } ${
+      isActive
+        ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
+        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+    }`;
+
   return (
     <>
       {/* Mobile backdrop */}
@@ -147,32 +165,45 @@ export default function Sidebar({ isOpen, onClose }) {
         } ${isCollapsed ? 'lg:w-20' : 'lg:w-64'} w-64`}
       >
         {/* Brand Header */}
-        <div className="h-16 px-4 flex items-center justify-between border-b border-slate-800">
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <span className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-extrabold text-base tracking-wider shadow-md shadow-indigo-600/30 flex-shrink-0">
-              B
-            </span>
-            {!isCollapsed && (
-              <div className="truncate">
-                <span className="block text-sm font-bold tracking-tight text-white leading-none">
-                  BOTHRA
+        <div className={`h-16 flex items-center border-b border-slate-800 transition-all ${isCollapsed ? 'justify-center px-2' : 'justify-between px-4'}`}>
+          {!isCollapsed ? (
+            <>
+              <div className="flex items-center gap-2.5 overflow-hidden">
+                <span className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-extrabold text-base tracking-wider shadow-md shadow-indigo-600/30 shrink-0">
+                  B
                 </span>
-                <span className="block text-[10px] font-semibold tracking-widest text-amber-400 uppercase mt-0.5">
-                  BUILDTECH CMS
-                </span>
+                <div className="truncate">
+                  <span className="block text-sm font-bold tracking-tight text-white leading-none">
+                    BOTHRA
+                  </span>
+                  <span className="block text-[10px] font-semibold tracking-widest text-amber-400 uppercase mt-0.5">
+                    BUILDTECH CMS
+                  </span>
+                </div>
               </div>
-            )}
-          </div>
 
-          {/* Desktop Collapse / Expand Toggle */}
-          <button
-            type="button"
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-            title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-          >
-            {isCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-          </button>
+              {/* Desktop Collapse / Expand Toggle */}
+              <button
+                type="button"
+                onClick={toggleCollapse}
+                className="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                title="Collapse Sidebar"
+              >
+                <PanelLeftClose className="w-4 h-4" />
+              </button>
+            </>
+          ) : (
+            /* Sleek Collapsed Brand & Expand Toggle */
+            <button
+              type="button"
+              onClick={toggleCollapse}
+              className="group relative w-10 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center text-white font-extrabold text-base tracking-wider transition-all shadow-md shadow-indigo-600/30"
+              title="Expand Sidebar"
+            >
+              <span className="group-hover:hidden font-extrabold">B</span>
+              <PanelLeftOpen className="w-5 h-5 hidden group-hover:block transition-transform group-hover:scale-110" />
+            </button>
+          )}
         </div>
 
         {/* Scrollable Navigation List */}
@@ -181,25 +212,23 @@ export default function Sidebar({ isOpen, onClose }) {
           <NavLink
             to="/dashboard"
             onClick={() => onClose && onClose()}
-            className={() =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                isPageActive('/dashboard')
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-              }`
-            }
+            className={() => getNavItemClass(isPageActive('/dashboard'))}
             title="Dashboard"
           >
-            <LayoutDashboard className="w-4 h-4 flex-shrink-0" />
+            <LayoutDashboard className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
             {!isCollapsed && <span className="truncate">Dashboard</span>}
           </NavLink>
 
           {/* Section Divider: Website Pages */}
-          {!isCollapsed && (
+          {!isCollapsed ? (
             <div className="pt-3 pb-1 px-3">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 Website Pages
               </span>
+            </div>
+          ) : (
+            <div className="py-2 flex justify-center">
+              <div className="w-8 border-t border-slate-800/80" />
             </div>
           )}
 
@@ -207,42 +236,36 @@ export default function Sidebar({ isOpen, onClose }) {
           <NavLink
             to="/pages/home"
             onClick={() => onClose && onClose()}
-            className={() =>
-              `flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                isPageActive('/pages/home')
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-              }`
-            }
+            className={() => getNavItemClass(isPageActive('/pages/home'))}
             title="Home Page"
           >
-            <Home className="w-4 h-4 flex-shrink-0" />
+            <Home className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
             {!isCollapsed && <span className="truncate">Home</span>}
           </NavLink>
 
           {/* 3. About Us (Expandable Nested Navigation) */}
-          <div>
-            <div
-              className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                isPageActive('/pages/about-us') || isPageActive('/pages/founders')
-                  ? 'bg-slate-800/80 text-white font-semibold'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-              }`}
-            >
-              <NavLink
-                to="/pages/about-us"
-                onClick={() => {
-                  setAboutUsExpanded(true);
-                  if (onClose) onClose();
-                }}
-                className="flex items-center gap-3 min-w-0 flex-1"
-                title="About Us"
+          {!isCollapsed ? (
+            <div>
+              <div
+                className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${
+                  isPageActive('/pages/about-us') || isPageActive('/pages/founders')
+                    ? 'bg-slate-800/80 text-white font-semibold'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                }`}
               >
-                <Building className="w-4 h-4 flex-shrink-0 text-slate-400" />
-                {!isCollapsed && <span className="truncate">About Us</span>}
-              </NavLink>
+                <NavLink
+                  to="/pages/about-us"
+                  onClick={() => {
+                    setAboutUsExpanded(true);
+                    if (onClose) onClose();
+                  }}
+                  className="flex items-center gap-3 min-w-0 flex-1"
+                  title="About Us"
+                >
+                  <Building className="w-4 h-4 flex-shrink-0 text-slate-400" />
+                  <span className="truncate">About Us</span>
+                </NavLink>
 
-              {!isCollapsed && (
                 <button
                   type="button"
                   onClick={(e) => {
@@ -258,185 +281,162 @@ export default function Sidebar({ isOpen, onClose }) {
                     <ChevronRight className="w-3.5 h-3.5" />
                   )}
                 </button>
+              </div>
+
+              {/* Nested Subpages: Our Story & Founders */}
+              {aboutUsExpanded && (
+                <div className="pl-7 pr-1 py-1 space-y-0.5 border-l-2 border-slate-800 ml-5 my-0.5">
+                  <NavLink
+                    to="/pages/about-us"
+                    onClick={() => onClose && onClose()}
+                    className={() =>
+                      `flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
+                        isPageActive('/pages/about-us')
+                          ? 'bg-indigo-600 text-white shadow-sm font-semibold'
+                          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                      }`
+                    }
+                  >
+                    <BookOpen className="w-3.5 h-3.5 flex-shrink-0" />
+                    <span className="truncate">Our Story</span>
+                  </NavLink>
+
+                  <NavLink
+                    to="/pages/founders"
+                    onClick={() => onClose && onClose()}
+                    className={() =>
+                      `flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
+                        isPageActive('/pages/founders')
+                          ? 'bg-indigo-600 text-white shadow-sm font-semibold'
+                          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                      }`
+                    }
+                  >
+                    <Users className="w-3.5 h-3.5 flex-shrink-0" />
+                    <span className="truncate">Founders</span>
+                  </NavLink>
+                </div>
               )}
             </div>
-
-            {/* Nested Subpages: Our Story & Founders */}
-            {(!isCollapsed && aboutUsExpanded) && (
-              <div className="pl-7 pr-1 py-1 space-y-0.5 border-l-2 border-slate-800 ml-5 my-0.5">
-                <NavLink
-                  to="/pages/about-us"
-                  onClick={() => onClose && onClose()}
-                  className={() =>
-                    `flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
-                      isPageActive('/pages/about-us')
-                        ? 'bg-indigo-600 text-white shadow-sm font-semibold'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                    }`
-                  }
-                >
-                  <BookOpen className="w-3.5 h-3.5 flex-shrink-0" />
-                  <span className="truncate">Our Story</span>
-                </NavLink>
-
-                <NavLink
-                  to="/pages/founders"
-                  onClick={() => onClose && onClose()}
-                  className={() =>
-                    `flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
-                      isPageActive('/pages/founders')
-                        ? 'bg-indigo-600 text-white shadow-sm font-semibold'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                    }`
-                  }
-                >
-                  <Users className="w-3.5 h-3.5 flex-shrink-0" />
-                  <span className="truncate">Founders</span>
-                </NavLink>
-              </div>
-            )}
-          </div>
+          ) : (
+            <NavLink
+              to="/pages/about-us"
+              onClick={() => onClose && onClose()}
+              className={() =>
+                getNavItemClass(
+                  isPageActive('/pages/about-us') || isPageActive('/pages/founders')
+                )
+              }
+              title="About Us & Founders"
+            >
+              <Building className="w-5 h-5 flex-shrink-0" />
+            </NavLink>
+          )}
 
           {/* 4. Projects */}
           <NavLink
             to="/pages/projects"
             onClick={() => onClose && onClose()}
-            className={() =>
-              `flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                isPageActive('/pages/projects')
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-              }`
-            }
+            className={() => getNavItemClass(isPageActive('/pages/projects'))}
             title="Projects"
           >
-            <Building2 className="w-4 h-4 flex-shrink-0" />
+            <Building2 className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
             {!isCollapsed && <span className="truncate">Projects</span>}
           </NavLink>
 
-          {/* 6. Insights */}
+          {/* 5. Insights */}
           <NavLink
             to="/pages/blogs"
             onClick={() => onClose && onClose()}
-            className={() =>
-              `flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                isPageActive('/pages/blogs')
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-              }`
-            }
+            className={() => getNavItemClass(isPageActive('/pages/blogs'))}
             title="Insights"
           >
-            <Newspaper className="w-4 h-4 flex-shrink-0" />
+            <Newspaper className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
             {!isCollapsed && <span className="truncate">Insights</span>}
           </NavLink>
 
-          {/* 7. Other Businesses */}
+          {/* 6. Other Businesses */}
           <NavLink
             to="/pages/other-businesses"
             onClick={() => onClose && onClose()}
-            className={() =>
-              `flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                isPageActive('/pages/other-businesses')
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-              }`
-            }
+            className={() => getNavItemClass(isPageActive('/pages/other-businesses'))}
             title="Other Businesses"
           >
-            <Briefcase className="w-4 h-4 flex-shrink-0" />
+            <Briefcase className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
             {!isCollapsed && <span className="truncate">Other Businesses</span>}
           </NavLink>
 
-          {/* 8. Contact Us */}
+          {/* 7. Contact Us */}
           <NavLink
             to="/pages/contact"
             onClick={() => onClose && onClose()}
-            className={() =>
-              `flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                isPageActive('/pages/contact')
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-              }`
-            }
+            className={() => getNavItemClass(isPageActive('/pages/contact'))}
             title="Contact Us"
           >
-            <Mail className="w-4 h-4 flex-shrink-0" />
+            <Mail className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
             {!isCollapsed && <span className="truncate">Contact Us</span>}
           </NavLink>
 
           {/* Section Divider: Centralized Assets & Tools */}
-          {!isCollapsed && (
+          {!isCollapsed ? (
             <div className="pt-3 pb-1 px-3">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 Centralized CMS
               </span>
             </div>
+          ) : (
+            <div className="py-2 flex justify-center">
+              <div className="w-8 border-t border-slate-800/80" />
+            </div>
           )}
 
-          {/* 9. Centralized Assets */}
+          {/* 8. Centralized Assets */}
           <NavLink
             to="/assets"
             onClick={() => onClose && onClose()}
-            className={() =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                isPageActive('/assets')
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-              }`
-            }
-            title="Assets"
+            className={() => getNavItemClass(isPageActive('/assets'))}
+            title="Centralized Assets"
           >
-            <Boxes className="w-4 h-4 flex-shrink-0" />
+            <Boxes className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
             {!isCollapsed && <span className="truncate">Assets</span>}
           </NavLink>
 
-          {/* 10. Media Library */}
+          {/* 9. Media Library */}
           <NavLink
             to="/media"
             onClick={() => onClose && onClose()}
-            className={() =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                isPageActive('/media')
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-              }`
-            }
+            className={() => getNavItemClass(isPageActive('/media'))}
             title="Media Library"
           >
-            <Image className="w-4 h-4 flex-shrink-0" />
+            <Image className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
             {!isCollapsed && <span className="truncate">Media Library</span>}
           </NavLink>
 
-          {/* 11. SEO Settings */}
+          {/* 10. SEO Settings */}
           <NavLink
             to="/seo"
             onClick={() => onClose && onClose()}
-            className={() =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                isPageActive('/seo')
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-              }`
-            }
+            className={() => getNavItemClass(isPageActive('/seo'))}
             title="SEO Settings"
           >
-            <Search className="w-4 h-4 flex-shrink-0" />
+            <Search className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
             {!isCollapsed && <span className="truncate">SEO Settings</span>}
           </NavLink>
         </nav>
 
         {/* View Public Website Link Card */}
-        <div className="p-3 border-t border-slate-800 bg-slate-950/40">
+        <div className={`p-3 border-t border-slate-800 bg-slate-950/40 ${isCollapsed ? 'flex justify-center px-1' : ''}`}>
           <a
             href={getPublicWebsiteUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-            title="Open Live Website"
+            className={`flex items-center rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors ${
+              isCollapsed ? 'w-11 h-11 justify-center' : 'justify-between px-3 py-2'
+            }`}
+            title="Public Website (Opens in new tab)"
           >
-            <span className="flex items-center gap-2 truncate">
-              <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-2 truncate'}`}>
+              <ExternalLink className={`${isCollapsed ? 'w-5 h-5' : 'w-3.5 h-3.5'} flex-shrink-0`} />
               {!isCollapsed && <span>Public Website</span>}
             </span>
             {!isCollapsed && (
