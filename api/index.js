@@ -764,9 +764,12 @@ app.get('/api/v1/admin/media', authenticateAdmin, async (req, res) => {
     const merged = [];
 
     for (const item of dbItems) {
+      if (item.id && String(item.id).startsWith('med_') && (item.url === '/city-office-skyline.jpg' || item.title === 'Uploaded Asset' || item.category === 'Uploaded')) {
+        continue;
+      }
       const urlKey = (item.url || item.file_url || '').toLowerCase().trim();
       const idKey = item.id || item._id ? String(item.id || item._id) : null;
-      if (urlKey) seenUrls.add(urlKey);
+      if (urlKey && !urlKey.startsWith('data:')) seenUrls.add(urlKey);
       if (idKey) seenIds.add(idKey);
       merged.push(item);
     }

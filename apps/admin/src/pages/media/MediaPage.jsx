@@ -16,6 +16,24 @@ import { mediaService } from '../../services/contentService';
 import { SEED_MEDIA } from '../../services/fallbackData';
 import { resolveImageUrl } from '../../utils/url';
 
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function getImageDimensions(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(`${img.naturalWidth || img.width} × ${img.naturalHeight || img.height}`);
+    img.onerror = () => resolve('1920 × 1080');
+    img.src = dataUrl;
+  });
+}
+
 function mergeMediaLists(apiItems = [], defaultItems = SEED_MEDIA) {
   if (!Array.isArray(apiItems) || apiItems.length === 0) {
     return defaultItems;
@@ -25,9 +43,12 @@ function mergeMediaLists(apiItems = [], defaultItems = SEED_MEDIA) {
   const merged = [];
 
   for (const item of apiItems) {
+    if (item.id && String(item.id).startsWith('med_') && (item.url === '/city-office-skyline.jpg' || item.title === 'Uploaded Asset' || item.category === 'Uploaded')) {
+      continue;
+    }
     const urlKey = (item.url || item.file_url || '').toLowerCase().trim();
     const idKey = item.id || item._id ? String(item.id || item._id) : null;
-    if (urlKey) seenUrls.add(urlKey);
+    if (urlKey && !urlKey.startsWith('data:')) seenUrls.add(urlKey);
     if (idKey) seenIds.add(idKey);
     merged.push(item);
   }
@@ -88,18 +109,39 @@ export default function MediaPage() {
     if (!file) return;
 
     setUploading(true);
-    const fd = new FormData();
-    fd.append('file', file);
-    fd.append('title', file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '));
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      const dimensions = await getImageDimensions(dataUrl);
+      const title = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+      const category = selectedCategory !== 'all' ? selectedCategory : 'Commercial';
 
-    const res = await mediaService.uploadMedia(fd);
-    setUploading(false);
-    if (res.success) {
-      setStatusMessage({ type: 'success', text: `Uploaded "${file.name}" successfully.` });
-      setTimeout(() => setStatusMessage(null), 3000);
-      loadMedia();
-    } else {
-      alert(res.message || 'File upload failed');
+      const payload = {
+        title,
+        url: dataUrl,
+        category,
+        dimensions,
+        size: file.size,
+        usedIn: 'Unassigned',
+      };
+
+      const res = await mediaService.uploadMedia(payload);
+      setUploading(false);
+
+      if (res && res.success) {
+        const newItem = res.data || { ...payload, id: `med_${Date.now()}` };
+        setStatusMessage({ type: 'success', text: `Uploaded "${file.name}" successfully.` });
+        setTimeout(() => setStatusMessage(null), 3000);
+
+        setMediaList((prev) => [newItem, ...prev.filter((m) => m.id !== newItem.id && m.url !== newItem.url)]);
+        loadMedia();
+      } else {
+        alert(res?.message || 'File upload failed');
+      }
+    } catch (err) {
+      setUploading(false);
+      alert('Failed to process image upload: ' + (err.message || 'Unknown error'));
+    } finally {
+      if (e.target) e.target.value = '';
     }
   };
 
@@ -115,28 +157,46 @@ export default function MediaPage() {
     const file = e.target.files?.[0];
     if (!file || !replacingId) return;
 
-    const updatedList = mediaList.map((item) => {
-      if (item.id === replacingId) {
-        return {
-          ...item,
-          title: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '),
-          size: file.size,
-          dimensions: 'Replaced Asset',
-          updatedAt: new Date().toISOString(),
-        };
-      }
-      return item;
-    });
-
-    setMediaList(updatedList);
     try {
-      localStorage.setItem('bothra_admin_media', JSON.stringify(updatedList));
-      window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key: 'media', items: updatedList } }));
-    } catch {}
+      const dataUrl = await readFileAsDataUrl(file);
+      const dimensions = await getImageDimensions(dataUrl);
+      const title = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
 
-    setStatusMessage({ type: 'success', text: `Replaced asset successfully.` });
-    setTimeout(() => setStatusMessage(null), 3000);
-    setReplacingId(null);
+      const updatedList = mediaList.map((item) => {
+        if (item.id === replacingId) {
+          return {
+            ...item,
+            url: dataUrl,
+            title,
+            size: file.size,
+            dimensions,
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        return item;
+      });
+
+      setMediaList(updatedList);
+      try {
+        localStorage.setItem('bothra_admin_media', JSON.stringify(updatedList));
+        window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key: 'media', items: updatedList } }));
+      } catch {}
+
+      apiClient.put(`/admin/media/${replacingId}`, {
+        url: dataUrl,
+        title,
+        size: file.size,
+        dimensions,
+      }).catch(() => {});
+
+      setStatusMessage({ type: 'success', text: `Replaced asset with "${file.name}" successfully.` });
+      setTimeout(() => setStatusMessage(null), 3000);
+    } catch (err) {
+      alert('Failed to process replacement image');
+    } finally {
+      setReplacingId(null);
+      if (e.target) e.target.value = '';
+    }
   };
 
   const handleDelete = async (item) => {
@@ -299,7 +359,7 @@ export default function MediaPage() {
                     loading="lazy"
                     onError={(e) => {
                       e.target.onerror = null;
-                      e.target.src = '/city-office-skyline.jpg';
+                      e.target.style.opacity = '0.4';
                     }}
                   />
                   {/* Category Badge */}

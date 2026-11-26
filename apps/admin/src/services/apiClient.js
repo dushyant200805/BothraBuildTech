@@ -557,9 +557,13 @@ export async function apiRequest(endpoint, options = {}) {
     const seenIds = new Set();
     let items = [];
     for (const item of (Array.isArray(rawStored) ? rawStored : [])) {
+      // Purge any corrupted legacy upload dummy items
+      if (item.id && String(item.id).startsWith('med_') && (item.url === '/city-office-skyline.jpg' || item.title === 'Uploaded Asset' || item.category === 'Uploaded')) {
+        continue;
+      }
       const u = (item.url || item.file_url || '').toLowerCase().trim();
       const id = item.id || item._id ? String(item.id || item._id) : null;
-      if (u) seenUrls.add(u);
+      if (u && !u.startsWith('data:')) seenUrls.add(u);
       if (id) seenIds.add(id);
       items.push(item);
     }
@@ -600,14 +604,29 @@ export async function apiRequest(endpoint, options = {}) {
       return { success: true, data: filtered, total: filtered.length };
     }
     if (method === 'POST') {
+      let body = {};
+      if (typeof options.body === 'string') {
+        try { body = JSON.parse(options.body); } catch {}
+      } else if (options.body instanceof FormData) {
+        body = {
+          title: options.body.get('title'),
+          url: options.body.get('url'),
+          category: options.body.get('category'),
+          dimensions: options.body.get('dimensions'),
+          size: options.body.get('size'),
+          usedIn: options.body.get('usedIn'),
+        };
+      } else if (options.body && typeof options.body === 'object') {
+        body = options.body;
+      }
       const newItem = {
         id: `med_${Date.now()}`,
-        title: 'Uploaded Asset',
-        url: '/city-office-skyline.jpg',
-        category: 'Uploaded',
-        dimensions: '1920 × 1080',
-        size: 58000,
-        usedIn: 'Unassigned',
+        title: body.title || 'Custom Uploaded Asset',
+        url: body.url || '',
+        category: body.category || 'Commercial',
+        dimensions: body.dimensions || 'Custom Asset',
+        size: Number(body.size) || 0,
+        usedIn: body.usedIn || 'Unassigned',
         created_at: new Date().toISOString(),
       };
       items = [newItem, ...items];
@@ -617,17 +636,22 @@ export async function apiRequest(endpoint, options = {}) {
     if (method === 'PUT') {
       const idMatch = cleanEndpoint.match(/^\/media\/([^/?]+)/);
       const id = idMatch ? idMatch[1] : null;
-      const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
-      items = items.map((m) => (m.id === id ? { ...m, ...body } : m));
+      let body = {};
+      if (typeof options.body === 'string') {
+        try { body = JSON.parse(options.body); } catch {}
+      } else if (options.body && typeof options.body === 'object') {
+        body = options.body;
+      }
+      items = items.map((m) => (m.id === id || m._id === id ? { ...m, ...body, updatedAt: new Date().toISOString() } : m));
       setStoredItems('media', items);
       return { success: true, data: body };
     }
     if (method === 'DELETE') {
       const idMatch = cleanEndpoint.match(/^\/media\/([^/?]+)/);
       const id = idMatch ? idMatch[1] : null;
-      items = items.filter((m) => m.id !== id);
+      items = items.filter((m) => m.id !== id && m._id !== id);
       setStoredItems('media', items);
-      return { success: true };
+      return { success: true, message: 'Media asset deleted successfully' };
     }
   }
 
