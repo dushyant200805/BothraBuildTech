@@ -1,23 +1,73 @@
-import React, { useState } from 'react';
-import { Search, Globe, Save, CheckCircle2, RefreshCw, FileText } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Search,
+  Globe,
+  Save,
+  CheckCircle2,
+  RefreshCw,
+  FileText,
+  Image as ImageIcon,
+  AlertCircle,
+} from 'lucide-react';
+import MediaPickerModal from '../../components/ui/MediaPickerModal';
+import { resolveImageUrl } from '../../utils/url';
+
+const DEFAULT_OG_IMAGE = '/city-office-skyline.jpg';
 
 export default function SeoSettingsPage() {
-  const [seoConfig, setSeoConfig] = useState({
-    siteName: 'Bothra Buildtech',
-    titleSuffix: ' | Bothra Buildtech Corporate',
-    defaultMetaDescription: 'Bothra Buildtech is an apex industrial and commercial engineering infrastructure firm delivering state-of-the-art facilities.',
-    ogImageUrl: 'https://images.unsplash.com/photo-1541888946425-d0fbb18615f8?auto=format&fit=crop&w=1200&q=80',
-    canonicalBase: 'https://bothrabuildtech.com',
-    googleAnalyticsId: 'G-BOTHRA2026',
-    robotsTxt: 'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: https://bothrabuildtech.com/sitemap.xml',
+  const [seoConfig, setSeoConfig] = useState(() => {
+    const fallback = {
+      siteName: 'Bothra Buildtech',
+      titleSuffix: ' | Bothra Buildtech Corporate',
+      defaultMetaDescription:
+        'Bothra Buildtech is an apex industrial and commercial engineering infrastructure firm delivering state-of-the-art facilities.',
+      ogImageUrl: DEFAULT_OG_IMAGE,
+      canonicalBase: 'https://bothrabuildtech.com',
+      googleAnalyticsId: 'G-BOTHRA2026',
+      robotsTxt:
+        'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: https://bothrabuildtech.com/sitemap.xml',
+    };
+    try {
+      const stored = localStorage.getItem('bothra_admin_seo_config');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        // Replace broken unsplash link if present
+        if (parsed.ogImageUrl && parsed.ogImageUrl.includes('photo-1541888946425')) {
+          parsed.ogImageUrl = DEFAULT_OG_IMAGE;
+        }
+        return { ...fallback, ...parsed };
+      }
+    } catch {}
+    return fallback;
   });
 
   const [saved, setSaved] = useState(false);
   const [sitemapRegenerating, setSitemapRegenerating] = useState(false);
   const [sitemapSuccess, setSitemapSuccess] = useState(false);
+  const [showMediaPicker, setShowMediaPicker] = useState(false);
+  const [imageLoadError, setImageLoadError] = useState(false);
+
+  // Safely resolve preview URL
+  const previewSrc = useMemo(() => {
+    if (!seoConfig.ogImageUrl) return '';
+    let url = seoConfig.ogImageUrl.trim();
+    if (url.startsWith('https://bothrabuildtech.com/')) {
+      url = url.replace('https://bothrabuildtech.com/', '/');
+    } else if (url.startsWith('http://bothrabuildtech.com/')) {
+      url = url.replace('http://bothrabuildtech.com/', '/');
+    }
+    return resolveImageUrl(url);
+  }, [seoConfig.ogImageUrl]);
+
+  useEffect(() => {
+    setImageLoadError(false);
+  }, [seoConfig.ogImageUrl]);
 
   const handleSave = (e) => {
     e.preventDefault();
+    try {
+      localStorage.setItem('bothra_admin_seo_config', JSON.stringify(seoConfig));
+    } catch {}
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
   };
@@ -133,25 +183,108 @@ export default function SeoSettingsPage() {
 
           {/* Social / Open Graph */}
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">Social Open Graph Defaults</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                Social Open Graph Defaults
+              </h2>
+              <span className="text-xs text-slate-400 font-mono">1200 × 630 recommended</span>
+            </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase">
                 Default Open Graph / Twitter Share Image URL
               </label>
-              <input
-                type="text"
-                value={seoConfig.ogImageUrl}
-                onChange={(e) => setSeoConfig({ ...seoConfig, ogImageUrl: e.target.value })}
-                className="mt-1 w-full text-sm px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
-              />
-              {seoConfig.ogImageUrl && (
-                <div className="mt-2 h-32 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
-                  <img
-                    src={seoConfig.ogImageUrl}
-                    alt="OG Preview"
-                    className="w-full h-full object-cover"
-                  />
+
+              <div className="mt-1 flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={seoConfig.ogImageUrl}
+                  onChange={(e) => {
+                    setImageLoadError(false);
+                    setSeoConfig({ ...seoConfig, ogImageUrl: e.target.value });
+                  }}
+                  placeholder="/city-office-skyline.jpg or https://..."
+                  className="flex-1 text-sm px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowMediaPicker(true)}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors shrink-0"
+                >
+                  <ImageIcon className="w-4 h-4" />
+                  <span>Choose Image</span>
+                </button>
+              </div>
+
+              {/* Preview Box */}
+              {seoConfig.ogImageUrl ? (
+                <div className="mt-3 relative h-48 sm:h-56 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                  {!imageLoadError ? (
+                    <img
+                      src={previewSrc}
+                      alt="Open Graph Preview"
+                      className="w-full h-full object-cover transition-opacity duration-300"
+                      onError={() => setImageLoadError(true)}
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center p-6 text-center space-y-2">
+                      <div className="w-10 h-10 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                        <AlertCircle className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          Image failed to load or URL is invalid
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate max-w-sm">
+                          {seoConfig.ogImageUrl}
+                        </p>
+                      </div>
+                      <div className="flex gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setShowMediaPicker(true)}
+                          className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md text-xs font-medium shadow-xs"
+                        >
+                          Choose from Media Library
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setImageLoadError(false);
+                            setSeoConfig({ ...seoConfig, ogImageUrl: DEFAULT_OG_IMAGE });
+                          }}
+                          className="px-3 py-1 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 rounded-md text-xs font-medium"
+                        >
+                          Use Default Image
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {!imageLoadError && (
+                    <div className="absolute bottom-2 right-2 px-2.5 py-1 rounded-md bg-slate-900/80 backdrop-blur-xs text-[11px] font-mono text-slate-300 border border-slate-700/60 flex items-center gap-2">
+                      <span>Preview</span>
+                      <button
+                        type="button"
+                        onClick={() => setShowMediaPicker(true)}
+                        className="text-indigo-400 hover:text-white underline cursor-pointer ml-1"
+                      >
+                        Change
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-3 p-6 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl text-center">
+                  <p className="text-xs text-slate-500">No Open Graph image specified.</p>
+                  <button
+                    type="button"
+                    onClick={() => setShowMediaPicker(true)}
+                    className="mt-2 px-3 py-1.5 bg-indigo-600 text-white rounded-md text-xs font-medium"
+                  >
+                    Select an Image
+                  </button>
                 </div>
               )}
             </div>
@@ -200,6 +333,17 @@ export default function SeoSettingsPage() {
           </div>
         </div>
       </form>
+
+      {/* Media Picker Modal */}
+      <MediaPickerModal
+        isOpen={showMediaPicker}
+        onClose={() => setShowMediaPicker(false)}
+        onSelect={(selectedUrl) => {
+          setImageLoadError(false);
+          setSeoConfig((prev) => ({ ...prev, ogImageUrl: selectedUrl }));
+        }}
+        currentUrl={seoConfig.ogImageUrl}
+      />
     </div>
   );
 }
