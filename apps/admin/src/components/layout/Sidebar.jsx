@@ -102,15 +102,14 @@ export default function Sidebar({
       return curr === '/media' || curr.startsWith('/media/');
     }
 
-    // 4. Logo & SEO Settings
-    if (p === '/seo' || p === '/settings/seo' || p === '/branding' || p === '/logo') {
-      return (
-        curr === '/seo' ||
-        curr.startsWith('/seo') ||
-        curr === '/settings/seo' ||
-        curr === '/branding' ||
-        curr === '/logo'
-      );
+    // 4. Website Brand Logo
+    if (p === '/branding' || p === '/logo') {
+      return curr === '/branding' || curr === '/logo';
+    }
+
+    // 5. SEO Settings
+    if (p === '/seo' || p === '/settings/seo') {
+      return curr === '/seo' || curr.startsWith('/seo') || curr === '/settings/seo';
     }
 
     // 5. Individual website pages
@@ -421,15 +420,26 @@ export default function Sidebar({
             {!isCollapsed && <span className="truncate">Media Library</span>}
           </NavLink>
 
-          {/* 10. Logo & SEO Settings */}
+          {/* 10. Website Brand Logo (Centralized Placement) */}
+          <NavLink
+            to="/branding"
+            onClick={() => onClose && onClose()}
+            className={() => getNavItemClass(isPageActive('/branding'))}
+            title="Website Brand Logo"
+          >
+            <Sparkles className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 text-amber-400`} />
+            {!isCollapsed && <span className="truncate">Website Logo</span>}
+          </NavLink>
+
+          {/* 11. SEO Settings */}
           <NavLink
             to="/seo"
             onClick={() => onClose && onClose()}
             className={() => getNavItemClass(isPageActive('/seo'))}
-            title="Website Logo & SEO Settings"
+            title="SEO Settings"
           >
-            <Sparkles className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 text-amber-400`} />
-            {!isCollapsed && <span className="truncate">Logo & SEO</span>}
+            <Search className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
+            {!isCollapsed && <span className="truncate">SEO Settings</span>}
           </NavLink>
         </nav>
 

@@ -25,7 +25,6 @@ const DEFAULT_HOME_SECTIONS = [
   { id: 'sec_home_group', section_type: 'business_showcase', is_enabled: true },
   { id: 'sec_home_faq', section_type: 'faq', is_enabled: true },
   { id: 'sec_home_testimonials', section_type: 'testimonials', is_enabled: true },
-  { id: 'sec_home_logos', section_type: 'logo_showcase', is_enabled: true },
   { id: 'sec_home_cta', section_type: 'cta', is_enabled: true },
 ]
 

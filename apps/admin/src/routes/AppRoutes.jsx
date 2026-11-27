@@ -10,6 +10,7 @@ import PageEditorPage from '../pages/page-management/PageEditorPage';
 import MediaPage from '../pages/media/MediaPage';
 import AssetsPage from '../pages/assets/AssetsPage';
 import SeoSettingsPage from '../pages/settings/SeoSettingsPage';
+import BrandLogoPage from '../pages/settings/BrandLogoPage';
 import SettingsPage from '../pages/settings/SettingsPage';
 
 function ProtectedRoute({ children, permission }) {
@@ -106,20 +107,12 @@ export default function AppRoutes() {
           }
         />
 
-        {/* Website Brand Logo & SEO Settings */}
-        <Route
-          path="seo"
-          element={
-            <ProtectedRoute permission="settings.manage">
-              <SeoSettingsPage />
-            </ProtectedRoute>
-          }
-        />
+        {/* Dedicated Centralized Website Brand Logo */}
         <Route
           path="branding"
           element={
             <ProtectedRoute permission="settings.manage">
-              <SeoSettingsPage defaultTab="branding" />
+              <BrandLogoPage />
             </ProtectedRoute>
           }
         />
@@ -127,7 +120,17 @@ export default function AppRoutes() {
           path="logo"
           element={
             <ProtectedRoute permission="settings.manage">
-              <SeoSettingsPage defaultTab="branding" />
+              <BrandLogoPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Global SEO Settings */}
+        <Route
+          path="seo"
+          element={
+            <ProtectedRoute permission="settings.manage">
+              <SeoSettingsPage />
             </ProtectedRoute>
           }
         />

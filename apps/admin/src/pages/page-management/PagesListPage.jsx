@@ -280,15 +280,20 @@ export default function PagesListPage() {
       );
       setPages(loadedPages);
 
-      // Clean cached localStorage if it contains pg_services
+      // Clean cached localStorage if it contains pg_services or sec_home_logos
       if (typeof window !== 'undefined') {
         try {
           const cached = localStorage.getItem('bothra_admin_pages');
-          if (cached && (cached.includes('pg_services') || cached.includes('"services"'))) {
+          if (cached && (cached.includes('pg_services') || cached.includes('"services"') || cached.includes('sec_home_logos'))) {
             const parsed = JSON.parse(cached);
-            const filtered = parsed.filter(
-              (p) => p.id !== 'pg_services' && p.slug !== 'services' && p.path !== '/services'
-            );
+            const filtered = parsed
+              .filter((p) => p.id !== 'pg_services' && p.slug !== 'services' && p.path !== '/services')
+              .map((p) => {
+                if (p.id === 'pg_home' && Array.isArray(p.sections)) {
+                  return { ...p, sections: p.sections.filter((s) => s.id !== 'sec_home_logos' && s.section_type !== 'logo_showcase') };
+                }
+                return p;
+              });
             localStorage.setItem('bothra_admin_pages', JSON.stringify(filtered));
           }
         } catch {}
@@ -1141,16 +1146,7 @@ export default function PagesListPage() {
                       • {activePage.sections ? activePage.sections.length : 0} configured
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Link
-                      to="/seo?tab=branding"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-xs font-semibold transition-all shrink-0"
-                      title="Customize Website Brand Logo & Header Typography"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                      <span>Change Website Logo</span>
-                    </Link>
-                    <button
+                  <button
                       type="button"
                       onClick={() => setShowSectionSelector(true)}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 text-xs font-semibold transition-all shadow-xs shrink-0"
@@ -1158,7 +1154,6 @@ export default function PagesListPage() {
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add Section</span>
                     </button>
-                  </div>
                 </div>
 
                 {/* Section List Accordion */}
