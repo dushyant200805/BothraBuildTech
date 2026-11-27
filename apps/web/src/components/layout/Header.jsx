@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Menu, Moon, Sun, X } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useTheme } from '../../context/useTheme.js'
+import { useSiteBranding } from '../../hooks/useSiteBranding.js'
+import { resolveImageUrl } from '../../utils/url.js'
 
 const menus = {
   'About Us': [
@@ -16,6 +18,7 @@ export default function Header({ onMenuOpen }) {
   const { theme, toggleTheme } = useTheme()
   const { pathname } = useLocation()
   const navRef = useRef(null)
+  const branding = useSiteBranding()
 
   function isCurrentSection(label) {
     if (label === 'About Us') return pathname === '/about-us' || pathname.startsWith('/about-us/founders')
@@ -45,12 +48,31 @@ export default function Header({ onMenuOpen }) {
     return () => document.removeEventListener('keydown', handleKeys)
   }, [openMenu])
 
+  const activeLogoUrl = theme === 'dark' && branding.logoDarkImageUrl ? branding.logoDarkImageUrl : branding.logoImageUrl
+  const brandLabel = `${branding.primaryText || 'Bothra'} ${branding.secondaryText || 'Buildtech'}`
+
   return (
     <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="header-inner wrap" ref={navRef}>
-        <Link className="wordmark" to="/" aria-label="Bothra Buildtech home" onMouseEnter={closeMegaMenu} onFocus={closeMegaMenu}>
-          <span className="wordmark-mark" aria-hidden="true">B</span>
-          <span>BOTHRA <b>BUILDTECH</b></span>
+        <Link className="wordmark" to="/" aria-label={`${brandLabel} home`} onMouseEnter={closeMegaMenu} onFocus={closeMegaMenu}>
+          {branding.mode === 'image' && activeLogoUrl ? (
+            <img
+              src={resolveImageUrl(activeLogoUrl)}
+              alt={branding.altText || brandLabel}
+              className="header-custom-logo"
+              style={{ maxHeight: `${branding.logoHeight || 38}px` }}
+              onError={(e) => {
+                e.target.style.display = 'none'
+                const fallback = e.target.nextElementSibling
+                if (fallback) fallback.style.display = 'inline-flex'
+              }}
+            />
+          ) : (
+            <>
+              <span className="wordmark-mark" aria-hidden="true">{branding.mark || 'B'}</span>
+              <span>{branding.primaryText || 'BOTHRA'} <b>{branding.secondaryText || 'BUILDTECH'}</b></span>
+            </>
+          )}
         </Link>
         <nav className="desktop-nav" aria-label="Main navigation">
           <NavLink to="/" end onClick={closeMegaMenu} onMouseEnter={closeMegaMenu} onFocus={closeMegaMenu}>Home</NavLink>

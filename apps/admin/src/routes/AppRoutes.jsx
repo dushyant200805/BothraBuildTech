@@ -106,12 +106,28 @@ export default function AppRoutes() {
           }
         />
 
-        {/* Global SEO Settings */}
+        {/* Website Brand Logo & SEO Settings */}
         <Route
           path="seo"
           element={
             <ProtectedRoute permission="settings.manage">
               <SeoSettingsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="branding"
+          element={
+            <ProtectedRoute permission="settings.manage">
+              <SeoSettingsPage defaultTab="branding" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="logo"
+          element={
+            <ProtectedRoute permission="settings.manage">
+              <SeoSettingsPage defaultTab="branding" />
             </ProtectedRoute>
           }
         />

@@ -19,6 +19,7 @@ import TimelineSection from './TimelineSection';
 import ContactInfoSection from './ContactInfoSection';
 import ContactFormSection from './ContactFormSection';
 import SpacerSection from './SpacerSection';
+import LogoShowcaseSection from './LogoShowcaseSection';
 
 const SECTION_COMPONENTS = {
   hero: HeroSection,
@@ -41,6 +42,7 @@ const SECTION_COMPONENTS = {
   contact_info: ContactInfoSection,
   contact_form: ContactFormSection,
   spacer: SpacerSection,
+  logo_showcase: LogoShowcaseSection,
 };
 
 const TYPE_ALIASES = {
@@ -72,6 +74,12 @@ const TYPE_ALIASES = {
   'process-section': 'timeline',
   'contact-info': 'contact_info',
   'contact-form': 'contact_form',
+  'logo-showcase': 'logo_showcase',
+  'logos': 'logo_showcase',
+  'partners': 'logo_showcase',
+  'clients': 'logo_showcase',
+  'client-logos': 'logo_showcase',
+  'brand-logos': 'logo_showcase',
 };
 
 export default function SectionRenderer({ sections = null, section = null }) {

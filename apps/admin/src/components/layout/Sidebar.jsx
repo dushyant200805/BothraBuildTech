@@ -12,6 +12,7 @@ import {
   Mail,
   Image,
   Search,
+  Sparkles,
   Boxes,
   ChevronDown,
   ChevronRight,
@@ -101,9 +102,15 @@ export default function Sidebar({
       return curr === '/media' || curr.startsWith('/media/');
     }
 
-    // 4. SEO Settings
-    if (p === '/seo' || p === '/settings/seo') {
-      return curr === '/seo' || curr.startsWith('/seo') || curr === '/settings/seo';
+    // 4. Logo & SEO Settings
+    if (p === '/seo' || p === '/settings/seo' || p === '/branding' || p === '/logo') {
+      return (
+        curr === '/seo' ||
+        curr.startsWith('/seo') ||
+        curr === '/settings/seo' ||
+        curr === '/branding' ||
+        curr === '/logo'
+      );
     }
 
     // 5. Individual website pages
@@ -414,15 +421,15 @@ export default function Sidebar({
             {!isCollapsed && <span className="truncate">Media Library</span>}
           </NavLink>
 
-          {/* 10. SEO Settings */}
+          {/* 10. Logo & SEO Settings */}
           <NavLink
             to="/seo"
             onClick={() => onClose && onClose()}
             className={() => getNavItemClass(isPageActive('/seo'))}
-            title="SEO Settings"
+            title="Website Logo & SEO Settings"
           >
-            <Search className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
-            {!isCollapsed && <span className="truncate">SEO Settings</span>}
+            <Sparkles className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 text-amber-400`} />
+            {!isCollapsed && <span className="truncate">Logo & SEO</span>}
           </NavLink>
         </nav>
 

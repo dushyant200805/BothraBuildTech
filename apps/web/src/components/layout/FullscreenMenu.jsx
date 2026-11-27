@@ -3,6 +3,8 @@ import { ArrowUpRight, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { gsap } from 'gsap'
 import { useTheme } from '../../context/useTheme.js'
+import { useSiteBranding } from '../../hooks/useSiteBranding.js'
+import { resolveImageUrl } from '../../utils/url.js'
 import navigationService from '../../services/navigationService.js'
 
 const DEFAULT_LINKS = [
@@ -22,6 +24,9 @@ export default function FullscreenMenu({ open, onClose }) {
   const location = useLocation()
   const { theme, toggleTheme } = useTheme()
   const [navItems, setNavItems] = useState(DEFAULT_LINKS)
+  const branding = useSiteBranding()
+  const activeLogoUrl = theme === 'dark' && branding.logoDarkImageUrl ? branding.logoDarkImageUrl : branding.logoImageUrl
+  const brandLabel = `${branding.primaryText || 'Bothra'} ${branding.secondaryText || 'Buildtech'}`
 
   useEffect(() => {
     let mounted = true
@@ -84,9 +89,25 @@ export default function FullscreenMenu({ open, onClose }) {
     <div className={`menu-overlay ${open ? 'is-open' : ''}`} aria-hidden={!open}>
       <div className="menu-panel" ref={panelRef} inert={!open} data-lenis-prevent>
         <div className="menu-panel-top">
-          <Link className="wordmark wordmark--light" to="/" onClick={onClose}>
-            <span className="wordmark-mark">B</span>
-            <span>BOTHRA <b>BUILDTECH</b></span>
+          <Link className="wordmark wordmark--light" to="/" onClick={onClose} aria-label={`${brandLabel} home`}>
+            {branding.mode === 'image' && activeLogoUrl ? (
+              <img
+                src={resolveImageUrl(activeLogoUrl)}
+                alt={branding.altText || brandLabel}
+                className="header-custom-logo"
+                style={{ maxHeight: `${branding.logoHeight || 38}px` }}
+                onError={(e) => {
+                  e.target.style.display = 'none'
+                  const fallback = e.target.nextElementSibling
+                  if (fallback) fallback.style.display = 'inline-flex'
+                }}
+              />
+            ) : (
+              <>
+                <span className="wordmark-mark">{branding.mark || 'B'}</span>
+                <span>{branding.primaryText || 'BOTHRA'} <b>{branding.secondaryText || 'BUILDTECH'}</b></span>
+              </>
+            )}
           </Link>
           <button ref={closeRef} className="icon-button menu-close" onClick={onClose} aria-label="Close navigation">
             <X size={22} />

@@ -537,10 +537,69 @@ export default function PagesListPage() {
         ...prev,
         seo: { ...(prev.seo || {}), ogImage: url },
       }));
+    } else if (typeof mediaPickerConfig.targetField === 'string' && mediaPickerConfig.targetField.startsWith('logo_item_image_')) {
+      const itemIdx = parseInt(mediaPickerConfig.targetField.replace('logo_item_image_', ''), 10);
+      handleUpdateLogoItem(mediaPickerConfig.sectionIdx, itemIdx, 'imageUrl', url);
     } else if (mediaPickerConfig.sectionIdx !== null && mediaPickerConfig.targetField) {
       handleSectionFieldChange(mediaPickerConfig.sectionIdx, mediaPickerConfig.targetField, url);
     }
     setMediaPickerConfig({ isOpen: false, targetField: null, sectionIdx: null });
+  };
+
+  // Logo Showcase Items Handlers
+  const handleUpdateLogoItem = (sectionIdx, logoIdx, key, val) => {
+    mutateActivePage((prev) => {
+      const copy = JSON.parse(JSON.stringify(prev));
+      const sec = copy.sections[sectionIdx];
+      if (!sec.section_data) sec.section_data = {};
+      if (!Array.isArray(sec.section_data.logos)) sec.section_data.logos = [];
+      if (sec.section_data.logos[logoIdx]) {
+        sec.section_data.logos[logoIdx][key] = val;
+      }
+      return copy;
+    });
+  };
+
+  const handleAddLogoItem = (sectionIdx) => {
+    mutateActivePage((prev) => {
+      const copy = JSON.parse(JSON.stringify(prev));
+      const sec = copy.sections[sectionIdx];
+      if (!sec.section_data) sec.section_data = {};
+      if (!Array.isArray(sec.section_data.logos)) sec.section_data.logos = [];
+      sec.section_data.logos.push({
+        id: `logo_${Date.now()}`,
+        name: 'New Partner / Guild',
+        subtitle: 'Accreditation or Alliance',
+        imageUrl: '/favicon.svg',
+        link: '#',
+      });
+      return copy;
+    });
+  };
+
+  const handleRemoveLogoItem = (sectionIdx, logoIdx) => {
+    mutateActivePage((prev) => {
+      const copy = JSON.parse(JSON.stringify(prev));
+      const sec = copy.sections[sectionIdx];
+      if (sec.section_data?.logos) {
+        sec.section_data.logos.splice(logoIdx, 1);
+      }
+      return copy;
+    });
+  };
+
+  const handleMoveLogoItem = (sectionIdx, logoIdx, direction) => {
+    mutateActivePage((prev) => {
+      const copy = JSON.parse(JSON.stringify(prev));
+      const sec = copy.sections[sectionIdx];
+      const list = sec.section_data?.logos;
+      if (!Array.isArray(list)) return copy;
+      const targetIdx = direction === 'up' ? logoIdx - 1 : logoIdx + 1;
+      if (targetIdx < 0 || targetIdx >= list.length) return copy;
+      const [moved] = list.splice(logoIdx, 1);
+      list.splice(targetIdx, 0, moved);
+      return copy;
+    });
   };
 
   // Image History Handler
@@ -1082,14 +1141,24 @@ export default function PagesListPage() {
                       • {activePage.sections ? activePage.sections.length : 0} configured
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowSectionSelector(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 text-xs font-semibold transition-all shadow-xs shrink-0"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Section</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      to="/seo?tab=branding"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-xs font-semibold transition-all shrink-0"
+                      title="Customize Website Brand Logo & Header Typography"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                      <span>Change Website Logo</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setShowSectionSelector(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 text-xs font-semibold transition-all shadow-xs shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Section</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Section List Accordion */}
@@ -1396,6 +1465,143 @@ export default function PagesListPage() {
                                         className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-mono"
                                         placeholder="/about-us"
                                       />
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Logo Showcase & Partner Logos Customizer */}
+                                {(rawType === 'logo_showcase' || rawType === 'logos' || Array.isArray(data.logos)) && (
+                                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80 space-y-4">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                      <div className="flex items-center gap-2">
+                                        <Sparkles className="w-4 h-4 text-indigo-600 dark:text-amber-400" />
+                                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                                          Partner & Accreditation Logos
+                                        </h4>
+                                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200/50 dark:border-indigo-800/50">
+                                          {Array.isArray(data.logos) ? data.logos.length : 0} logos
+                                        </span>
+                                      </div>
+
+                                      <div className="flex items-center gap-2">
+                                        <select
+                                          value={data.layoutStyle || 'marquee'}
+                                          onChange={(e) => handleSectionFieldChange(idx, 'layoutStyle', e.target.value)}
+                                          className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-semibold outline-none focus:border-indigo-500"
+                                        >
+                                          <option value="marquee">Continuous Marquee</option>
+                                          <option value="grid">Responsive Grid</option>
+                                        </select>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => handleAddLogoItem(idx)}
+                                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition-all"
+                                        >
+                                          <Plus className="w-3.5 h-3.5" />
+                                          <span>Add Logo</span>
+                                        </button>
+                                      </div>
+                                    </div>
+
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                                      Display client, partner, or accreditation logos on your website in an animated continuous ticker or responsive grid. Click on any thumbnail to select from Media Library.
+                                    </p>
+
+                                    {/* Logos List */}
+                                    <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                                      {Array.isArray(data.logos) && data.logos.length > 0 ? (
+                                        data.logos.map((logoItem, lIdx, arr) => (
+                                          <div
+                                            key={logoItem.id || lIdx}
+                                            className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3 text-xs"
+                                          >
+                                            <div className="flex items-center gap-2">
+                                              <div className="flex flex-col gap-0.5">
+                                                <button
+                                                  type="button"
+                                                  disabled={lIdx === 0}
+                                                  onClick={() => handleMoveLogoItem(idx, lIdx, 'up')}
+                                                  className="p-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-20"
+                                                  title="Move Up"
+                                                >
+                                                  <ChevronUp className="w-3 h-3" />
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  disabled={lIdx === arr.length - 1}
+                                                  onClick={() => handleMoveLogoItem(idx, lIdx, 'down')}
+                                                  className="p-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-20"
+                                                  title="Move Down"
+                                                >
+                                                  <ChevronDown className="w-3 h-3" />
+                                                </button>
+                                              </div>
+
+                                              {/* Logo Image Preview & Media Picker */}
+                                              <div className="relative group w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center overflow-hidden shrink-0">
+                                                <img
+                                                  src={resolveImageUrl(logoItem.imageUrl || '/favicon.svg')}
+                                                  alt={logoItem.name}
+                                                  className="w-7 h-7 object-contain"
+                                                  onError={(e) => {
+                                                    e.target.onerror = null;
+                                                    e.target.src = '/favicon.svg';
+                                                  }}
+                                                />
+                                                <button
+                                                  type="button"
+                                                  onClick={() => openMediaPickerFor(idx, `logo_item_image_${lIdx}`)}
+                                                  className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity"
+                                                  title="Change Logo Image via Media Library"
+                                                >
+                                                  <ImageIcon className="w-3.5 h-3.5" />
+                                                </button>
+                                              </div>
+                                            </div>
+
+                                            {/* Inputs for Name, Subtitle, and Link */}
+                                            <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2 min-w-0">
+                                              <input
+                                                type="text"
+                                                value={logoItem.name || ''}
+                                                onChange={(e) => handleUpdateLogoItem(idx, lIdx, 'name', e.target.value)}
+                                                placeholder="Partner / Guild Name"
+                                                className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-semibold outline-none focus:border-indigo-500"
+                                              />
+                                              <input
+                                                type="text"
+                                                value={logoItem.subtitle || ''}
+                                                onChange={(e) => handleUpdateLogoItem(idx, lIdx, 'subtitle', e.target.value)}
+                                                placeholder="Accreditation / Certification"
+                                                className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 outline-none focus:border-indigo-500"
+                                              />
+                                            </div>
+
+                                            {/* Delete Logo Button */}
+                                            <button
+                                              type="button"
+                                              onClick={() => handleRemoveLogoItem(idx, lIdx)}
+                                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors shrink-0"
+                                              title="Remove Logo"
+                                            >
+                                              <Trash2 className="w-3.5 h-3.5" />
+                                            </button>
+                                          </div>
+                                        ))
+                                      ) : (
+                                        <div className="p-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-center">
+                                          <p className="text-xs text-slate-500">No logos added to this section yet.</p>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleAddLogoItem(idx)}
+                                            className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold"
+                                          >
+                                            <Plus className="w-3 h-3" />
+                                            <span>Add First Logo</span>
+                                          </button>
+                                        </div>
+                                      )}
                                     </div>
                                   </div>
                                 )}

@@ -51,7 +51,34 @@
 
 .typewriter-heading__reserve { visibility: hidden; }
 
+@keyframes logo-ticker {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-logo-ticker {
+  display: flex;
+  width: max-content;
+  animation: logo-ticker 35s linear infinite;
+}
+
+.animate-logo-ticker:hover {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .typewriter-cursor { animation: none; }
   .page-transition { display: none; }
+  .animate-logo-ticker { animation: none; }
+}
+
+.header-custom-logo {
+  display: block;
+  max-height: 44px;
+  width: auto;
+  object-fit: contain;
+  transition: opacity .2s ease, transform .2s ease;
+}
+.header-custom-logo:hover {
+  opacity: .92;
 }

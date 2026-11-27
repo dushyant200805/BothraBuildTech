@@ -23,6 +23,7 @@ export const SECTION_TYPES = {
   CONTACT_INFO: 'contact_info',
   CONTACT_FORM: 'contact_form',
   SPACER: 'spacer',
+  LOGO_SHOWCASE: 'logo_showcase',
 };
 
 export const SECTION_DEFINITIONS = [
@@ -253,6 +254,26 @@ export const SECTION_DEFINITIONS = [
       dividerStyle: 'solid', // solid, dashed, muted
     },
   },
+  {
+    type: SECTION_TYPES.LOGO_SHOWCASE,
+    label: 'Logo Showcase & Partner Grid',
+    description: 'Continuous marquee or responsive grid showcasing partner, client, accreditation, or brand logos.',
+    defaultData: {
+      heading: 'Industry Alliances, Accreditations & Client Partners',
+      subheading: 'Verified Standards & Guild Partners',
+      description: 'Engineering landmarks developed in compliance with world-class environmental, safety, and structural benchmarks.',
+      layoutStyle: 'marquee', // marquee, grid
+      speed: 'normal',
+      logos: [
+        { id: 'logo_igbc', name: 'IGBC Green Building', subtitle: 'Platinum Certification Partner', imageUrl: '/favicon.svg', link: '#' },
+        { id: 'logo_credai', name: 'CREDAI Rajasthan', subtitle: 'Apex Real Estate Guild Member', imageUrl: '/favicon.svg', link: '#' },
+        { id: 'logo_leed', name: 'LEED Certified', subtitle: 'Gold Rating Sustainable Standard', imageUrl: '/favicon.svg', link: '#' },
+        { id: 'logo_iso', name: 'ISO 9001:2015', subtitle: 'Structural Quality Management', imageUrl: '/favicon.svg', link: '#' },
+        { id: 'logo_rera', name: 'RERA Rajasthan', subtitle: 'Verified Infrastructure Compliance', imageUrl: '/favicon.svg', link: '#' },
+        { id: 'logo_bothra_intl', name: 'Bothra International', subtitle: 'Global Agro & EPC Alliance', imageUrl: '/favicon.svg', link: '#' },
+      ],
+    },
+  },
 ];
 
 export const PAGE_TEMPLATES = [
@@ -273,6 +294,7 @@ export const PAGE_TEMPLATES = [
       SECTION_TYPES.TIMELINE,
       SECTION_TYPES.GROUP_COMPANIES,
       SECTION_TYPES.FOUNDERS,
+      SECTION_TYPES.LOGO_SHOWCASE,
       SECTION_TYPES.CTA,
     ],
   },
