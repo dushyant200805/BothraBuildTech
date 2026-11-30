@@ -770,10 +770,16 @@ export async function apiRequest(endpoint, options = {}) {
 
   // 12. Client Inquiries & Leads Desk
   if (cleanEndpoint.includes('/inquiries')) {
-    let items = getStoredItems('inquiries', SEED_INQUIRIES);
-    if (!Array.isArray(items) || items.length === 0) {
-      items = [...SEED_INQUIRIES];
-      setStoredItems('inquiries', items);
+    const FAKE_IDS = new Set(['inq_101', 'inq_102', 'inq_103', 'inq_104', 'inq_105', 'inq_106']);
+    let items = getStoredItems('inquiries', []);
+    if (Array.isArray(items)) {
+      const genuine = items.filter((item) => !FAKE_IDS.has(String(item.id)));
+      if (genuine.length !== items.length) {
+        items = genuine;
+        setStoredItems('inquiries', items);
+      }
+    } else {
+      items = [];
     }
 
     if (method === 'GET') {
@@ -844,7 +850,11 @@ export async function apiRequest(endpoint, options = {}) {
     if (method === 'DELETE') {
       const idMatch = cleanEndpoint.match(/\/inquiries\/([^/?]+)/);
       const id = idMatch ? idMatch[1] : null;
-      items = items.filter((i) => String(i.id) !== String(id));
+      if (id && id !== 'all') {
+        items = items.filter((i) => String(i.id) !== String(id));
+      } else {
+        items = [];
+      }
       setStoredItems('inquiries', items);
       return { success: true };
     }

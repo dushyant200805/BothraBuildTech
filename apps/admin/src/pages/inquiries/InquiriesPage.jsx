@@ -277,6 +277,25 @@ export default function InquiriesPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            {inquiries.length > 0 && (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (window.confirm('Are you sure you want to clear all inquiries from the desk? This action cannot be undone.')) {
+                    await inquiriesService.clearAllInquiries();
+                    setInquiries([]);
+                    setSelectedInquiry(null);
+                    showToast('All inquiries have been cleared.');
+                  }
+                }}
+                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-semibold text-xs border border-rose-500/30 transition-all shadow-sm"
+                title="Clear all recorded inquiries"
+              >
+                <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                <span>Clear All</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => inquiriesService.exportToCsv(filteredInquiries)}
