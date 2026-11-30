@@ -434,7 +434,7 @@ app.get('/api/v1/public/pages/:slug', async (req, res) => {
 // Inquiries Submission
 app.post(['/api/v1/public/inquiries', '/api/v1/inquiries'], async (req, res) => {
   try {
-    const { name, email, phone, company, message, category, honeypot } = req.body;
+    const { name, email, phone, company, message, category, project, budget, location, subject, source, honeypot } = req.body;
     if (honeypot) return res.json({ success: true, message: 'Thank you for reaching out.' }); // Spam trap
 
     if (!name || !email || !message) {
@@ -447,17 +447,30 @@ app.post(['/api/v1/public/inquiries', '/api/v1/inquiries'], async (req, res) => 
       email,
       phone: phone || '',
       company: company || '',
+      subject: subject || `${project || category || 'Inquiry'} from ${name}`,
       message,
-      category: category || 'General Inquiry',
+      category: category || project || 'General Inquiry',
+      project: project || category || 'General Inquiry',
+      budget: budget || 'To be discussed',
+      location: location || 'Rajasthan / NCR',
+      source: source || 'Contact Us Page (/contact)',
       status: 'new',
       createdAt: new Date(),
+      notes: [
+        {
+          id: 'note_' + Date.now(),
+          author: 'System',
+          text: 'Submitted directly from website contact desk.',
+          createdAt: new Date(),
+        },
+      ],
     };
 
     const InquiryMod = await getCollection('inquiries');
     if (InquiryMod) {
       await InquiryMod.create(item);
     } else {
-      const inquiries = getLocalItems('inquiries');
+      const inquiries = getLocalItems('inquiries') || [];
       inquiries.unshift(item);
       setLocalItems('inquiries', inquiries);
     }
@@ -466,6 +479,7 @@ app.post(['/api/v1/public/inquiries', '/api/v1/inquiries'], async (req, res) => 
       success: true,
       message: 'Inquiry received successfully. Our engineering desk will connect with you shortly.',
       id: item.id,
+      data: item,
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -1524,30 +1538,156 @@ app.post('/api/v1/admin/assets/:id/restore-version', authenticateAdmin, async (r
 
 // Inquiries Admin CRUD
 app.get('/api/v1/admin/inquiries', authenticateAdmin, async (req, res) => {
-  const InquiryMod = await getCollection('inquiries');
-  if (InquiryMod) {
-    const list = await InquiryMod.find().sort({ createdAt: -1 });
-    return res.json({ success: true, data: list });
+  try {
+    const InquiryMod = await getCollection('inquiries');
+    let list = [];
+    if (InquiryMod) {
+      list = await InquiryMod.find().sort({ createdAt: -1 });
+    } else {
+      list = getLocalItems('inquiries') || [];
+    }
+
+    const { status, search } = req.query;
+    let filtered = [...list];
+    if (status && status !== 'all') {
+      filtered = filtered.filter((i) => i.status === status);
+    }
+    if (search) {
+      const q = search.toLowerCase();
+      filtered = filtered.filter(
+        (i) =>
+          (i.name || '').toLowerCase().includes(q) ||
+          (i.company || '').toLowerCase().includes(q) ||
+          (i.email || '').toLowerCase().includes(q) ||
+          (i.phone || '').toLowerCase().includes(q) ||
+          (i.subject || '').toLowerCase().includes(q) ||
+          (i.message || '').toLowerCase().includes(q) ||
+          (i.project || '').toLowerCase().includes(q)
+      );
+    }
+
+    return res.json({
+      success: true,
+      data: filtered,
+      total: filtered.length,
+      counts: {
+        all: list.length,
+        new: list.filter((i) => i.status === 'new').length,
+        in_discussion: list.filter((i) => i.status === 'in_discussion').length,
+        contacted: list.filter((i) => i.status === 'contacted').length,
+        converted: list.filter((i) => i.status === 'converted').length,
+        archived: list.filter((i) => i.status === 'archived').length,
+      },
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
   }
-  return res.json({ success: true, data: getLocalItems('inquiries') });
+});
+
+app.post('/api/v1/admin/inquiries', authenticateAdmin, async (req, res) => {
+  try {
+    const body = req.body;
+    const item = {
+      id: 'inq_' + Date.now(),
+      name: body.name || 'Website Visitor',
+      email: body.email || '',
+      phone: body.phone || '',
+      company: body.company || '',
+      subject: body.subject || `${body.project || 'Inquiry'} from ${body.name || 'Client'}`,
+      message: body.message || '',
+      project: body.project || 'General Inquiry',
+      budget: body.budget || 'To be discussed',
+      location: body.location || 'Rajasthan / NCR',
+      source: body.source || 'Manual / Office Entry',
+      status: body.status || 'new',
+      createdAt: new Date(),
+      notes: body.notes || [],
+    };
+
+    const InquiryMod = await getCollection('inquiries');
+    if (InquiryMod) {
+      const created = await InquiryMod.create(item);
+      return res.status(201).json({ success: true, data: created });
+    }
+    const list = getLocalItems('inquiries') || [];
+    list.unshift(item);
+    setLocalItems('inquiries', list);
+    return res.status(201).json({ success: true, data: item });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 app.put('/api/v1/admin/inquiries/:id', authenticateAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    const { status } = req.body;
+    const { status, ...rest } = req.body;
     const InquiryMod = await getCollection('inquiries');
     if (InquiryMod) {
-      const updated = await InquiryMod.findByIdAndUpdate(id, { status }, { new: true });
+      const updated = await InquiryMod.findOneAndUpdate(
+        { $or: [{ _id: id }, { id }] },
+        { status, ...rest },
+        { new: true }
+      );
       return res.json({ success: true, data: updated });
     }
 
-    const list = getLocalItems('inquiries');
+    const list = getLocalItems('inquiries') || [];
     const index = list.findIndex((i) => i.id === id || i._id === id);
     if (index === -1) return res.status(404).json({ success: false, message: 'Inquiry not found' });
-    list[index].status = status;
+    list[index] = { ...list[index], status: status || list[index].status, ...rest };
     setLocalItems('inquiries', list);
     return res.json({ success: true, data: list[index] });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/v1/admin/inquiries/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const InquiryMod = await getCollection('inquiries');
+    if (InquiryMod) {
+      await InquiryMod.findOneAndDelete({ $or: [{ _id: id }, { id }] });
+      return res.json({ success: true });
+    }
+    const list = getLocalItems('inquiries') || [];
+    const filtered = list.filter((i) => i.id !== id && i._id !== id);
+    setLocalItems('inquiries', filtered);
+    return res.json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/v1/admin/inquiries/:id/notes', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { text, author = 'Administrator' } = req.body;
+    const newNote = {
+      id: 'note_' + Date.now(),
+      author,
+      text,
+      createdAt: new Date(),
+    };
+
+    const InquiryMod = await getCollection('inquiries');
+    if (InquiryMod) {
+      const item = await InquiryMod.findOne({ $or: [{ _id: id }, { id }] });
+      if (!item) return res.status(404).json({ success: false, message: 'Inquiry not found' });
+      item.notes = item.notes || [];
+      item.notes.push(newNote);
+      await item.save();
+      return res.json({ success: true, data: item });
+    }
+
+    const list = getLocalItems('inquiries') || [];
+    const idx = list.findIndex((i) => i.id === id || i._id === id);
+    if (idx === -1) return res.status(404).json({ success: false, message: 'Inquiry not found' });
+    list[idx].notes = list[idx].notes || [];
+    list[idx].notes.push(newNote);
+    setLocalItems('inquiries', list);
+    return res.json({ success: true, data: list[idx] });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

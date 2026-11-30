@@ -1,5 +1,5 @@
 // Resilient Admin API Client with Dual Backend & Local Fallback Store
-import { SEED_FALLBACK, SEED_VERSIONS } from './fallbackData';
+import { SEED_FALLBACK, SEED_VERSIONS, SEED_INQUIRIES } from './fallbackData';
 
 export function getApiBaseUrl() {
   if (import.meta.env.VITE_API_BASE_URL) {
@@ -766,6 +766,88 @@ export async function apiRequest(endpoint, options = {}) {
         recent_pages: pages.slice(0, 5),
       },
     };
+  }
+
+  // 12. Client Inquiries & Leads Desk
+  if (cleanEndpoint.includes('/inquiries')) {
+    let items = getStoredItems('inquiries', SEED_INQUIRIES);
+    if (!Array.isArray(items) || items.length === 0) {
+      items = [...SEED_INQUIRIES];
+      setStoredItems('inquiries', items);
+    }
+
+    if (method === 'GET') {
+      const idMatch = cleanEndpoint.match(/\/inquiries\/([^/?]+)/);
+      if (idMatch && idMatch[1] !== 'undefined' && idMatch[1] !== 'all') {
+        const item = items.find((i) => String(i.id) === idMatch[1]);
+        return { success: true, data: item || null };
+      }
+
+      return {
+        success: true,
+        data: items,
+        total: items.length,
+        counts: {
+          all: items.length,
+          new: items.filter((i) => i.status === 'new').length,
+          in_discussion: items.filter((i) => i.status === 'in_discussion').length,
+          contacted: items.filter((i) => i.status === 'contacted').length,
+          converted: items.filter((i) => i.status === 'converted').length,
+          archived: items.filter((i) => i.status === 'archived').length,
+        },
+      };
+    }
+
+    if (method === 'POST') {
+      const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
+      const newInquiry = {
+        id: body.id || `inq_${Date.now()}`,
+        name: body.name || 'Website Visitor',
+        company: body.company || 'Private Client',
+        email: body.email || '',
+        phone: body.phone || '',
+        subject: body.subject || `${body.project || 'Inquiry'} from ${body.name || 'Client'}`,
+        message: body.message || '',
+        project: body.project || body.category || 'General Inquiry',
+        budget: body.budget || 'To be discussed',
+        location: body.location || 'Rajasthan / NCR',
+        source: body.source || 'Website Contact Form',
+        status: body.status || 'new',
+        createdAt: body.createdAt || new Date().toISOString(),
+        notes: body.notes || [
+          {
+            id: `note_${Date.now()}`,
+            author: 'System',
+            text: 'Submitted directly from website contact desk.',
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      };
+      items.unshift(newInquiry);
+      setStoredItems('inquiries', items);
+      return { success: true, data: newInquiry };
+    }
+
+    if (method === 'PUT') {
+      const idMatch = cleanEndpoint.match(/\/inquiries\/([^/?]+)/);
+      const id = idMatch ? idMatch[1] : null;
+      const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
+      const idx = items.findIndex((i) => String(i.id) === String(id));
+      if (idx >= 0) {
+        items[idx] = { ...items[idx], ...body, updatedAt: new Date().toISOString() };
+        setStoredItems('inquiries', items);
+        return { success: true, data: items[idx] };
+      }
+      return { success: false, message: 'Inquiry not found' };
+    }
+
+    if (method === 'DELETE') {
+      const idMatch = cleanEndpoint.match(/\/inquiries\/([^/?]+)/);
+      const id = idMatch ? idMatch[1] : null;
+      items = items.filter((i) => String(i.id) !== String(id));
+      setStoredItems('inquiries', items);
+      return { success: true };
+    }
   }
 
   // Default fallback for any other GET endpoint

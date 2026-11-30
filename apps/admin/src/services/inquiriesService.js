@@ -176,7 +176,7 @@ export const inquiriesService = {
   async getInquiries(params = {}) {
     try {
       const res = await apiClient.get('/admin/inquiries', { params });
-      if (res && res.success && Array.isArray(res.data)) {
+      if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
         return res;
       }
     } catch {}

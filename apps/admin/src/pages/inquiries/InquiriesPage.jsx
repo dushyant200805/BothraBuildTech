@@ -102,14 +102,26 @@ export default function InquiriesPage() {
   useEffect(() => {
     loadData();
 
-    // Listen for live inquiry submissions from website in real time
+    // Listen for live inquiry submissions from website in real time (same tab)
     const handleUpdate = (e) => {
       if (e.detail?.key === 'inquiries') {
         loadData();
       }
     };
     window.addEventListener('bothra_cms_update', handleUpdate);
-    return () => window.removeEventListener('bothra_cms_update', handleUpdate);
+
+    // Listen for cross-tab inquiries submissions (e.g., visitor on public website tab)
+    const handleStorage = (e) => {
+      if (e.key === 'bothra_admin_inquiries') {
+        loadData();
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+
+    return () => {
+      window.removeEventListener('bothra_cms_update', handleUpdate);
+      window.removeEventListener('storage', handleStorage);
+    };
   }, []);
 
   const showToast = (message, type = 'success') => {

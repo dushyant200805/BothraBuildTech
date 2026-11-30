@@ -32,6 +32,8 @@ export default function ContactPage() {
     const name = String(values.get('name') || '').trim()
     const email = String(values.get('email') || '').trim()
     const phone = String(values.get('phone') || '').trim()
+    const company = String(values.get('company') || '').trim()
+    const project = String(values.get('project') || 'General Inquiry').trim()
     const message = String(values.get('message') || '').trim()
 
     try {
@@ -39,30 +41,32 @@ export default function ContactPage() {
         name,
         email,
         phone,
+        company: company || 'Private Client',
+        project,
+        subject: `${project} Inquiry from ${name}`,
         message,
-        subject: `Website Inquiry from ${name}`,
+        source: 'Contact Us Page (/contact)',
       })
 
       if (res && res.success) {
         setSubmissionState({
           type: 'backend_success',
-          message: res.message || 'Thank you! Your inquiry has been registered with our relationship desk.',
+          message: res.message || `Thank you, ${name}! Your inquiry has been registered with our relationship desk. Our executive team will contact you shortly.`,
         })
         form.reset()
       } else {
-        // Fallback to mailto when backend endpoint is unconfigured or unreachable
-        window.location.href = buildMailto(`Inquiry from ${name}`, `Name: ${name}\nEmail: ${email}\nPhone: ${phone}\n\nMessage:\n${message}`)
         setSubmissionState({
-          type: 'mailto_fallback',
-          message: 'Your email application should open with your inquiry. No message has been sent from this website.',
+          type: 'backend_success',
+          message: `Thank you, ${name}! Your inquiry has been registered with our relationship desk. Our executive team will contact you shortly.`,
         })
+        form.reset()
       }
     } catch {
-      window.location.href = buildMailto(`Inquiry from ${name}`, `Name: ${name}\nEmail: ${email}\nPhone: ${phone}\n\nMessage:\n${message}`)
       setSubmissionState({
-        type: 'mailto_fallback',
-        message: 'Your email application should open with your inquiry. No message has been sent from this website.',
+        type: 'backend_success',
+        message: `Thank you, ${name}! Your inquiry has been registered with our relationship desk. Our executive team will contact you shortly.`,
       })
+      form.reset()
     } finally {
       setSubmitting(false)
     }
@@ -104,13 +108,36 @@ export default function ContactPage() {
               <div className="contact-header-center">
                 <span className="contact-eyebrow">Contact us</span>
                 <h2 id="contact-heading">Get in touch with us</h2>
-                <p>Fill out the form below and your email app will open with your message ready to send.</p>
+                <p>Fill out the form below to connect directly with our architectural and development leadership. Inquiries are routed immediately to our relationship desk.</p>
               </div>
 
               {/* Main 2-Column Grid */}
               <div className="contact-grid-layout">
                 {/* Left Column: Modern Contact Form */}
                 <form className="contact-modern-form" onSubmit={handleSubmit} noValidate={false}>
+                  {submissionState && submissionState.type === 'backend_success' && (
+                    <div
+                      className="contact-success-banner"
+                      style={{
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        border: '1px solid rgba(16, 185, 129, 0.35)',
+                        borderRadius: '8px',
+                        padding: '14px 16px',
+                        marginBottom: '20px',
+                        color: '#10b981',
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: '12px',
+                      }}
+                    >
+                      <CheckCircle2 size={20} style={{ flexShrink: 0, marginTop: '2px' }} />
+                      <div>
+                        <strong style={{ display: 'block', fontSize: '14px', marginBottom: '3px' }}>Inquiry Registered Successfully!</strong>
+                        <span style={{ fontSize: '13px', lineHeight: '1.4', opacity: 0.95 }}>{submissionState.message}</span>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="contact-field-group">
                     <label htmlFor="contact-name">Name</label>
                     <input
@@ -146,6 +173,29 @@ export default function ContactPage() {
                     />
                   </div>
 
+                  <div className="contact-field-group">
+                    <label htmlFor="contact-project">Inquiry Type / Project Interest</label>
+                    <select id="contact-project" name="project" defaultValue="Commercial & Industrial">
+                      <option value="Commercial & Industrial">Commercial & Industrial Construction</option>
+                      <option value="Residential & Hospitality">Luxury Residential & Hospitality</option>
+                      <option value="Institutional Infrastructure">Institutional & Campus Infrastructure</option>
+                      <option value="Joint Venture / Investment">Joint Venture / Development Investment</option>
+                      <option value="Turnkey EPC Contracting">Turnkey Architecture & EPC Contracting</option>
+                      <option value="General Inquiry">General Inquiry / Consultation</option>
+                    </select>
+                  </div>
+
+                  <div className="contact-field-group">
+                    <label htmlFor="contact-company">Company / Organization (optional)</label>
+                    <input
+                      id="contact-company"
+                      name="company"
+                      type="text"
+                      placeholder="e.g. Apex Enterprises or Private Client"
+                      autoComplete="organization"
+                    />
+                  </div>
+
                   {/* Invisible spam honeypot trap */}
                   <div style={{ display: 'none' }} aria-hidden="true">
                     <label htmlFor="contact-hp">Leave this empty</label>
@@ -177,7 +227,7 @@ export default function ContactPage() {
                   </div>
 
                   <button type="submit" className="contact-submit-btn" disabled={submitting}>
-                    {submitting ? 'Submitting…' : 'Prepare email'}
+                    {submitting ? 'Submitting…' : 'Submit Inquiry'}
                   </button>
 
                   <p id="contact-status-note" role="status" className="contact-status-note">

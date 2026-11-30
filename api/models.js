@@ -106,17 +106,24 @@ const PageSchema = new mongoose.Schema(
 // 6. Inquiries Schema
 const InquirySchema = new mongoose.Schema(
   {
+    id: { type: String },
     name: { type: String, required: true },
     email: { type: String, required: true },
     phone: { type: String, default: '' },
     company: { type: String, default: '' },
+    subject: { type: String, default: '' },
     message: { type: String, required: true },
     category: { type: String, default: 'General Inquiry' },
+    project: { type: String, default: 'General Inquiry' },
+    budget: { type: String, default: 'To be discussed' },
+    location: { type: String, default: 'Rajasthan / NCR' },
+    source: { type: String, default: 'Website Contact Desk' },
     status: {
       type: String,
-      enum: ['new', 'in_review', 'resolved', 'archived'],
+      enum: ['new', 'in_discussion', 'contacted', 'converted', 'archived', 'in_review', 'resolved'],
       default: 'new',
     },
+    notes: { type: Array, default: [] },
     ip: { type: String, default: '' },
   },
   { timestamps: true }
