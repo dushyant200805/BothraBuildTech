@@ -67,7 +67,6 @@ export default function InquiriesPage() {
   // Modals & detail view
   const [selectedInquiry, setSelectedInquiry] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [newNoteText, setNewNoteText] = useState('');
   const [notification, setNotification] = useState(null);
 
   // New lead form state
@@ -196,21 +195,6 @@ export default function InquiriesPage() {
         }
         showToast('Inquiry record deleted successfully');
       }
-    }
-  };
-
-  // Add Note Handler
-  const handleAddNote = async (e) => {
-    e.preventDefault();
-    if (!newNoteText.trim() || !selectedInquiry) return;
-    const res = await inquiriesService.addNote(selectedInquiry.id, newNoteText.trim());
-    if (res.success) {
-      setSelectedInquiry(res.data);
-      setInquiries((prev) =>
-        prev.map((item) => (item.id === selectedInquiry.id ? res.data : item))
-      );
-      setNewNoteText('');
-      showToast('Internal note appended to inquiry history');
     }
   };
 
@@ -725,53 +709,6 @@ export default function InquiriesPage() {
                 <p className="text-slate-700 dark:text-slate-300 text-xs leading-relaxed max-h-16 overflow-y-auto whitespace-pre-wrap">
                   {selectedInquiry.message || 'No description provided.'}
                 </p>
-              </div>
-
-              {/* Internal Notes Section */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                    Internal Follow-Up Notes ({selectedInquiry.notes?.length || 0})
-                  </span>
-                  <span className="text-[9px] text-slate-400">Admin eyes only</span>
-                </div>
-
-                {/* Add Note Input Form */}
-                <form onSubmit={handleAddNote} className="flex gap-2">
-                  <input
-                    type="text"
-                    value={newNoteText}
-                    onChange={(e) => setNewNoteText(e.target.value)}
-                    placeholder="Add follow-up notes (e.g. Sent brochure, quote agreed)..."
-                    className="flex-1 px-2.5 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
-                  />
-                  <button
-                    type="submit"
-                    className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shrink-0"
-                  >
-                    Add Note
-                  </button>
-                </form>
-
-                {/* Notes History */}
-                {selectedInquiry.notes?.length > 0 && (
-                  <div className="space-y-1 max-h-16 overflow-y-auto">
-                    {selectedInquiry.notes.map((note) => (
-                      <div
-                        key={note.id}
-                        className="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/80 text-[11px] flex items-center justify-between gap-2"
-                      >
-                        <p className="text-slate-700 dark:text-slate-300 truncate">
-                          <strong className="text-indigo-600 dark:text-amber-400 mr-1.5">{note.author || 'Staff'}:</strong>
-                          {note.text}
-                        </p>
-                        <span className="text-[9px] text-slate-400 shrink-0">
-                          {new Date(note.createdAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             </div>
 
