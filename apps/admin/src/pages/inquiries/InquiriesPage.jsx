@@ -634,20 +634,20 @@ export default function InquiriesPage() {
       {/* MODAL 1: FULL INQUIRY DETAILS & INTERNAL TEAM NOTES DRAWER */}
       {/* ========================================================================= */}
       {selectedInquiry && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/75 backdrop-blur-sm animate-fade-in overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl overflow-hidden my-auto">
             {/* Modal Header */}
-            <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
-              <div>
+            <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+              <div className="min-w-0 pr-2">
                 <span className="text-[10px] font-mono uppercase tracking-widest text-indigo-600 dark:text-amber-400 font-bold block">
                   Client Reach Out Dossier
                 </span>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                <div className="flex items-center gap-2 mt-0.5 min-w-0">
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white truncate">
                     {selectedInquiry.name}
                   </h2>
                   {selectedInquiry.company && (
-                    <span className="text-xs text-slate-500 font-medium truncate max-w-[200px]">
+                    <span className="text-xs text-slate-500 font-medium truncate max-w-[180px]">
                       • {selectedInquiry.company}
                     </span>
                   )}
@@ -656,7 +656,7 @@ export default function InquiriesPage() {
               <button
                 type="button"
                 onClick={() => setSelectedInquiry(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
                 title="Close dossier"
               >
                 <X className="w-5 h-5" />
@@ -664,58 +664,60 @@ export default function InquiriesPage() {
             </div>
 
             {/* Modal Compact Body */}
-            <div className="px-5 py-4 overflow-y-auto space-y-3.5 flex-1 text-xs">
-              {/* Direct Quick Contact Toolbar: WhatsApp & Email (Call option removed) */}
-              <div className="grid grid-cols-2 gap-2.5">
+            <div className="px-4 py-3 overflow-y-auto space-y-2.5 flex-1 min-h-0 text-xs">
+              {/* Direct Quick Contact Toolbar: WhatsApp & Email (Compact single-line) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {selectedInquiry.phone ? (
                   <a
                     href={getWhatsAppUrl(selectedInquiry.phone, selectedInquiry.name)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-2.5 transition-colors shadow-xs"
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold flex items-center justify-between gap-2 transition-colors text-xs shadow-xs"
                     title={`Open WhatsApp chat with ${selectedInquiry.phone}`}
                   >
-                    <MessageCircle className="w-4 h-4 shrink-0 text-white" />
-                    <div className="text-left leading-tight truncate">
-                      <span className="block text-xs font-bold text-white">Chat on WhatsApp</span>
-                      <span className="text-[10px] font-mono font-normal opacity-90 truncate block text-emerald-100">{selectedInquiry.phone}</span>
-                    </div>
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <MessageCircle className="w-3.5 h-3.5 shrink-0 text-white" />
+                      <span className="truncate">WhatsApp: <strong className="font-mono">{selectedInquiry.phone}</strong></span>
+                    </span>
+                    <ExternalLink className="w-3 h-3 shrink-0 opacity-70" />
                   </a>
                 ) : (
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-400 text-xs text-center flex items-center justify-center">
-                    No WhatsApp / Phone
+                  <div className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/60 text-slate-400 text-xs flex items-center gap-1.5">
+                    <MessageCircle className="w-3.5 h-3.5 shrink-0 opacity-40" />
+                    <span>No WhatsApp / Phone</span>
                   </div>
                 )}
 
                 {selectedInquiry.email ? (
                   <a
                     href={`mailto:${selectedInquiry.email}?subject=Re: ${encodeURIComponent(selectedInquiry.subject || 'Bothra Buildtech Consultation')}`}
-                    className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/60 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 font-bold flex items-center gap-2.5 hover:bg-indigo-100 dark:hover:bg-indigo-900 transition-colors"
+                    className="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/60 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 font-semibold flex items-center justify-between gap-2 hover:bg-indigo-100 dark:hover:bg-indigo-900 transition-colors text-xs"
                     title={`Email ${selectedInquiry.email}`}
                   >
-                    <Mail className="w-4 h-4 shrink-0 text-indigo-500 dark:text-indigo-400" />
-                    <div className="text-left leading-tight truncate">
-                      <span className="block text-xs font-bold">Send Email</span>
-                      <span className="text-[10px] font-normal opacity-90 truncate block max-w-[140px]">{selectedInquiry.email}</span>
-                    </div>
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <Mail className="w-3.5 h-3.5 shrink-0 text-indigo-500 dark:text-indigo-400" />
+                      <span className="truncate">Email: {selectedInquiry.email}</span>
+                    </span>
+                    <ExternalLink className="w-3 h-3 shrink-0 opacity-70" />
                   </a>
                 ) : (
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-400 text-xs text-center flex items-center justify-center">
-                    No Email Address
+                  <div className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/60 text-slate-400 text-xs flex items-center gap-1.5">
+                    <Mail className="w-3.5 h-3.5 shrink-0 opacity-40" />
+                    <span>No Email Address</span>
                   </div>
                 )}
               </div>
 
               {/* Inquiry Metadata Strip */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200/60 dark:border-slate-800 text-[11px]">
+              <div className="grid grid-cols-4 gap-2 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950/40 border border-slate-200/60 dark:border-slate-800 text-[11px]">
                 <div>
-                  <span className="text-[9px] text-slate-400 font-bold uppercase block">Project Scope</span>
+                  <span className="text-[9px] text-slate-400 font-bold uppercase block">Scope</span>
                   <span className="font-semibold text-slate-900 dark:text-white mt-0.5 truncate block">
                     {selectedInquiry.project || 'General'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[9px] text-slate-400 font-bold uppercase block">Budget Est.</span>
+                  <span className="text-[9px] text-slate-400 font-bold uppercase block">Budget</span>
                   <span className="font-semibold text-amber-600 dark:text-amber-400 mt-0.5 truncate block">
                     {selectedInquiry.budget || 'Undisclosed'}
                   </span>
@@ -735,19 +737,19 @@ export default function InquiriesPage() {
               </div>
 
               {/* Client Message Description */}
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-1">
-                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+              <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-0.5">
+                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
                   {selectedInquiry.subject || 'Client Inquiry Message'}
                 </span>
-                <p className="text-slate-700 dark:text-slate-300 text-xs leading-relaxed max-h-24 overflow-y-auto whitespace-pre-wrap">
+                <p className="text-slate-700 dark:text-slate-300 text-xs leading-relaxed max-h-16 overflow-y-auto whitespace-pre-wrap">
                   {selectedInquiry.message || 'No description provided.'}
                 </p>
               </div>
 
               {/* Internal Notes Section */}
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
                     Internal Follow-Up Notes ({selectedInquiry.notes?.length || 0})
                   </span>
                   <span className="text-[9px] text-slate-400">Admin eyes only</span>
@@ -760,11 +762,11 @@ export default function InquiriesPage() {
                     value={newNoteText}
                     onChange={(e) => setNewNoteText(e.target.value)}
                     placeholder="Add follow-up notes (e.g. Sent brochure, quote agreed)..."
-                    className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                    className="flex-1 px-2.5 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                   />
                   <button
                     type="submit"
-                    className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shrink-0"
+                    className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shrink-0"
                   >
                     Add Note
                   </button>
@@ -772,11 +774,11 @@ export default function InquiriesPage() {
 
                 {/* Notes History */}
                 {selectedInquiry.notes?.length > 0 && (
-                  <div className="space-y-1 max-h-24 overflow-y-auto">
+                  <div className="space-y-1 max-h-16 overflow-y-auto">
                     {selectedInquiry.notes.map((note) => (
                       <div
                         key={note.id}
-                        className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/80 text-[11px] flex items-center justify-between gap-2"
+                        className="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/80 text-[11px] flex items-center justify-between gap-2"
                       >
                         <p className="text-slate-700 dark:text-slate-300 truncate">
                           <strong className="text-indigo-600 dark:text-amber-400 mr-1.5">{note.author || 'Staff'}:</strong>
@@ -793,13 +795,13 @@ export default function InquiriesPage() {
             </div>
 
             {/* Modal Footer */}
-            <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/40 shrink-0">
+            <div className="px-4 py-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/40 shrink-0">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-slate-500">Pipeline Stage:</span>
                 <select
                   value={selectedInquiry.status || 'new'}
                   onChange={(e) => handleStatusChange(selectedInquiry.id, e.target.value)}
-                  className="text-xs font-bold px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+                  className="text-xs font-bold px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                 >
                   <option value="new">New</option>
                   <option value="in_discussion">In Discussion</option>
@@ -812,7 +814,7 @@ export default function InquiriesPage() {
               <button
                 type="button"
                 onClick={() => setSelectedInquiry(null)}
-                className="px-4 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold"
+                className="px-4 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors"
               >
                 Close
               </button>
@@ -825,11 +827,11 @@ export default function InquiriesPage() {
       {/* MODAL 2: RECORD NEW MANUAL / WALK-IN LEAD MODAL */}
       {/* ========================================================================= */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] my-auto">
+            <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
               <div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
                   Record New Client Inquiry / Walk-in
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -839,13 +841,13 @@ export default function InquiriesPage() {
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                className="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateLead} className="p-6 overflow-y-auto space-y-4 flex-1 text-xs">
+            <form onSubmit={handleCreateLead} className="p-4 sm:p-5 overflow-y-auto space-y-3.5 flex-1 min-h-0 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
