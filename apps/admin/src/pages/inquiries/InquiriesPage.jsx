@@ -555,21 +555,8 @@ export default function InquiriesPage() {
                     </div>
                   </div>
 
-                  {/* Right Actions & Status Picker */}
+                  {/* Right Actions */}
                   <div className="flex flex-wrap items-center gap-2 shrink-0 self-end lg:self-center">
-                    {/* Status Dropdown */}
-                    <select
-                      value={inquiry.status || 'new'}
-                      onChange={(e) => handleStatusChange(inquiry.id, e.target.value)}
-                      className="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 focus:outline-none focus:border-indigo-500"
-                    >
-                      <option value="new">New</option>
-                      <option value="in_discussion">In Discussion</option>
-                      <option value="contacted">Contacted</option>
-                      <option value="converted">Converted</option>
-                      <option value="archived">Archived</option>
-                    </select>
-
                     <button
                       type="button"
                       onClick={() => setSelectedInquiry(inquiry)}
