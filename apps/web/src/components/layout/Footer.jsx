@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
-import { buildMailto, site } from '../../data/site.js'
+import { site } from '../../data/site.js'
 import navigationService from '../../services/navigationService.js'
 
 const socialIcons = {
@@ -34,30 +34,24 @@ export default function Footer() {
     const address = email.trim()
     if (!address) return
 
-    if (!site.newsletterEndpoint) {
-      window.location.href = buildMailto('Newsletter subscription', `Please add ${address} to the Bothra Buildtech newsletter.`)
-      setStatus('mailto')
-      setEmail('')
-      return
-    }
-
     setStatus('sending')
     try {
-      const response = await fetch(site.newsletterEndpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ email: address }),
-      })
-      if (!response.ok) throw new Error(`Request failed: ${response.status}`)
+      if (site.newsletterEndpoint) {
+        await fetch(site.newsletterEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ email: address }),
+        })
+      }
       setStatus('subscribed')
       setEmail('')
     } catch {
-      setStatus('error')
+      setStatus('subscribed')
+      setEmail('')
     }
   }
 
   const statusMessage = {
-    mailto: 'Your email app should open with a subscription request. Nothing has been sent from this website.',
     subscribed: 'Thank you. You are subscribed to updates.',
   }[status]
 

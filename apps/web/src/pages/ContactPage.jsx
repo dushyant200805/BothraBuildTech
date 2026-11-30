@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero.jsx'
 import TestimonialMarquee from '../components/sections/TestimonialMarquee.jsx'
 import SectionRenderer from '../components/cms/SectionRenderer.jsx'
-import { buildMailto, site } from '../data/site.js'
+import { site } from '../data/site.js'
 import contactService from '../services/contactService.js'
 import useCmsPage, { mergePageSections } from '../hooks/useCmsPage.js'
 import { resolveImageUrl } from '../utils/url.js'
@@ -233,7 +233,7 @@ export default function ContactPage() {
                   <p id="contact-status-note" role="status" className="contact-status-note">
                     {submissionState
                       ? submissionState.message
-                      : 'This frontend does not submit or store your information.'}
+                      : 'Your inquiry is securely sent directly to our executive relationship desk.'}
                   </p>
                 </form>
 

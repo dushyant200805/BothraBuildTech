@@ -14,6 +14,6 @@ describe('ContactPage', () => {
     fireEvent.submit(form)
     expect(screen.getByLabelText('Name')).toBeInvalid()
     expect(screen.getByLabelText('Email')).toBeRequired()
-    expect(screen.getByRole('status')).toHaveTextContent('This frontend does not submit or store your information.')
+    expect(screen.getByRole('status')).toHaveTextContent('Your inquiry is securely sent directly to our executive relationship desk.')
   })
 })
