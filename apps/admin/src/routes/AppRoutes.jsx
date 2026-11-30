@@ -12,6 +12,7 @@ import AssetsPage from '../pages/assets/AssetsPage';
 import SeoSettingsPage from '../pages/settings/SeoSettingsPage';
 import BrandLogoPage from '../pages/settings/BrandLogoPage';
 import SettingsPage from '../pages/settings/SettingsPage';
+import InquiriesPage from '../pages/inquiries/InquiriesPage';
 
 function ProtectedRoute({ children, permission }) {
   const location = useLocation();
@@ -161,7 +162,23 @@ export default function AppRoutes() {
         <Route path="testimonials" element={<Navigate to="/pages/home" replace />} />
         <Route path="faqs" element={<Navigate to="/pages/home" replace />} />
         <Route path="navigation" element={<Navigate to="/pages" replace />} />
-        <Route path="inquiries" element={<Navigate to="/pages/contact" replace />} />
+                {/* Dedicated Client Inquiries & Reach Out Desk */}
+        <Route
+          path="inquiries"
+          element={
+            <ProtectedRoute permission="pages.view">
+              <InquiriesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="leads"
+          element={
+            <ProtectedRoute permission="pages.view">
+              <InquiriesPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="content" element={<Navigate to="/pages" replace />} />
         <Route path="users" element={<Navigate to="/dashboard" replace />} />
         <Route path="logs" element={<Navigate to="/dashboard" replace />} />

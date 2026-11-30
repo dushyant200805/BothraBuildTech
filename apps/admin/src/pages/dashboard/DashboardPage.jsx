@@ -532,9 +532,12 @@ export default function DashboardPage() {
             <div className="text-[11px] text-slate-400 mt-1">High dwell time on projects</div>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-950/40 border border-slate-200/70 dark:border-slate-800/80">
+          <Link
+            to="/inquiries"
+            className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-950/40 border border-slate-200/70 dark:border-slate-800/80 hover:border-indigo-500/50 transition-all block group"
+          >
             <div className="flex items-center justify-between text-xs text-slate-500">
-              <span className="font-semibold flex items-center gap-1.5">
+              <span className="font-semibold flex items-center gap-1.5 group-hover:text-indigo-600 dark:group-hover:text-amber-400 transition-colors">
                 <Send className="w-3.5 h-3.5 text-purple-500" />
                 Direct Lead Inquiries
               </span>
@@ -546,8 +549,13 @@ export default function DashboardPage() {
             <div className="mt-2 text-2xl font-black text-slate-900 dark:text-white tracking-tight">
               {currentDataset.summary.inquiries}
             </div>
-            <div className="text-[11px] text-slate-400 mt-1">WhatsApp & contact form leads</div>
-          </div>
+            <div className="text-[11px] text-slate-400 mt-1 flex items-center justify-between">
+              <span>WhatsApp & contact form leads</span>
+              <span className="text-indigo-600 dark:text-amber-400 font-semibold flex items-center gap-0.5">
+                View desk <ArrowRight className="w-2.5 h-2.5" />
+              </span>
+            </div>
+          </Link>
         </div>
 
         {/* Interactive SVG Smooth Area/Line Chart */}
@@ -1072,9 +1080,13 @@ export default function DashboardPage() {
                 <p className="text-xs text-slate-500">Live feed of visitor interactions, brochure requests, and inquiries.</p>
               </div>
             </div>
-            <span className="text-[11px] font-bold text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/60 px-2.5 py-1 rounded-full border border-purple-200 dark:border-purple-800/40">
-              Live Feed
-            </span>
+            <Link
+              to="/inquiries"
+              className="text-xs font-bold text-indigo-600 dark:text-amber-400 hover:underline flex items-center gap-1"
+            >
+              <span>View All Inquiries</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
 
           <div className="space-y-4">

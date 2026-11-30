@@ -92,6 +92,11 @@ export default function Sidebar({
       return curr === '/dashboard' || curr === '/' || curr === '/admin';
     }
 
+    // Inquiries & Leads Desk
+    if (p === '/inquiries' || p === '/leads') {
+      return curr === '/inquiries' || curr.startsWith('/inquiries/') || curr === '/leads';
+    }
+
     // 2. Centralized Assets
     if (p === '/assets') {
       return curr === '/assets' || curr.startsWith('/assets/');
@@ -225,6 +230,24 @@ export default function Sidebar({
           >
             <LayoutDashboard className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
             {!isCollapsed && <span className="truncate">Dashboard</span>}
+          </NavLink>
+
+          {/* 1.5 Client Inquiries & Reach Out Desk */}
+          <NavLink
+            to="/inquiries"
+            onClick={() => onClose && onClose()}
+            className={() => getNavItemClass(isPageActive('/inquiries'))}
+            title="Client Inquiries & Reach Out Desk"
+          >
+            <Users className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 text-amber-400`} />
+            {!isCollapsed && (
+              <span className="flex-1 flex items-center justify-between truncate">
+                <span>Client Inquiries</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                  Leads
+                </span>
+              </span>
+            )}
           </NavLink>
 
           {/* Section Divider: Website Pages */}
