@@ -90,7 +90,7 @@ export default function ContactFormSection({ data = {} }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
-                Phone Number
+                WhatsApp / Contact Number
               </label>
               <input
                 type="tel"
@@ -98,7 +98,7 @@ export default function ContactFormSection({ data = {} }) {
                 value={form.phone}
                 onChange={handleChange}
                 className="w-full px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
-                placeholder="+91 98000 00000"
+                placeholder="+91 98290 12345 (WhatsApp)"
               />
             </div>
             <div>

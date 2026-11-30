@@ -163,12 +163,12 @@ export default function ContactPage() {
                   </div>
 
                   <div className="contact-field-group">
-                    <label htmlFor="contact-phone">Phone number (optional)</label>
+                    <label htmlFor="contact-phone">WhatsApp / Contact Number</label>
                     <input
                       id="contact-phone"
                       name="phone"
                       type="tel"
-                      placeholder="Enter Phone Number"
+                      placeholder="e.g. +91 98290 12345 (WhatsApp)"
                       autoComplete="tel"
                     />
                   </div>
