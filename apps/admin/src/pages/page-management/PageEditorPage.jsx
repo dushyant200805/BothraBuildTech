@@ -5,7 +5,6 @@ import {
   Save,
   Globe,
   Eye,
-  History,
   Layers,
   Search,
   Menu,
@@ -13,7 +12,6 @@ import {
   AlertCircle,
   Plus,
   Image as ImageIcon,
-  RotateCcw,
 } from 'lucide-react';
 import { PAGE_TEMPLATES } from '@bothra/api-contracts';
 import pagesService from '../../services/pagesService';
@@ -313,7 +311,7 @@ export default function PageEditorPage() {
           { key: 'builder', label: `2. Page Builder (${form.sections.length})`, icon: Layers },
           { key: 'seo', label: '3. SEO & Meta', icon: Search },
           { key: 'navigation', label: '4. Navigation', icon: Menu },
-          { key: 'publishing', label: '5. Publishing & History', icon: History },
+          { key: 'publishing', label: '5. Publishing', icon: Globe },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.key;
@@ -646,49 +644,6 @@ export default function PageEditorPage() {
                 Archive Page
               </button>
             </div>
-          </div>
-
-          {/* Revision History */}
-          <div className="admin-card p-6 sm:p-8">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Audit Revision Snapshots</h3>
-                <p className="text-xs text-slate-500">Every save generates an immutable snapshot you can inspect or restore.</p>
-              </div>
-            </div>
-
-            {revisions.length === 0 ? (
-              <p className="text-xs text-slate-400 py-6 text-center">No previous revisions recorded yet.</p>
-            ) : (
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                {revisions.map((rev) => (
-                  <div key={rev.id} className="py-3.5 flex items-center justify-between">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-indigo-600 dark:text-amber-400">
-                          Rev #{rev.revision_number}
-                        </span>
-                        <span className="text-xs text-slate-700 dark:text-slate-300 font-semibold">
-                          {rev.notes || 'Content update'}
-                        </span>
-                      </div>
-                      <span className="text-[11px] text-slate-400 block mt-0.5">
-                        {new Date(rev.created_at).toLocaleString()} by {rev.creator?.name || 'Administrator'}
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleRestoreRevision(rev.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950 text-indigo-600 dark:text-amber-400 text-xs font-semibold transition-colors"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Restore This Snapshot</span>
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       )}

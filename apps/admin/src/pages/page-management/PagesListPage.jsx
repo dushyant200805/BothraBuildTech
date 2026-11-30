@@ -38,9 +38,6 @@ import { SEED_PAGES, SEED_FALLBACK } from '../../services/fallbackData';
 import MediaPickerModal from '../../components/ui/MediaPickerModal';
 import SectionSelectorModal from '../../components/cms/SectionSelectorModal';
 import AssetSelectorModal from '../../components/cms/AssetSelectorModal';
-import VersionHistoryDrawer from '../../components/history/VersionHistoryDrawer';
-import VersionComparisonModal from '../../components/history/VersionComparisonModal';
-import RestoreConfirmModal from '../../components/history/RestoreConfirmModal';
 import ImageHistoryModal from '../../components/history/ImageHistoryModal';
 import { getPublicWebsiteUrl, resolveImageUrl } from '../../utils/url';
 
@@ -1081,20 +1078,6 @@ export default function PagesListPage() {
                     </button>
                   </div>
 
-                  {/* Version History Drawer Trigger */}
-                  <button
-                    type="button"
-                    onClick={() => setIsHistoryDrawerOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold border border-slate-200 dark:border-slate-700 transition-colors"
-                    title="View version history snapshots"
-                  >
-                    <History className="w-3.5 h-3.5 text-indigo-500" />
-                    <span className="hidden sm:inline">History</span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
-                      {versions.length}
-                    </span>
-                  </button>
-
                   <div className="hidden sm:block w-px h-4 bg-slate-200 dark:bg-slate-800 mx-0.5" />
 
                   {/* Preview Live Page */}
@@ -1867,38 +1850,6 @@ export default function PagesListPage() {
             </div>
           )}
       </div>
-
-      {/* Version History Drawer */}
-      <VersionHistoryDrawer
-        isOpen={isHistoryDrawerOpen}
-        onClose={() => setIsHistoryDrawerOpen(false)}
-        page={activePage}
-        versions={versions}
-        loading={versionsLoading}
-        onCompare={openCompareModal}
-        onRestoreVersion={promptRestoreVersion}
-        onRestoreSection={handleRestoreSection}
-      />
-
-      {/* Version Comparison Modal (Before & After Visual Diff) */}
-      <VersionComparisonModal
-        isOpen={isComparisonModalOpen}
-        onClose={() => setIsComparisonModalOpen(false)}
-        historicalVersion={selectedComparisonVersion}
-        currentSnapshot={activePage}
-        onRestoreVersion={(v) => {
-          setIsComparisonModalOpen(false);
-          promptRestoreVersion(v);
-        }}
-      />
-
-      {/* Restore Confirmation Modal */}
-      <RestoreConfirmModal
-        isOpen={isRestoreConfirmOpen}
-        onClose={() => setIsRestoreConfirmOpen(false)}
-        version={selectedVersionForRestore}
-        onConfirm={handleConfirmRestore}
-      />
 
       {/* Image History Modal */}
       <ImageHistoryModal
