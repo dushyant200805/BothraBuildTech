@@ -9,7 +9,7 @@ const HOME_FALLBACK_PAGE = {
   status: 'published',
   sections: [
     {
-      id: 'sec_1',
+      id: 'sec_home_hero',
       section_type: 'hero',
       label: 'Hero Banner',
       is_enabled: true,
@@ -27,7 +27,7 @@ const HOME_FALLBACK_PAGE = {
       },
     },
     {
-      id: 'sec_2',
+      id: 'sec_home_intro',
       section_type: 'text_image',
       label: 'Introduction & Philosophy',
       is_enabled: true,
@@ -44,7 +44,7 @@ const HOME_FALLBACK_PAGE = {
       },
     },
     {
-      id: 'sec_3',
+      id: 'sec_home_statement',
       section_type: 'cta',
       label: 'Approach Statement',
       is_enabled: true,
@@ -59,7 +59,7 @@ const HOME_FALLBACK_PAGE = {
       },
     },
     {
-      id: 'sec_4',
+      id: 'sec_home_projects',
       section_type: 'featured_projects',
       label: 'Selected Projects Portfolio',
       is_enabled: true,
@@ -73,7 +73,7 @@ const HOME_FALLBACK_PAGE = {
       },
     },
     {
-      id: 'sec_5',
+      id: 'sec_home_process',
       section_type: 'timeline',
       label: 'Delivery Process Framework',
       is_enabled: true,
@@ -90,7 +90,7 @@ const HOME_FALLBACK_PAGE = {
       },
     },
     {
-      id: 'sec_6',
+      id: 'sec_home_group',
       section_type: 'business_showcase',
       label: 'Group Ventures & Affiliates',
       is_enabled: true,
@@ -104,7 +104,7 @@ const HOME_FALLBACK_PAGE = {
       },
     },
     {
-      id: 'sec_7',
+      id: 'sec_home_faq',
       section_type: 'faq',
       label: 'FAQ Accordion',
       is_enabled: true,
@@ -118,7 +118,7 @@ const HOME_FALLBACK_PAGE = {
       },
     },
     {
-      id: 'sec_8',
+      id: 'sec_home_testimonials',
       section_type: 'testimonials',
       label: 'Client Perspectives Marquee',
       is_enabled: true,
@@ -129,7 +129,7 @@ const HOME_FALLBACK_PAGE = {
       },
     },
     {
-      id: 'sec_9',
+      id: 'sec_home_cta',
       section_type: 'cta',
       label: 'Contact Band',
       is_enabled: true,

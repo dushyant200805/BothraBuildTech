@@ -417,7 +417,7 @@ export const SEED_PAGES = [
         },
       },
       {
-        id: 'sec_home_contact',
+        id: 'sec_home_cta',
         section_type: 'cta',
         label: 'Call to Action Band',
         is_enabled: true,

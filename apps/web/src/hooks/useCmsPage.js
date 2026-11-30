@@ -308,6 +308,18 @@ export function mergePageSections(cmsSections, defaultSections = [], isSectionVi
 
   const normalizeId = (id) => {
     if (!id) return '';
+    // Home page normalization
+    if (id === 'sec_home_contact' || id === 'sec_home_cta' || id === 'sec_cta' || id === 'sec_9') return 'sec_home_cta';
+    if (id === 'sec_home_hero' || id === 'sec_hero' || id === 'sec_1') return 'sec_home_hero';
+    if (id === 'sec_home_intro' || id === 'sec_intro' || id === 'sec_2') return 'sec_home_intro';
+    if (id === 'sec_home_statement' || id === 'sec_approach' || id === 'sec_statement' || id === 'sec_3') return 'sec_home_statement';
+    if (id === 'sec_home_projects' || id === 'sec_featured' || id === 'sec_4') return 'sec_home_projects';
+    if (id === 'sec_home_process' || id === 'sec_process' || id === 'sec_5') return 'sec_home_process';
+    if (id === 'sec_home_group' || id === 'sec_group' || id === 'sec_6') return 'sec_home_group';
+    if (id === 'sec_home_faq' || id === 'sec_faq' || id === 'sec_7') return 'sec_home_faq';
+    if (id === 'sec_home_testimonials' || id === 'sec_testimonials' || id === 'sec_8') return 'sec_home_testimonials';
+
+    // Other pages hero normalization
     if (id === 'sec_founders_hero' || id === 'sec_hero') return 'sec_fnd_hero';
     if (id === 'sec_about_hero') return 'sec_about_hero';
     if (id === 'sec_projects_hero') return 'sec_prj_hero';
@@ -317,26 +329,31 @@ export function mergePageSections(cmsSections, defaultSections = [], isSectionVi
     return id;
   };
 
-  const representedInCms = new Set();
+  const seenNormalizedIds = new Set();
+  const dedupedCmsSections = [];
   const explicitlyDisabled = new Set();
 
   cmsSections.forEach((s) => {
     const rawId = s.id || s._id || '';
     const norm = normalizeId(rawId);
-    if (rawId) representedInCms.add(rawId);
-    if (norm) representedInCms.add(norm);
     if (s.is_enabled === false || s.isVisible === false) {
       if (rawId) explicitlyDisabled.add(rawId);
       if (norm) explicitlyDisabled.add(norm);
+      return;
     }
+    // Deduplicate any repeated core sections in CMS
+    if (norm && seenNormalizedIds.has(norm)) {
+      return; // Skip duplicate!
+    }
+    if (norm) seenNormalizedIds.add(norm);
+    if (rawId) seenNormalizedIds.add(rawId);
+    dedupedCmsSections.push(s);
   });
-
-  const activeCmsSections = cmsSections.filter((s) => s.is_enabled !== false && s.isVisible !== false);
 
   const missingDefaults = defaultSections.filter((def) => {
     const rawId = def.id || '';
     const norm = normalizeId(rawId);
-    if (representedInCms.has(rawId) || representedInCms.has(norm)) {
+    if (seenNormalizedIds.has(rawId) || seenNormalizedIds.has(norm)) {
       return false;
     }
     if (explicitlyDisabled.has(rawId) || explicitlyDisabled.has(norm)) {
@@ -345,7 +362,7 @@ export function mergePageSections(cmsSections, defaultSections = [], isSectionVi
     return isSectionVisible(rawId) && def.is_enabled !== false && def.isVisible !== false;
   });
 
-  return [...activeCmsSections, ...missingDefaults];
+  return [...dedupedCmsSections, ...missingDefaults];
 }
 
 export default useCmsPage;

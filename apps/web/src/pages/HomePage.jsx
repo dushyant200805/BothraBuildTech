@@ -540,32 +540,41 @@ export default function HomePage() {
     switch (secId) {
       case 'sec_home_hero':
       case 'sec_hero':
+      case 'sec_1':
         return renderHeroSection();
       case 'sec_home_intro':
       case 'sec_intro':
+      case 'sec_2':
         return renderIntroSection();
       case 'sec_home_statement':
       case 'sec_approach':
       case 'sec_statement':
+      case 'sec_3':
         return renderStatementSection();
       case 'sec_home_projects':
       case 'sec_featured':
+      case 'sec_4':
         return renderProjectsSection();
       case 'sec_home_process':
       case 'sec_process':
+      case 'sec_5':
         return renderProcessSection();
       case 'sec_home_group':
       case 'sec_group':
+      case 'sec_6':
         return renderGroupSection();
       case 'sec_home_faq':
       case 'sec_faq':
+      case 'sec_7':
         return renderFaqSection();
       case 'sec_home_testimonials':
       case 'sec_testimonials':
+      case 'sec_8':
         return renderTestimonialsSection();
       case 'sec_home_cta':
       case 'sec_home_contact':
       case 'sec_cta':
+      case 'sec_9':
         return renderCtaSection();
       default:
         // Any newly inserted or custom section from CMS
