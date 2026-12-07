@@ -128,15 +128,15 @@ export default function BusinessesPage() {
                   </ul>
 
                   <h3 style={{ fontSize: '22px', fontWeight: 700, marginTop: '36px', marginBottom: '12px' }}>
-                    02 · Bothra Tea Company — Agro & Highland Plantations
+                    02 · Bothra Tea Company — Upper Assam CTC &amp; Heritage Tea Trade
                   </h3>
                   <p style={{ marginBottom: '14px', maxWidth: 'none' }}>
-                    Cultivating premium orthodox and CTC tea leaves across lush highland estates in Assam & Bengal with sustainable processing standards.
+                    Rooted in the Bothra family’s agro-tea heritage since 1970, Bothra Tea Company sources premium Upper Assam and Bengal CTC and orthodox teas, operating large-scale wholesale and distribution networks from Jodhpur across India.
                   </p>
                   <ul style={{ paddingLeft: '24px', margin: '12px 0 24px' }}>
-                    <li style={{ marginBottom: '8px' }}>Single-origin orthodox and CTC tea cultivation in Assam & Bengal</li>
-                    <li style={{ marginBottom: '8px' }}>Eco-conscious estate management and water conservation</li>
-                    <li style={{ marginBottom: '8px' }}>Modern processing facilities preserving natural aroma and grade</li>
+                    <li style={{ marginBottom: '8px' }}>Direct procurement from Upper Assam &amp; Bengal tea hubs (including Guwahati)</li>
+                    <li style={{ marginBottom: '8px' }}>Bulk CTC, black tea, green tea, and packaged blends distributed nationwide</li>
+                    <li style={{ marginBottom: '8px' }}>Jodhpur-based wholesale &amp; stockist operations serving regional and national markets</li>
                   </ul>
 
                   <h3 style={{ fontSize: '22px', fontWeight: 700, marginTop: '36px', marginBottom: '12px' }}>
