@@ -3810,3 +3810,13 @@ body:has(.home-hero) .site-header:not(.is-scrolled) .desktop-nav button {
 body:has(.home-hero) .site-header:not(.is-scrolled) .wordmark {
   color: #FFFFFF;
 }
+
+/* Show hamburger menu trigger only on tablet/mobile (<= 992px) */
+.menu-trigger {
+  display: none;
+}
+@media (max-width: 992px) {
+  .menu-trigger {
+    display: inline-flex;
+  }
+}
