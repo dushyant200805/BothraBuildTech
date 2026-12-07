@@ -58,6 +58,7 @@ export default function SettingsPage() {
     setProfileNotice(null);
     try {
       localStorage.setItem('bothra_admin_profile', JSON.stringify(profile));
+      window.dispatchEvent(new Event('bothra_admin_profile_updated'));
       await apiClient.put('/admin/profile', {
         ...profile,
         ...(passwords.newPassword ? { currentPassword: passwords.currentPassword, newPassword: passwords.newPassword } : {}),

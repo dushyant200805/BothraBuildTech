@@ -2,9 +2,37 @@ import React, { useState, useEffect } from 'react';
 import { Menu as MenuIcon, Sun, Moon, LogOut, PanelLeftOpen } from 'lucide-react';
 import authService from '../../services/authService';
 
+function getMergedUser() {
+  const base = authService.getCurrentUser() || {};
+  try {
+    const saved = localStorage.getItem('bothra_admin_profile');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      return {
+        ...base,
+        name: parsed.name || base.name,
+        email: parsed.email || base.email,
+        phone: parsed.phone || base.phone,
+        role_name: parsed.designation || base.role_name,
+      };
+    }
+  } catch {}
+  return base;
+}
+
 export default function TopNav({ onToggleSidebar, isCollapsed, onToggleCollapse }) {
-  const user = authService.getCurrentUser();
+  const [user, setUser] = useState(getMergedUser);
   const [theme, setTheme] = useState('light');
+
+  useEffect(() => {
+    const onProfileUpdate = () => setUser(getMergedUser());
+    window.addEventListener('bothra_admin_profile_updated', onProfileUpdate);
+    window.addEventListener('storage', onProfileUpdate);
+    return () => {
+      window.removeEventListener('bothra_admin_profile_updated', onProfileUpdate);
+      window.removeEventListener('storage', onProfileUpdate);
+    };
+  }, []);
 
   useEffect(() => {
     const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
