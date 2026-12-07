@@ -213,6 +213,8 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
         return isSearchActive ? (
           filteredProjects.length > 0 ? (
             <HorizontalProjects
+            disableScrollAnimation
+              disableScrollAnimation
               key="sec_prj_directory_search"
               category={initialStatus === 'All' ? 'Filtered Developments' : `${initialStatus} Developments`}
               eyebrow="Search Results"
@@ -237,6 +239,8 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
         ) : initialStatus === 'All' ? (
           <Fragment key="sec_prj_directory_all">
             <HorizontalProjects
+            disableScrollAnimation
+              disableScrollAnimation
               category="Completed"
               eyebrow="Delivered"
               sectionTitle="Completed Developments"
@@ -246,6 +250,8 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
               showOutro={false}
             />
             <HorizontalProjects
+            disableScrollAnimation
+              disableScrollAnimation
               category="Ongoing"
               eyebrow="Under construction"
               sectionTitle="Ongoing Developments"
@@ -255,6 +261,8 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
               showOutro={false}
             />
             <HorizontalProjects
+            disableScrollAnimation
+              disableScrollAnimation
               category="Upcoming"
               eyebrow="In planning"
               sectionTitle="Upcoming Developments"
@@ -265,6 +273,7 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
           </Fragment>
         ) : (
           <HorizontalProjects
+            disableScrollAnimation
             key={`sec_prj_directory_${initialStatus}`}
             category={initialStatus}
             eyebrow={`${initialStatus} portfolio`}

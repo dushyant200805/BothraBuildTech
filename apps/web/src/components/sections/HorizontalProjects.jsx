@@ -34,10 +34,12 @@ export default function HorizontalProjects({
   outroDesc,
   className = '',
   id,
+  disableScrollAnimation = false,
 }) {
   const containerRef = useRef(null)
   const trackRef = useRef(null)
   const prefersReducedMotion = useReducedMotion()
+  const skipScrollAnimation = prefersReducedMotion || disableScrollAnimation
   const [isMobile, setIsMobile] = useState(false)
   const [maxScrollX, setMaxScrollX] = useState(0)
 
@@ -55,7 +57,7 @@ export default function HorizontalProjects({
 
   // Measure dynamic horizontal scroll range
   useEffect(() => {
-    if (isMobile || prefersReducedMotion) return undefined
+    if (isMobile || skipScrollAnimation) return undefined
 
     const updateMaxScroll = () => {
       if (trackRef.current) {
@@ -74,7 +76,7 @@ export default function HorizontalProjects({
       window.removeEventListener('resize', updateMaxScroll)
       clearTimeout(timer)
     }
-  }, [projects, isMobile, prefersReducedMotion])
+  }, [projects, isMobile, skipScrollAnimation])
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -93,7 +95,7 @@ export default function HorizontalProjects({
   const calculatedHeight = `${Math.min(360, Math.max(220, 160 + projects.length * 50))}vh`
   const sectionHeight = scrollDistance && scrollDistance.endsWith('vh') ? scrollDistance : calculatedHeight
 
-  const enableStickyScroll = !isMobile && !prefersReducedMotion && projects.length > 0
+  const enableStickyScroll = !isMobile && !skipScrollAnimation && projects.length > 0
 
   if (!projects.length) {
     return <div ref={containerRef} style={{ display: 'none' }} />
