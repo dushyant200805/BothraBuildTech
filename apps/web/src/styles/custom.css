@@ -1824,8 +1824,8 @@ body:has(.home-hero) .site-header.is-scrolled .icon-button:hover {
 }
 .skills-metrics-grid {
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: clamp(40px, 8vw, 110px);
+  grid-template-columns: 1.2fr auto;
+  gap: clamp(32px, 5vw, 72px);
   align-items: center;
 }
 .skills-block {
@@ -1894,8 +1894,9 @@ body:has(.home-hero) .site-header.is-scrolled .icon-button:hover {
 }
 .metrics-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: clamp(36px, 5vw, 60px) clamp(24px, 4vw, 50px);
+  grid-template-columns: repeat(2, auto);
+  justify-content: end;
+  gap: clamp(32px, 4vw, 48px) clamp(32px, 5vw, 64px);
 }
 .metric-item {
   display: flex;
