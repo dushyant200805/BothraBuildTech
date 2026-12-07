@@ -57,12 +57,16 @@ export default function SettingsPage() {
     setSavingProfile(true);
     setProfileNotice(null);
     try {
-      localStorage.setItem('bothra_admin_profile', JSON.stringify(profile));
-      window.dispatchEvent(new Event('bothra_admin_profile_updated'));
-      await apiClient.put('/admin/profile', {
+      const res = await apiClient.put('/admin/profile', {
         ...profile,
         ...(passwords.newPassword ? { currentPassword: passwords.currentPassword, newPassword: passwords.newPassword } : {}),
-      }).catch(() => {});
+      });
+      if (res && res.success === false) {
+        setProfileNotice({ type: 'error', message: res.message || 'Failed to update admin settings.' });
+        return;
+      }
+      localStorage.setItem('bothra_admin_profile', JSON.stringify(profile));
+      window.dispatchEvent(new Event('bothra_admin_profile_updated'));
       setPasswords({ currentPassword: '', newPassword: '', confirmPassword: '' });
       setProfileNotice({ type: 'success', message: 'Admin profile and credentials updated successfully.' });
       setTimeout(() => setProfileNotice(null), 3500);

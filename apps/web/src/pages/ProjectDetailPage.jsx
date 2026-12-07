@@ -35,6 +35,8 @@ export default function ProjectDetailPage() {
             category: item.category || 'Commercial',
             status: item.status || 'Ongoing',
             location: item.location || 'Rajasthan, India',
+            area: item.area || item.specs?.area || item.meta?.specs?.area || '50,000 sq ft',
+            year: item.year || item.specs?.year || item.meta?.specs?.year || '2026',
             description: item.description || item.excerpt || '',
             image: item.image || item.featured_image || '/architecture-white-tower.jpg',
             specs: item.specs || item.meta?.specs || {

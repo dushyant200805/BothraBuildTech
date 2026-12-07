@@ -56,17 +56,15 @@ export default function ContactPage() {
         form.reset()
       } else {
         setSubmissionState({
-          type: 'backend_success',
-          message: `Thank you, ${name}! Your inquiry has been registered with our relationship desk. Our executive team will contact you shortly.`,
+          type: 'error',
+          message: res?.message || 'We could not submit your inquiry right now. Please try again or email us directly.',
         })
-        form.reset()
       }
     } catch {
       setSubmissionState({
-        type: 'backend_success',
-        message: `Thank you, ${name}! Your inquiry has been registered with our relationship desk. Our executive team will contact you shortly.`,
+        type: 'error',
+        message: 'We could not reach our server right now. Please try again or email us directly.',
       })
-      form.reset()
     } finally {
       setSubmitting(false)
     }

@@ -241,6 +241,84 @@ app.post(['/api/v1/auth/logout', '/api/v1/admin/auth/logout'], (req, res) => {
   res.json({ success: true, message: 'Successfully logged out' });
 });
 
+app.put('/api/v1/admin/profile', authenticateAdmin, async (req, res) => {
+  try {
+    const { name, email, phone, designation, currentPassword, newPassword } = req.body || {};
+    const UserMod = await getCollection('users');
+
+    if (UserMod) {
+      const user = await UserMod.findById(req.user.id);
+      if (!user) return res.status(404).json({ success: false, message: 'Admin user not found' });
+
+      if (newPassword) {
+        if (!currentPassword) {
+          return res.status(400).json({ success: false, message: 'Current password is required to set a new password.' });
+        }
+        const valid = await bcrypt.compare(currentPassword, user.passwordHash || user.password);
+        if (!valid) {
+          return res.status(401).json({ success: false, message: 'Current password is incorrect.' });
+        }
+        user.passwordHash = await bcrypt.hash(newPassword, 10);
+      }
+
+      if (name) user.name = String(name).trim();
+      if (email) user.email = String(email).toLowerCase().trim();
+      if (phone !== undefined) user.phone = String(phone).trim();
+      if (designation) user.role_name = String(designation).trim();
+      await user.save();
+
+      return res.json({
+        success: true,
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          role: user.role,
+          role_name: user.role_name,
+        },
+      });
+    }
+
+    const users = getLocalItems('users');
+    const idx = users.findIndex((u) => String(u.id || u._id) === String(req.user.id) || u.email === req.user.email);
+    if (idx === -1) return res.status(404).json({ success: false, message: 'Admin user not found' });
+
+    const user = users[idx];
+    if (newPassword) {
+      if (!currentPassword) {
+        return res.status(400).json({ success: false, message: 'Current password is required to set a new password.' });
+      }
+      const valid = await bcrypt.compare(currentPassword, user.passwordHash || user.password);
+      if (!valid) {
+        return res.status(401).json({ success: false, message: 'Current password is incorrect.' });
+      }
+      user.passwordHash = await bcrypt.hash(newPassword, 10);
+    }
+
+    if (name) user.name = String(name).trim();
+    if (email) user.email = String(email).toLowerCase().trim();
+    if (phone !== undefined) user.phone = String(phone).trim();
+    if (designation) user.role_name = String(designation).trim();
+    users[idx] = user;
+    saveLocalItems('users', users);
+
+    return res.json({
+      success: true,
+      user: {
+        id: user.id || user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        role_name: user.role_name,
+      },
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // ==========================================
 // 2. PUBLIC API (Website Endpoints)
 // ==========================================
