@@ -386,17 +386,6 @@ export default function Sidebar({
             {!isCollapsed && <span className="truncate">Project Details</span>}
           </NavLink>
 
-          {/* 5. Insights */}
-          <NavLink
-            to="/pages/blogs"
-            onClick={() => onClose && onClose()}
-            className={() => getNavItemClass(isPageActive('/pages/blogs'))}
-            title="Insights"
-          >
-            <Newspaper className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
-            {!isCollapsed && <span className="truncate">Insights</span>}
-          </NavLink>
-
           {/* 6. Other Businesses */}
           <NavLink
             to="/pages/other-businesses"

@@ -13,7 +13,6 @@ const DEFAULT_LINKS = [
   ['03', 'Founders', '/founders'],
   ['04', 'Projects', '/projects'],
   ['05', 'Other businesses', '/businesses'],
-  ['06', 'Articles & Insights', '/blogs'],
   ['07', 'Contact', '/contact'],
 ]
 

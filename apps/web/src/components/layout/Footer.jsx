@@ -106,7 +106,6 @@ export default function Footer() {
                 <li><Link to="/about-us">About Us</Link></li>
                 <li><Link to="/founders">Founders</Link></li>
                 <li><Link to="/projects">Projects</Link></li>
-                <li><Link to="/blogs">Articles & Insights</Link></li>
                 <li><Link to="/our-infrastructure">Our Infrastructure</Link></li>
                 <li><Link to="/sustainability">Sustainable Building</Link></li>
                 <li><Link to="/contact">Contact</Link></li>

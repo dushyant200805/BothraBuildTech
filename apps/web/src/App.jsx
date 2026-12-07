@@ -11,7 +11,6 @@ const ProjectsPage = lazy(() => import('./pages/ProjectsPage.jsx'))
 const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage.jsx'))
 const BusinessesPage = lazy(() => import('./pages/BusinessesPage.jsx'))
 const ContactPage = lazy(() => import('./pages/ContactPage.jsx'))
-const BlogsPage = lazy(() => import('./pages/BlogsPage.jsx'))
 const BlogDetailPage = lazy(() => import('./pages/BlogDetailPage.jsx'))
 const LegalPage = lazy(() => import('./pages/LegalPage.jsx'))
 const DynamicCmsPage = lazy(() => import('./pages/system/DynamicCmsPage.jsx'))
@@ -51,8 +50,6 @@ function App() {
               <Route path="/projects/:slug" element={<ProjectDetailPage />} />
               <Route path="/businesses" element={<BusinessesPage />} />
               <Route path="/other-businesses" element={<BusinessesPage />} />
-              <Route path="/blogs" element={<BlogsPage />} />
-              <Route path="/blogs/:slug" element={<BlogDetailPage />} />
               <Route path="/articles" element={<BlogsPage />} />
               <Route path="/articles/:slug" element={<BlogDetailPage />} />
               <Route path="/contact" element={<ContactPage />} />
