@@ -1842,7 +1842,7 @@ body:has(.home-hero) .site-header.is-scrolled .icon-button:hover {
 }
 .skills-desc {
   margin: 0 0 36px;
-  max-width: 520px;
+  max-width: 680px;
   color: rgba(255, 255, 255, 0.65);
   font-size: 15px;
   line-height: 1.65;
@@ -1851,7 +1851,7 @@ body:has(.home-hero) .site-header.is-scrolled .icon-button:hover {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 540px;
+  width: 100%;
 }
 .skill-item {
   display: flex;
