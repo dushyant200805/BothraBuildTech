@@ -71,26 +71,41 @@ export default function BusinessesPage() {
               </div>
 
               <div className="gallery-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px', marginTop: '36px' }}>
-                {groupBusinesses.map((biz, idx) => (
-                  <article className="project-card" key={biz.slug}>
-                    <div className="project-card-head">
-                      <span className="project-num">{String(idx + 1).padStart(2, '0')}</span>
-                      <h3>{biz.name}</h3>
-                      <p>{biz.description}</p>
-                    </div>
-                    <div className="project-thumb image-frame">
-                      <img src={biz.heroImage} alt={biz.name} loading="lazy" />
-                    </div>
-                    <div className="project-card-footer">
-                      <span className="project-card-tag">{biz.location}</span>
-                      <span className="project-status-tag">{biz.category}</span>
-                    </div>
-                  </article>
-                ))}
+                {groupBusinesses.map((biz, idx) => {
+                  const cardContent = (
+                    <article className="project-card" style={{ height: '100%', cursor: biz.website ? 'pointer' : 'default' }}>
+                      <div className="project-card-head">
+                        <span className="project-num">{String(idx + 1).padStart(2, '0')}</span>
+                        <h3>{biz.name}</h3>
+                        <p>{biz.description}</p>
+                      </div>
+                      <div className="project-thumb image-frame">
+                        <img src={biz.heroImage} alt={biz.name} loading="lazy" />
+                      </div>
+                      <div className="project-card-footer">
+                        <span className="project-card-tag">{biz.location}</span>
+                        <span className="project-status-tag">{biz.category}</span>
+                      </div>
+                    </article>
+                  )
+                  return biz.website ? (
+                    <a
+                      key={biz.slug}
+                      href={biz.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
+                    >
+                      {cardContent}
+                    </a>
+                  ) : (
+                    <Fragment key={biz.slug}>{cardContent}</Fragment>
+                  )
+                })}
               </div>
 
               {/* Combined Details of All 3 Businesses (Project Details UI) */}
-              <div style={{ maxWidth: '820px', marginTop: '64px' }}>
+              <div style={{ marginTop: '64px' }}>
                 <span className="eyebrow">Enterprise Details</span>
                 <h2 style={{ margin: '12px 0 20px', fontSize: 'clamp(2rem, 3.2vw, 2.75rem)' }}>
                   Bothra Group — Combined Business Overview
