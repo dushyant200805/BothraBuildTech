@@ -109,6 +109,76 @@ export default function ProjectDetailPage() {
                 <ArrowLeft size={16} /> Back to all projects
               </Link>
             </div>
+
+            {(project.details || project.content) && (
+              <div style={{ marginTop: '48px' }}>
+                <span className="eyebrow">Project Details</span>
+                <div
+                  style={{
+                    fontSize: '17px',
+                    lineHeight: 1.8,
+                    color: 'var(--text-primary)',
+                    whiteSpace: 'pre-line',
+                    marginTop: '20px',
+                  }}
+                >
+                  {(project.details || project.content).split('\n\n').map((paragraph, index) => {
+                    if (paragraph.startsWith('### ')) {
+                      return (
+                        <h3
+                          key={index}
+                          style={{
+                            fontSize: '22px',
+                            fontWeight: 700,
+                            color: 'var(--text-primary)',
+                            marginTop: '40px',
+                            marginBottom: '16px',
+                          }}
+                        >
+                          {paragraph.replace('### ', '')}
+                        </h3>
+                      )
+                    }
+                    if (paragraph.startsWith('- ')) {
+                      return (
+                        <ul key={index} style={{ paddingLeft: '24px', margin: '16px 0' }}>
+                          {paragraph.split('\n').map((li, liIdx) => (
+                            <li key={liIdx} style={{ marginBottom: '8px', color: 'var(--text-primary)' }}>
+                              {li.replace('- ', '')}
+                            </li>
+                          ))}
+                        </ul>
+                      )
+                    }
+                    return (
+                      <p key={index} style={{ marginBottom: '22px', color: 'var(--text-primary)' }}>
+                        {paragraph}
+                      </p>
+                    )
+                  })}
+                </div>
+
+                {project.tags && project.tags.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '36px', paddingTop: '24px', borderTop: '1px solid var(--border-color)' }}>
+                    {project.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        style={{
+                          padding: '4px 12px',
+                          borderRadius: '4px',
+                          border: '1px solid var(--border-color)',
+                          background: 'var(--bg-secondary)',
+                          fontSize: '13px',
+                          color: 'var(--text-muted)',
+                        }}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <aside className="detail-aside">
@@ -148,78 +218,6 @@ export default function ProjectDetailPage() {
           </aside>
         </div>
       </section>
-
-      {(project.details || project.content) && (
-        <section className="section" style={{ background: 'var(--bg-primary)', borderTop: '1px solid var(--border-color)' }}>
-          <div className="wrap" style={{ maxWidth: '820px', margin: '0 auto' }}>
-            <span className="eyebrow">Project Details</span>
-            <div
-              style={{
-                fontSize: '17px',
-                lineHeight: 1.8,
-                color: 'var(--text-primary)',
-                whiteSpace: 'pre-line',
-                marginTop: '20px',
-              }}
-            >
-              {(project.details || project.content).split('\n\n').map((paragraph, index) => {
-                if (paragraph.startsWith('### ')) {
-                  return (
-                    <h3
-                      key={index}
-                      style={{
-                        fontSize: '22px',
-                        fontWeight: 700,
-                        color: 'var(--text-primary)',
-                        marginTop: '40px',
-                        marginBottom: '16px',
-                      }}
-                    >
-                      {paragraph.replace('### ', '')}
-                    </h3>
-                  )
-                }
-                if (paragraph.startsWith('- ')) {
-                  return (
-                    <ul key={index} style={{ paddingLeft: '24px', margin: '16px 0' }}>
-                      {paragraph.split('\n').map((li, liIdx) => (
-                        <li key={liIdx} style={{ marginBottom: '8px', color: 'var(--text-primary)' }}>
-                          {li.replace('- ', '')}
-                        </li>
-                      ))}
-                    </ul>
-                  )
-                }
-                return (
-                  <p key={index} style={{ marginBottom: '22px', color: 'var(--text-primary)' }}>
-                    {paragraph}
-                  </p>
-                )
-              })}
-            </div>
-
-            {project.tags && project.tags.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '36px', paddingTop: '24px', borderTop: '1px solid var(--border-color)' }}>
-                {project.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    style={{
-                      padding: '4px 12px',
-                      borderRadius: '4px',
-                      border: '1px solid var(--border-color)',
-                      background: 'var(--bg-secondary)',
-                      fontSize: '13px',
-                      color: 'var(--text-muted)',
-                    }}
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-      )}
     </>
   )
 }

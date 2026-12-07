@@ -47,6 +47,20 @@ Designed to meet LEED Gold efficiency standards, the development incorporates ra
     tagline: 'Ultra-Luxury High-Rise Residences',
     description: 'Exclusive high-rise residential sanctuary offering bespoke penthouse residences, panoramic sun terraces, and private wellness club.',
     features: ['Double-height living spaces', 'Infinity pool and rooftop lounge', 'Custom European interior finishes'],
+    tags: ['Residential', 'Luxury', 'Jodhpur', 'Sky Villas'],
+    details: `Bothra Sky Villas redefines vertical luxury living in Jodhpur, pairing expansive double-height residences with private sky terraces overlooking the city's historic skyline.
+
+### Architectural & Structural Engineering
+
+Each residence is engineered around wide-span structural framing to maximize natural daylight and cross-ventilation while maintaining acoustic privacy between homes.
+
+- Double-height living volumes with floor-to-ceiling low-emissivity glazing
+- Private cantilevered sun decks with integrated planter systems
+- Dedicated high-speed private elevator lobbies
+
+### Lifestyle & Wellness Amenities
+
+Residents enjoy exclusive access to a rooftop infinity pool, private wellness spa, landscaped meditation decks, and 24/7 concierge and multi-tier security services.`,
   },
   {
     slug: 'bothra-aurum-residences',
@@ -60,6 +74,20 @@ Designed to meet LEED Gold efficiency standards, the development incorporates ra
     tagline: 'Urban Lifestyle Enclave',
     description: 'A thoughtfully crafted community living space with expansive landscaped central courtyards, sporting facilities, and contemporary architecture.',
     features: ['80% open landscaped greens', 'Full-spectrum fitness and clubhouse', 'EV charging infrastructure for every residence'],
+    tags: ['Residential', 'Community', 'Jaipur', 'EV Ready'],
+    details: `Bothra Aurum Residences is designed as a low-density urban sanctuary in Jaipur, dedicating 80% of its site area to landscaped courtyards, walking trails, and community greens.
+
+### Master Planning & Landscape Integration
+
+Vehicular movement is routed along the perimeter and subterranean levels, keeping the central podium completely pedestrian-friendly and safe for families.
+
+- 80% open landscaped greens with native drought-tolerant flora
+- Permeable paving and rainwater recharge pits across the campus
+- Dedicated EV charging infrastructure at every residential parking bay
+
+### Community & Clubhouse
+
+A multi-level clubhouse anchors the development with a full-spectrum fitness center, indoor sports courts, co-working lounges, and multipurpose banquet spaces.`,
   },
   {
     slug: 'bothra-corporate-park',
@@ -73,6 +101,20 @@ Designed to meet LEED Gold efficiency standards, the development incorporates ra
     tagline: 'Integrated Commercial Boulevard',
     description: 'Next-generation tech and business campus featuring collaborative workspaces, conference auditoriums, and curated retail promenades.',
     features: ['Integrated retail and dining avenue', 'High-speed destination-control elevators', 'Solar-powered common amenities'],
+    tags: ['Commercial', 'Tech Park', 'Jodhpur', 'Solar'],
+    details: `Bothra Corporate Park is an integrated commercial boulevard in Jodhpur built for modern enterprises, technology teams, and curated retail experiences.
+
+### Workplace Engineering & Connectivity
+
+The campus combines large, efficient floorplates with breakout terraces, high-capacity fiber backbones, and destination-control vertical transit.
+
+- High-speed destination-control elevators for minimal wait times
+- Rooftop solar arrays powering common-area lighting and HVAC loads
+- Integrated retail, banking, and dining avenue at the ground plaza
+
+### Turnkey Execution Standards
+
+Delivered with strict quality assurance protocols, the development features 100% power backup, smart access control, and ample multi-level basement parking.`,
   },
   {
     slug: 'bothra-zenith-heights',
@@ -86,6 +128,20 @@ Designed to meet LEED Gold efficiency standards, the development incorporates ra
     tagline: 'Organic Lake-View Architecture',
     description: 'An architectural tribute to nature with sculptural flowing facades, cascading private terraces, and uninterrupted lakeside panoramas.',
     features: ['Private plunge pools on select sky decks', 'Biophilic garden balconies', 'Private marina and leisure promenade'],
+    tags: ['Residential', 'Lake-View', 'Udaipur', 'Biophilic'],
+    details: `Bothra Zenith Heights brings organic, flowing architecture to Udaipur's lakeside landscape, with sculpted terraces that frame uninterrupted water and hill views.
+
+### Biophilic & Climate-Responsive Design
+
+Stepped balconies and deep cantilevered overhangs shade the facade from intense afternoon sun while creating lush private garden decks.
+
+- Private plunge pools on select sky-deck residences
+- Biophilic garden balconies with automated drip irrigation
+- Natural stone and timber finishes harmonizing with the lakeside setting
+
+### Waterfront Leisure
+
+Residents have direct access to a private lakeside promenade, viewing pavilions, and curated leisure spaces designed for tranquil year-round living.`,
   },
   {
     slug: 'bothra-metropolis-hub',
@@ -99,5 +155,19 @@ Designed to meet LEED Gold efficiency standards, the development incorporates ra
     tagline: 'Iconic Mixed-Use Landmark',
     description: 'A vibrant urban nexus uniting luxury retail promenades, Michelin-caliber dining destinations, and prime corporate offices.',
     features: ['Triple-height experiential atrium', 'Direct metro link and transit hub', 'Dynamic architectural lighting facade'],
+    tags: ['Mixed-Use', 'Transit-Oriented', 'Jaipur', 'Retail'],
+    details: `Bothra Metropolis Hub is a landmark mixed-use destination in Jaipur, uniting flagship retail promenades, fine dining, and Grade-A corporate offices in a single transit-connected complex.
+
+### Urban Connectivity & Spatial Flow
+
+Designed around a triple-height experiential atrium, the hub seamlessly separates retail footfall from private corporate elevator banks.
+
+- Direct pedestrian link to the adjacent metro and transit hub
+- Dynamic programmable architectural lighting facade
+- Dedicated loading bays and subterranean service corridors
+
+### Commercial & Retail Synergy
+
+With high-visibility storefront glazing, flexible office suites, and curated public plazas, Bothra Metropolis Hub is engineered to be a vibrant 24/7 urban destination.`,
   },
 ]
