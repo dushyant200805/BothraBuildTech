@@ -173,29 +173,6 @@ export default function ContactPage() {
                     />
                   </div>
 
-                  <div className="contact-field-group">
-                    <label htmlFor="contact-project">Inquiry Type / Project Interest</label>
-                    <select id="contact-project" name="project" defaultValue="Commercial & Industrial">
-                      <option value="Commercial & Industrial">Commercial & Industrial Construction</option>
-                      <option value="Residential & Hospitality">Luxury Residential & Hospitality</option>
-                      <option value="Institutional Infrastructure">Institutional & Campus Infrastructure</option>
-                      <option value="Joint Venture / Investment">Joint Venture / Development Investment</option>
-                      <option value="Turnkey EPC Contracting">Turnkey Architecture & EPC Contracting</option>
-                      <option value="General Inquiry">General Inquiry / Consultation</option>
-                    </select>
-                  </div>
-
-                  <div className="contact-field-group">
-                    <label htmlFor="contact-company">Company / Organization (optional)</label>
-                    <input
-                      id="contact-company"
-                      name="company"
-                      type="text"
-                      placeholder="e.g. Apex Enterprises or Private Client"
-                      autoComplete="organization"
-                    />
-                  </div>
-
                   {/* Invisible spam honeypot trap */}
                   <div style={{ display: 'none' }} aria-hidden="true">
                     <label htmlFor="contact-hp">Leave this empty</label>
