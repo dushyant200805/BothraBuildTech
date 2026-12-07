@@ -144,7 +144,8 @@ export default function Footer() {
             style={{
               width: '1px',
               alignSelf: 'stretch',
-              background: 'linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.2), transparent)',
+              background: 'linear-gradient(to bottom, transparent, var(--primary-color), transparent)',
+              opacity: 0.45,
             }}
           />
 
