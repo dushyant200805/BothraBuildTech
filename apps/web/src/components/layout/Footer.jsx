@@ -58,8 +58,17 @@ export default function Footer() {
   return (
     <footer className="modern-footer" aria-label="Site footer">
       <div className="modern-footer-wrap">
-        <div className="modern-footer-top">
-          <div className="modern-footer-left">
+        <div
+          className="modern-footer-top"
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '32px',
+          }}
+        >
+          <div className="modern-footer-left" style={{ flex: '1 1 360px', maxWidth: '520px' }}>
             <h3 className="modern-newsletter-heading">
               Join our newsletter to stay up to date on the latest news and updates.
             </h3>
