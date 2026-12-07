@@ -121,15 +121,16 @@ export default function Footer() {
           style={{
             display: 'flex',
             flexWrap: 'wrap',
+            justifyContent: 'center',
             gap: '48px',
             marginTop: '48px',
             paddingTop: '36px',
             borderTop: '1px solid rgba(255, 255, 255, 0.08)',
           }}
         >
-          <div className="modern-nav-column">
+          <div className="modern-nav-column" style={{ textAlign: 'center' }}>
             <h4>Navigation</h4>
-            <ul style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 28px', flexDirection: 'row' }}>
+            <ul style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '14px 28px', flexDirection: 'row' }}>
               <li><Link to="/about-us">About Us</Link></li>
               <li><Link to="/founders">Founders</Link></li>
               <li><Link to="/projects">Projects</Link></li>
@@ -149,9 +150,9 @@ export default function Footer() {
             }}
           />
 
-          <div className="modern-nav-column">
+          <div className="modern-nav-column" style={{ textAlign: 'center' }}>
             <h4>Ventures</h4>
-            <ul style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 28px', flexDirection: 'row' }}>
+            <ul style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '14px 28px', flexDirection: 'row' }}>
               <li><Link to="/projects" className="is-accent">Bothra Buildtech</Link></li>
               <li><Link to="/businesses">Bothra International</Link></li>
               <li><Link to="/businesses">Bothra Tea Co.</Link></li>
