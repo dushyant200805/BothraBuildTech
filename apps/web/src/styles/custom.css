@@ -89,7 +89,7 @@
 .modern-footer-wrap {
   width: min(1320px, calc(100% - 48px));
   margin: 0 auto;
-  padding: clamp(28px, 4vw, 44px) 0 clamp(20px, 3vw, 32px);
+  padding: clamp(40px, 5vw, 60px) 0 clamp(24px, 3vw, 36px);
 }
 
 /* Top Section: Flex with Newsletter on Left, Navigation on Right */

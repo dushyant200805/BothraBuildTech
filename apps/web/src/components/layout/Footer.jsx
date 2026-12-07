@@ -66,7 +66,7 @@ export default function Footer() {
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '24px',
-            marginBottom: '0px',
+            marginBottom: '20px',
           }}
         >
           <div className="modern-footer-left" style={{ flex: '1 1 360px', maxWidth: '520px' }}>
@@ -124,8 +124,8 @@ export default function Footer() {
             flexWrap: 'wrap',
             justifyContent: 'center',
             gap: '32px',
-            marginTop: '0px',
-            paddingTop: '16px',
+            marginTop: '12px',
+            paddingTop: '24px',
             borderTop: '1px solid rgba(255, 255, 255, 0.08)',
           }}
         >
