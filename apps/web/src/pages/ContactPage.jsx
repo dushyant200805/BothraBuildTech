@@ -191,18 +191,6 @@ export default function ContactPage() {
                     />
                   </div>
 
-                  <div className="contact-agreement-row">
-                    <input
-                      type="checkbox"
-                      id="contact-terms"
-                      name="terms"
-                      required
-                    />
-                    <label htmlFor="contact-terms">
-                      I agree with <Link to="/terms-of-use">Terms and Conditions</Link>
-                    </label>
-                  </div>
-
                   <button type="submit" className="contact-submit-btn" disabled={submitting}>
                     {submitting ? 'Submitting…' : 'Submit Inquiry'}
                   </button>
