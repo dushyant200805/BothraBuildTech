@@ -275,22 +275,22 @@ export default function FoundersPage() {
                   <div className="metrics-grid">
                     <div className="metric-item">
                       <MetricNumber target={20} suffix="+" isVisible={hasEntered} />
-                      <div className="metric-label">Years Of Experience</div>
+                      <div className="metric-label">Years of Legacy</div>
                     </div>
 
                     <div className="metric-item">
                       <MetricNumber target={1000} suffix="+" isVisible={hasEntered} />
-                      <div className="metric-label">Projects Delivered</div>
+                      <div className="metric-label">Developments Delivered</div>
                     </div>
 
                     <div className="metric-item">
                       <MetricNumber target={300} suffix="+" isVisible={hasEntered} />
-                      <div className="metric-label">Satisfied Clients</div>
+                      <div className="metric-label">Trusted Clients</div>
                     </div>
 
                     <div className="metric-item">
                       <MetricNumber target={64} isVisible={hasEntered} />
-                      <div className="metric-label">Industry Awards</div>
+                      <div className="metric-label">Industry Honors</div>
                     </div>
                   </div>
                 </div>
