@@ -1,0 +1,1893 @@
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useSearchParams, useParams, useNavigate, useLocation, Link } from 'react-router-dom';
+import {
+  FileText,
+  Search,
+  ExternalLink,
+  Save,
+  CheckCircle2,
+  ChevronUp,
+  ChevronDown,
+  Eye,
+  EyeOff,
+  Plus,
+  Trash2,
+  Image as ImageIcon,
+  Layers,
+  Globe,
+  Settings,
+  Sparkles,
+  RotateCcw,
+  Building2,
+  MessageSquareQuote,
+  HelpCircle,
+  Users,
+  Briefcase,
+  AlertTriangle,
+  ArrowRight,
+  History,
+  Undo2,
+  Redo2,
+  Split,
+  ChevronRight,
+  Boxes,
+} from 'lucide-react';
+import pagesService from '../../services/pagesService';
+import assetsService from '../../services/assetsService';
+import { SEED_PAGES, SEED_FALLBACK } from '../../services/fallbackData';
+import MediaPickerModal from '../../components/ui/MediaPickerModal';
+import SectionSelectorModal from '../../components/cms/SectionSelectorModal';
+import AssetSelectorModal from '../../components/cms/AssetSelectorModal';
+import ImageHistoryModal from '../../components/history/ImageHistoryModal';
+import { getPublicWebsiteUrl, resolveImageUrl } from '../../utils/url';
+
+// Helper to compute structured diffs between two page snapshots
+function computePageDiff(oldPage, newPage) {
+  const changes = [];
+  if (!oldPage || !newPage) return { summary: 'Page snapshot saved', changes: [] };
+
+  // SEO changes
+  if (oldPage.seo?.title !== newPage.seo?.title) {
+    changes.push({
+      field: 'SEO Title',
+      changeType: 'modified',
+      previousValue: oldPage.seo?.title,
+      newValue: newPage.seo?.title,
+      details: 'Updated SEO meta title',
+    });
+  }
+  if (oldPage.seo?.description !== newPage.seo?.description) {
+    changes.push({
+      field: 'SEO Description',
+      changeType: 'modified',
+      previousValue: oldPage.seo?.description,
+      newValue: newPage.seo?.description,
+      details: 'Updated SEO meta description',
+    });
+  }
+  if (oldPage.seo?.ogImage !== newPage.seo?.ogImage) {
+    changes.push({
+      field: 'SEO Social Image',
+      changeType: 'image',
+      previousValue: oldPage.seo?.ogImage,
+      newValue: newPage.seo?.ogImage,
+      details: 'Replaced Open Graph share image',
+    });
+  }
+
+  // Section level changes
+  const oldSecs = oldPage.sections || [];
+  const newSecs = newPage.sections || [];
+
+  if (oldSecs.length !== newSecs.length) {
+    changes.push({
+      field: 'Sections Count',
+      changeType: newSecs.length > oldSecs.length ? 'added' : 'removed',
+      details: `${Math.abs(newSecs.length - oldSecs.length)} section(s) ${newSecs.length > oldSecs.length ? 'added' : 'removed'}`,
+    });
+  }
+
+  newSecs.forEach((ns, idx) => {
+    const os = oldSecs.find((s) => s.id === ns.id) || oldSecs[idx];
+    const secName = ns.label || ns.section_type || `Section ${idx + 1}`;
+
+    if (!os) {
+      changes.push({
+        field: `${secName} Added`,
+        changeType: 'added',
+        details: `Added new ${ns.section_type} section`,
+        sectionId: ns.id,
+      });
+      return;
+    }
+
+    if (os.is_enabled !== ns.is_enabled) {
+      changes.push({
+        field: `${secName} Visibility`,
+        changeType: 'visibility',
+        details: ns.is_enabled !== false ? 'Section enabled' : 'Section hidden',
+        sectionId: ns.id,
+      });
+    }
+
+    const od = os.section_data || {};
+    const nd = ns.section_data || {};
+
+    ['heading', 'subheading', 'description', 'content', 'title', 'subtitle'].forEach((f) => {
+      if (od[f] !== nd[f] && (od[f] !== undefined || nd[f] !== undefined)) {
+        changes.push({
+          field: `${secName} ${f}`,
+          changeType: 'text',
+          previousValue: od[f] || '(empty)',
+          newValue: nd[f] || '(empty)',
+          details: `Updated ${f}`,
+          sectionId: ns.id,
+        });
+      }
+    });
+
+    ['imageUrl', 'backgroundImage', 'secondaryImageUrl'].forEach((f) => {
+      if (od[f] !== nd[f] && (od[f] || nd[f])) {
+        changes.push({
+          field: `${secName} Image`,
+          changeType: 'image',
+          previousValue: od[f] || '(none)',
+          newValue: nd[f] || '(none)',
+          details: `Replaced image asset`,
+          sectionId: ns.id,
+        });
+      }
+    });
+
+    ['buttonLabel', 'buttonUrl', 'primaryBtnLabel', 'primaryBtnUrl', 'secondaryBtnLabel', 'secondaryBtnUrl'].forEach((f) => {
+      if (od[f] !== nd[f] && (od[f] !== undefined || nd[f] !== undefined)) {
+        changes.push({
+          field: `${secName} Button (${f})`,
+          changeType: 'link',
+          previousValue: od[f] || '(none)',
+          newValue: nd[f] || '(none)',
+          details: `Updated button or destination URL`,
+          sectionId: ns.id,
+        });
+      }
+    });
+  });
+
+  const summary = changes.length > 0
+    ? changes.slice(0, 3).map((c) => c.details || c.field).join('; ') + (changes.length > 3 ? ` (+${changes.length - 3} more)` : '')
+    : 'Page content revised';
+
+  return { summary, changes };
+}
+
+export default function PagesListPage() {
+  const { pageSlug } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedParam = searchParams.get('selected');
+
+  const [pages, setPages] = useState([]);
+  const [selectedPageId, setSelectedPageId] = useState('pg_home');
+  const [activeTab, setActiveTab] = useState('sections'); // 'sections', 'reusable', 'seo'
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [statusMessage, setStatusMessage] = useState(null);
+
+  // Expanded section indices for accordion view
+  const [expandedSections, setExpandedSections] = useState({ 0: true });
+
+  // Centralized Reusable Assets Cache & Section Assignment State
+  const [allAssets, setAllAssets] = useState([]);
+  const [assetSelectorConfig, setAssetSelectorConfig] = useState({
+    isOpen: false,
+    sectionIdx: null,
+    sectionTitle: '',
+    assetType: 'project',
+    assignedIds: [],
+  });
+
+  // Active page draft state & baseline for diffs
+  const [activePage, setActivePage] = useState(null);
+  const [lastSavedSnapshot, setLastSavedSnapshot] = useState(null);
+
+  // In-Editor Undo / Redo history stack
+  const [undoStack, setUndoStack] = useState([]);
+  const [redoStack, setRedoStack] = useState([]);
+
+  // Version History & Rollback States
+  const [versions, setVersions] = useState([]);
+  const [versionsLoading, setVersionsLoading] = useState(false);
+  const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
+  const [isComparisonModalOpen, setIsComparisonModalOpen] = useState(false);
+  const [selectedComparisonVersion, setSelectedComparisonVersion] = useState(null);
+  const [isRestoreConfirmOpen, setIsRestoreConfirmOpen] = useState(false);
+  const [selectedVersionForRestore, setSelectedVersionForRestore] = useState(null);
+
+  // Image History State
+  const [isImageHistoryOpen, setIsImageHistoryOpen] = useState(false);
+  const [imageHistoryConfig, setImageHistoryConfig] = useState({ section: null, field: null, currentValue: '' });
+
+  // Media Picker & Section Selector Modals
+  const [mediaPickerConfig, setMediaPickerConfig] = useState({ isOpen: false, targetField: null, sectionIdx: null });
+  const [showSectionSelector, setShowSectionSelector] = useState(false);
+
+  // Initial load
+  useEffect(() => {
+    loadAllData();
+  }, []);
+
+  // Determine current slug from route params or pathname
+  const currentRouteSlug = useMemo(() => {
+    if (pageSlug) return pageSlug.toLowerCase();
+    const path = location.pathname.replace(/^\/pages\/?/, '').replace(/^\//, '').toLowerCase();
+    if (path) return path;
+    if (selectedParam) return selectedParam.toLowerCase();
+    return 'home';
+  }, [pageSlug, location.pathname, selectedParam]);
+
+  // Sync selected page whenever currentRouteSlug changes or pages load
+  useEffect(() => {
+    if (!pages || pages.length === 0) return;
+
+    const matched = findMatchingPage(currentRouteSlug, pages);
+    if (matched && matched.id !== activePage?.id) {
+      setSelectedPageId(matched.id);
+      const deepClone = JSON.parse(JSON.stringify(matched));
+      setActivePage(deepClone);
+      setLastSavedSnapshot(JSON.parse(JSON.stringify(matched)));
+      setUndoStack([]);
+      setRedoStack([]);
+      setExpandedSections({ 0: true });
+      loadVersions(matched.id);
+    }
+  }, [currentRouteSlug, pages, activePage?.id]);
+
+  const findMatchingPage = (slugOrId, list) => {
+    if (!slugOrId || !list || list.length === 0) return list[0];
+    const s = slugOrId.toLowerCase().replace(/^\//, '');
+    if (s === 'services') return list[0];
+    return (
+      list.find(
+        (p) =>
+          p.id?.toLowerCase() === s ||
+          p.slug?.toLowerCase() === s ||
+          p.path?.toLowerCase().replace(/^\//, '') === s ||
+          (s === 'home' && (p.slug === 'home' || p.path === '/' || p.id === 'pg_home')) ||
+          (s === 'insights' && (p.slug === 'blogs' || p.id === 'pg_blogs')) ||
+          (s === 'our-story' && (p.slug === 'about-us' || p.id === 'pg_about')) ||
+          (s === 'founders' && (p.slug === 'founders' || p.id === 'pg_founders')) ||
+          (s === 'funders' && (p.slug === 'founders' || p.id === 'pg_founders'))
+      ) || list[0]
+    );
+  };
+
+  const loadAllData = async () => {
+    setLoading(true);
+    try {
+      const [pagesRes, assetsRes] = await Promise.all([
+        pagesService.getPages({ per_page: 50 }),
+        assetsService.getAssets(),
+      ]);
+
+      const rawPages =
+        pagesRes.success && pagesRes.data && pagesRes.data.length > 0 ? pagesRes.data : SEED_PAGES;
+      const loadedPages = rawPages.filter(
+        (p) => p.id !== 'pg_services' && p.slug !== 'services' && p.path !== '/services'
+      );
+      setPages(loadedPages);
+
+      // Clean cached localStorage if it contains pg_services or sec_home_logos
+      if (typeof window !== 'undefined') {
+        try {
+          const cached = localStorage.getItem('bothra_admin_pages');
+          if (cached && (cached.includes('pg_services') || cached.includes('"services"') || cached.includes('sec_home_logos'))) {
+            const parsed = JSON.parse(cached);
+            const filtered = parsed
+              .filter((p) => p.id !== 'pg_services' && p.slug !== 'services' && p.path !== '/services')
+              .map((p) => {
+                if (p.id === 'pg_home' && Array.isArray(p.sections)) {
+                  return { ...p, sections: p.sections.filter((s) => s.id !== 'sec_home_logos' && s.section_type !== 'logo_showcase') };
+                }
+                return p;
+              });
+            localStorage.setItem('bothra_admin_pages', JSON.stringify(filtered));
+          }
+        } catch {}
+      }
+
+      const loadedAssets =
+        (assetsRes.success && assetsRes.data && assetsRes.data.length > 0
+          ? assetsRes.data
+          : (SEED_FALLBACK.assets || [])).filter((a) => a.type !== 'stat');
+      setAllAssets(loadedAssets);
+
+      const matched = findMatchingPage(currentRouteSlug, loadedPages);
+      if (matched) {
+        setSelectedPageId(matched.id);
+        const clone = JSON.parse(JSON.stringify(matched));
+        setActivePage(clone);
+        setLastSavedSnapshot(JSON.parse(JSON.stringify(clone)));
+        setUndoStack([]);
+        setRedoStack([]);
+        loadVersions(matched.id);
+      }
+    } catch (err) {
+      console.error('Failed to load CMS data:', err);
+      setPages(SEED_PAGES);
+      setAllAssets((SEED_FALLBACK.assets || []).filter((a) => a.type !== 'stat'));
+      const matched = findMatchingPage(currentRouteSlug, SEED_PAGES);
+      if (matched) {
+        setSelectedPageId(matched.id);
+        setActivePage(JSON.parse(JSON.stringify(matched)));
+        setLastSavedSnapshot(JSON.parse(JSON.stringify(matched)));
+        loadVersions(matched.id);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadVersions = async (pageId) => {
+    if (!pageId) return;
+    setVersionsLoading(true);
+    try {
+      const res = await pagesService.getVersions(pageId);
+      if (res.success && res.data) {
+        setVersions(res.data);
+      } else {
+        setVersions([]);
+      }
+    } catch (err) {
+      console.error('Failed to load version history:', err);
+      setVersions([]);
+    } finally {
+      setVersionsLoading(false);
+    }
+  };
+
+  const selectPage = (page) => {
+    setSelectedPageId(page.id);
+    const clone = JSON.parse(JSON.stringify(page));
+    setActivePage(clone);
+    setLastSavedSnapshot(JSON.parse(JSON.stringify(page)));
+    setUndoStack([]);
+    setRedoStack([]);
+    setExpandedSections({ 0: true });
+    loadVersions(page.id);
+
+    // Sync URL
+    const targetSlug = page.slug === 'home' ? 'home' : page.slug;
+    navigate(`/pages/${targetSlug}`);
+  };
+
+  // State Mutator with In-Editor Undo / Redo tracking
+  const mutateActivePage = (updater) => {
+    if (!activePage) return;
+    const currentStateCopy = JSON.parse(JSON.stringify(activePage));
+    const nextState = typeof updater === 'function' ? updater(activePage) : updater;
+
+    setUndoStack((prev) => [...prev.slice(-40), currentStateCopy]);
+    setRedoStack([]);
+    setActivePage(nextState);
+  };
+
+  const handleUndo = useCallback(() => {
+    if (undoStack.length === 0 || !activePage) return;
+    const previous = undoStack[undoStack.length - 1];
+    setRedoStack((prev) => [...prev, JSON.parse(JSON.stringify(activePage))]);
+    setUndoStack((prev) => prev.slice(0, -1));
+    setActivePage(previous);
+    setStatusMessage({ type: 'info', text: 'Undid last change (Ctrl+Z)' });
+    setTimeout(() => setStatusMessage(null), 2000);
+  }, [undoStack, activePage]);
+
+  const handleRedo = useCallback(() => {
+    if (redoStack.length === 0 || !activePage) return;
+    const next = redoStack[redoStack.length - 1];
+    setUndoStack((prev) => [...prev, JSON.parse(JSON.stringify(activePage))]);
+    setRedoStack((prev) => prev.slice(0, -1));
+    setActivePage(next);
+    setStatusMessage({ type: 'info', text: 'Redid change (Ctrl+Y)' });
+    setTimeout(() => setStatusMessage(null), 2000);
+  }, [redoStack, activePage]);
+
+  // Keyboard shortcut listener for Ctrl+Z and Ctrl+Y
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // Don't intercept if user is typing in a textarea or input, unless Ctrl key is pressed
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
+        if (e.shiftKey) {
+          e.preventDefault();
+          handleRedo();
+        } else {
+          e.preventDefault();
+          handleUndo();
+        }
+      } else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleUndo, handleRedo]);
+
+  // Section Management Handlers
+  const toggleSectionExpand = (index) => {
+    setExpandedSections((prev) => ({ ...prev, [index]: !prev[index] }));
+  };
+
+  const handleSectionFieldChange = (index, field, value) => {
+    if (!activePage) return;
+    mutateActivePage((prev) => {
+      const updated = JSON.parse(JSON.stringify(prev));
+      const sec = updated.sections[index];
+      if (!sec) return prev;
+      if (!sec.section_data) sec.section_data = {};
+      sec.section_data[field] = value;
+      if (field === 'description' && sec.section_data.content !== undefined) {
+        sec.section_data.content = value;
+      } else if (field === 'content' && sec.section_data.description !== undefined) {
+        sec.section_data.description = value;
+      } else if (field === 'buttonLabel' || field === 'primaryBtnLabel') {
+        sec.section_data.buttonLabel = value;
+        sec.section_data.primaryBtnLabel = value;
+      } else if (field === 'buttonUrl' || field === 'primaryBtnUrl') {
+        sec.section_data.buttonUrl = value;
+        sec.section_data.primaryBtnUrl = value;
+      } else if (field === 'secondaryBtnLabel' || field === 'secondaryButtonText') {
+        sec.section_data.secondaryBtnLabel = value;
+        sec.section_data.secondaryButtonText = value;
+      } else if (field === 'secondaryBtnUrl' || field === 'secondaryDestinationUrl') {
+        sec.section_data.secondaryBtnUrl = value;
+        sec.section_data.secondaryDestinationUrl = value;
+      }
+      return updated;
+    });
+  };
+
+  const handleToggleSectionEnabled = (index) => {
+    if (!activePage) return;
+    mutateActivePage((prev) => {
+      const updated = JSON.parse(JSON.stringify(prev));
+      const sec = updated.sections[index];
+      if (sec) {
+        sec.is_enabled = sec.is_enabled === false ? true : false;
+      }
+      return updated;
+    });
+  };
+
+  const handleMoveSection = (index, direction) => {
+    if (!activePage) return;
+    mutateActivePage((prev) => {
+      const sections = [...prev.sections];
+      const targetIndex = direction === 'up' ? index - 1 : index + 1;
+      if (targetIndex < 0 || targetIndex >= sections.length) return prev;
+
+      const temp = sections[index];
+      sections[index] = sections[targetIndex];
+      sections[targetIndex] = temp;
+
+      sections.forEach((s, idx) => {
+        s.display_order = idx + 1;
+      });
+
+      return { ...prev, sections };
+    });
+    setExpandedSections({ [direction === 'up' ? index - 1 : index + 1]: true });
+  };
+
+  const handleRemoveSection = (index) => {
+    if (!activePage) return;
+    const secName = activePage.sections[index]?.label || 'this section';
+    if (window.confirm(`Are you sure you want to remove ${secName}? (You can undo with Ctrl+Z)`)) {
+      mutateActivePage((prev) => {
+        const sections = prev.sections.filter((_, idx) => idx !== index);
+        sections.forEach((s, idx) => {
+          s.display_order = idx + 1;
+        });
+        return { ...prev, sections };
+      });
+      setStatusMessage({ type: 'info', text: `Removed section. Press Ctrl+Z to undo.` });
+      setTimeout(() => setStatusMessage(null), 3000);
+    }
+  };
+
+  const handleInsertSection = (def) => {
+    if (!activePage) return;
+    const defaultData = def.defaultData || {};
+    const newSection = {
+      id: `sec_${def.type}_${Date.now()}`,
+      section_type: def.type,
+      label: def.label,
+      is_enabled: true,
+      display_order: (activePage.sections?.length || 0) + 1,
+      section_data: {
+        heading: defaultData.heading || def.label,
+        subheading: defaultData.subheading || '',
+        description: defaultData.description || defaultData.content || 'Section descriptive text...',
+        content: defaultData.content || defaultData.description || 'Section descriptive text...',
+        buttonLabel: defaultData.buttonLabel || '',
+        buttonUrl: defaultData.buttonUrl || '',
+        ...defaultData,
+      },
+    };
+
+    mutateActivePage((prev) => {
+      const sections = [...(prev.sections || []), newSection];
+      return { ...prev, sections };
+    });
+    setExpandedSections({ [(activePage.sections?.length || 0)]: true });
+    setStatusMessage({ type: 'success', text: `Added "${def.label}". Click "Publish Changes" to show on website.` });
+    setTimeout(() => setStatusMessage(null), 3500);
+  };
+
+  // Media Picker Handler
+  const openMediaPickerFor = (sectionIdx, targetField) => {
+    setMediaPickerConfig({
+      isOpen: true,
+      sectionIdx,
+      targetField,
+    });
+  };
+
+  const handleMediaSelected = (url) => {
+    if (mediaPickerConfig.targetField === 'og_image') {
+      mutateActivePage((prev) => ({
+        ...prev,
+        seo: { ...(prev.seo || {}), ogImage: url },
+      }));
+    } else if (typeof mediaPickerConfig.targetField === 'string' && mediaPickerConfig.targetField.startsWith('logo_item_image_')) {
+      const itemIdx = parseInt(mediaPickerConfig.targetField.replace('logo_item_image_', ''), 10);
+      handleUpdateLogoItem(mediaPickerConfig.sectionIdx, itemIdx, 'imageUrl', url);
+    } else if (mediaPickerConfig.sectionIdx !== null && mediaPickerConfig.targetField) {
+      handleSectionFieldChange(mediaPickerConfig.sectionIdx, mediaPickerConfig.targetField, url);
+    }
+    setMediaPickerConfig({ isOpen: false, targetField: null, sectionIdx: null });
+  };
+
+  // Logo Showcase Items Handlers
+  const handleUpdateLogoItem = (sectionIdx, logoIdx, key, val) => {
+    mutateActivePage((prev) => {
+      const copy = JSON.parse(JSON.stringify(prev));
+      const sec = copy.sections[sectionIdx];
+      if (!sec.section_data) sec.section_data = {};
+      if (!Array.isArray(sec.section_data.logos)) sec.section_data.logos = [];
+      if (sec.section_data.logos[logoIdx]) {
+        sec.section_data.logos[logoIdx][key] = val;
+      }
+      return copy;
+    });
+  };
+
+  const handleAddLogoItem = (sectionIdx) => {
+    mutateActivePage((prev) => {
+      const copy = JSON.parse(JSON.stringify(prev));
+      const sec = copy.sections[sectionIdx];
+      if (!sec.section_data) sec.section_data = {};
+      if (!Array.isArray(sec.section_data.logos)) sec.section_data.logos = [];
+      sec.section_data.logos.push({
+        id: `logo_${Date.now()}`,
+        name: 'New Partner / Guild',
+        subtitle: 'Accreditation or Alliance',
+        imageUrl: '/favicon.svg',
+        link: '#',
+      });
+      return copy;
+    });
+  };
+
+  const handleRemoveLogoItem = (sectionIdx, logoIdx) => {
+    mutateActivePage((prev) => {
+      const copy = JSON.parse(JSON.stringify(prev));
+      const sec = copy.sections[sectionIdx];
+      if (sec.section_data?.logos) {
+        sec.section_data.logos.splice(logoIdx, 1);
+      }
+      return copy;
+    });
+  };
+
+  const handleMoveLogoItem = (sectionIdx, logoIdx, direction) => {
+    mutateActivePage((prev) => {
+      const copy = JSON.parse(JSON.stringify(prev));
+      const sec = copy.sections[sectionIdx];
+      const list = sec.section_data?.logos;
+      if (!Array.isArray(list)) return copy;
+      const targetIdx = direction === 'up' ? logoIdx - 1 : logoIdx + 1;
+      if (targetIdx < 0 || targetIdx >= list.length) return copy;
+      const [moved] = list.splice(logoIdx, 1);
+      list.splice(targetIdx, 0, moved);
+      return copy;
+    });
+  };
+
+  // Image History Handler
+  const openImageHistoryFor = (section, field, currentValue) => {
+    setImageHistoryConfig({
+      section,
+      field,
+      currentValue: currentValue || '',
+    });
+    setIsImageHistoryOpen(true);
+  };
+
+  const handleRestoreHistoricalImage = (url) => {
+    if (imageHistoryConfig.section && imageHistoryConfig.field) {
+      const secIdx = (activePage.sections || []).findIndex((s) => s.id === imageHistoryConfig.section.id);
+      if (secIdx !== -1) {
+        handleSectionFieldChange(secIdx, imageHistoryConfig.field, url);
+        setStatusMessage({
+          type: 'success',
+          text: `Restored historical image for ${imageHistoryConfig.section.label || 'section'}.`,
+        });
+        setTimeout(() => setStatusMessage(null), 3000);
+      }
+    }
+  };
+
+  // Save / Publish with Version Snapshot Generation
+  const handleSavePage = async (statusToSet = 'published') => {
+    if (!activePage) return;
+    setSaving(true);
+
+    const targetStatus = 'published';
+    const payload = {
+      ...activePage,
+      status: 'published',
+      updatedAt: new Date().toISOString(),
+    };
+
+    // Calculate diff between lastSavedSnapshot and new payload
+    const { summary, changes } = computePageDiff(lastSavedSnapshot || activePage, payload);
+
+    try {
+      // 1. Update the live page in database / storage
+      const res = await pagesService.updatePage(activePage.id, payload);
+
+      if (res.success || res.data) {
+        // 2. Automatically record recoverable version snapshot
+        await pagesService.createVersion(activePage.id, {
+          snapshot: payload,
+          status: 'published',
+          summary: summary || 'Published content revision',
+          changes: changes || [],
+          author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
+        });
+
+        // 3. Update local pages list & dispatch live event for frontend
+        const updatedPages = pages.map((p) => (p.id === activePage.id ? payload : p));
+        setPages(updatedPages);
+        setActivePage(payload);
+        setLastSavedSnapshot(JSON.parse(JSON.stringify(payload)));
+        setUndoStack([]);
+        setRedoStack([]);
+
+        try {
+          localStorage.setItem('bothra_admin_pages', JSON.stringify(updatedPages));
+          window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key: 'pages', items: updatedPages } }));
+        } catch {}
+
+        // Reload version history list
+        await loadVersions(activePage.id);
+
+        setStatusMessage({
+          type: 'success',
+          text: 'Page published live to public website!',
+        });
+        setTimeout(() => setStatusMessage(null), 3500);
+      } else {
+        alert(res.message || 'Error saving page changes');
+      }
+    } catch (err) {
+      console.error('Error in save/publish flow:', err);
+      alert('Failed to save page changes.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDiscardChanges = () => {
+    if (window.confirm('Discard all unsaved edits and reset to saved page state?')) {
+      const original = pages.find((p) => p.id === selectedPageId) || SEED_PAGES.find((p) => p.id === selectedPageId);
+      if (original) {
+        setActivePage(JSON.parse(JSON.stringify(original)));
+        setLastSavedSnapshot(JSON.parse(JSON.stringify(original)));
+        setUndoStack([]);
+        setRedoStack([]);
+        setStatusMessage({ type: 'info', text: 'Changes discarded.' });
+        setTimeout(() => setStatusMessage(null), 2500);
+      }
+    }
+  };
+
+  // Rollback / Restore Version Handlers
+  const openCompareModal = (version) => {
+    setSelectedComparisonVersion(version);
+    setIsComparisonModalOpen(true);
+  };
+
+  const promptRestoreVersion = (version) => {
+    setSelectedVersionForRestore(version);
+    setIsRestoreConfirmOpen(true);
+  };
+
+  const handleConfirmRestore = async (version) => {
+    if (!version || !activePage) return;
+
+    try {
+      // 1. Create a safety backup version of the current active page before rolling back
+      await pagesService.createVersion(activePage.id, {
+        snapshot: activePage,
+        status: activePage.status || 'published',
+        summary: `Pre-restore safety backup (prior to Version ${version.versionNumber})`,
+        changes: [{ field: 'Safety Backup', changeType: 'modified', details: `Automatic backup before restoring Version ${version.versionNumber}` }],
+        author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
+      });
+
+      // 2. Perform restore
+      const res = await pagesService.restoreVersion(activePage.id, version.id || version._id);
+
+      const restoredSnapshot = res.data?.snapshot || version.snapshot || version;
+      if (restoredSnapshot) {
+        const payload = {
+          ...restoredSnapshot,
+          id: activePage.id,
+          slug: activePage.slug,
+          updatedAt: new Date().toISOString(),
+        };
+
+        // Update database
+        await pagesService.updatePage(activePage.id, payload);
+
+        // Update state
+        setActivePage(payload);
+        setLastSavedSnapshot(JSON.parse(JSON.stringify(payload)));
+        setUndoStack([]);
+        setRedoStack([]);
+
+        const updatedPages = pages.map((p) => (p.id === activePage.id ? payload : p));
+        setPages(updatedPages);
+
+        try {
+          localStorage.setItem('bothra_admin_pages', JSON.stringify(updatedPages));
+          window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key: 'pages', items: updatedPages } }));
+        } catch {}
+
+        await loadVersions(activePage.id);
+
+        setIsRestoreConfirmOpen(false);
+        setIsHistoryDrawerOpen(false);
+        setIsComparisonModalOpen(false);
+
+        setStatusMessage({
+          type: 'success',
+          text: `Successfully restored Version ${version.versionNumber}! Prior state was backed up safely.`,
+        });
+        setTimeout(() => setStatusMessage(null), 4000);
+      }
+    } catch (err) {
+      console.error('Failed to restore version:', err);
+      alert('Failed to restore version snapshot.');
+    }
+  };
+
+  const handleRestoreSection = async (version, sectionId) => {
+    if (!version || !sectionId || !activePage) return;
+
+    const sourceSection = (version.snapshot?.sections || []).find((s) => s.id === sectionId);
+    if (!sourceSection) {
+      alert('Section not found in selected version snapshot.');
+      return;
+    }
+
+    if (window.confirm(`Restore "${sourceSection.label || sourceSection.section_type}" from Version ${version.versionNumber}?`)) {
+      try {
+        // Safety backup of current state
+        await pagesService.createVersion(activePage.id, {
+          snapshot: activePage,
+          status: activePage.status || 'published',
+          summary: `Pre-restore safety backup (prior to section restore from Version ${version.versionNumber})`,
+          changes: [{ field: 'Section Backup', changeType: 'modified', details: `Automatic backup before restoring section from Version ${version.versionNumber}` }],
+          author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
+        });
+
+        // Mutate current sections
+        const updatedSections = [...activePage.sections];
+        const existingIdx = updatedSections.findIndex((s) => s.id === sectionId || s.section_type === sourceSection.section_type);
+
+        if (existingIdx !== -1) {
+          updatedSections[existingIdx] = JSON.parse(JSON.stringify(sourceSection));
+        } else {
+          updatedSections.push(JSON.parse(JSON.stringify(sourceSection)));
+        }
+
+        const payload = {
+          ...activePage,
+          sections: updatedSections,
+          updatedAt: new Date().toISOString(),
+        };
+
+        await pagesService.updatePage(activePage.id, payload);
+
+        // Record restore section version note
+        await pagesService.createVersion(activePage.id, {
+          snapshot: payload,
+          status: activePage.status || 'published',
+          summary: `Restored section "${sourceSection.label || sourceSection.section_type}" from Version ${version.versionNumber}`,
+          changes: [{ field: sourceSection.label || sourceSection.section_type, changeType: 'modified', details: `Restored from Version ${version.versionNumber}` }],
+          author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
+        });
+
+        setActivePage(payload);
+        setLastSavedSnapshot(JSON.parse(JSON.stringify(payload)));
+
+        const updatedPages = pages.map((p) => (p.id === activePage.id ? payload : p));
+        setPages(updatedPages);
+
+        try {
+          localStorage.setItem('bothra_admin_pages', JSON.stringify(updatedPages));
+          window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key: 'pages', items: updatedPages } }));
+        } catch {}
+
+        await loadVersions(activePage.id);
+        setIsHistoryDrawerOpen(false);
+
+        setStatusMessage({
+          type: 'success',
+          text: `Section "${sourceSection.label || sourceSection.section_type}" restored successfully!`,
+        });
+        setTimeout(() => setStatusMessage(null), 3500);
+      } catch (err) {
+        console.error('Failed to restore section:', err);
+        alert('Failed to restore section.');
+      }
+    }
+  };
+
+  // Central Assets Section Assignment Handlers
+  const openAssetSelectorForSection = (sectionIdx, rawType, sectionLabel, currentAssignedIds) => {
+    let mappedType = 'project';
+    const t = (rawType || '').toLowerCase();
+    if (t.includes('testimonial')) mappedType = 'testimonial';
+    else if (t.includes('faq')) mappedType = 'faq';
+    else if (t.includes('founder')) mappedType = 'founder';
+    else if (t.includes('business') || t.includes('group')) mappedType = 'business';
+    else if (t.includes('service') || t.includes('feature') || t.includes('discipline')) mappedType = 'service';
+    else if (t.includes('slider') || t.includes('carousel') || t.includes('slide')) mappedType = 'slider';
+
+    setAssetSelectorConfig({
+      isOpen: true,
+      sectionIdx,
+      sectionTitle: sectionLabel || 'Section',
+      assetType: mappedType,
+      assignedIds: currentAssignedIds || [],
+    });
+  };
+
+  const handleSaveSectionAssets = (newAssignedIds) => {
+    if (assetSelectorConfig.sectionIdx === null || !activePage) return;
+    mutateActivePage((prev) => {
+      const updated = JSON.parse(JSON.stringify(prev));
+      const sec = updated.sections[assetSelectorConfig.sectionIdx];
+      if (sec) {
+        if (!sec.section_data) sec.section_data = {};
+        sec.section_data.assignedAssetIds = newAssignedIds;
+      }
+      return updated;
+    });
+    setStatusMessage({
+      type: 'success',
+      text: `Updated assigned assets for ${assetSelectorConfig.sectionTitle}.`,
+    });
+    setTimeout(() => setStatusMessage(null), 3000);
+  };
+
+  const handleRemoveAssetFromSection = (sectionIdx, assetId, assetTitle) => {
+    mutateActivePage((prev) => {
+      const updated = JSON.parse(JSON.stringify(prev));
+      const sec = updated.sections[sectionIdx];
+      if (sec) {
+        if (!sec.section_data) sec.section_data = {};
+        const currentIds = Array.isArray(sec.section_data.assignedAssetIds)
+          ? sec.section_data.assignedAssetIds
+          : getSectionAssignedIds(sec.section_data, sec.section_type);
+        sec.section_data.assignedAssetIds = currentIds.filter((id) => id !== assetId);
+      }
+      return updated;
+    });
+    setStatusMessage({
+      type: 'info',
+      text: `Detached "${assetTitle}" from this section. It remains safely available in the Central Assets library.`,
+    });
+    setTimeout(() => setStatusMessage(null), 3500);
+  };
+
+  const handleMoveAssignedAsset = (sectionIdx, assetIdx, direction) => {
+    mutateActivePage((prev) => {
+      const updated = JSON.parse(JSON.stringify(prev));
+      const sec = updated.sections[sectionIdx];
+      if (sec) {
+        if (!sec.section_data) sec.section_data = {};
+        const currentIds = Array.isArray(sec.section_data.assignedAssetIds)
+          ? [...sec.section_data.assignedAssetIds]
+          : [...getSectionAssignedIds(sec.section_data, sec.section_type)];
+        const targetIdx = direction === 'up' ? assetIdx - 1 : assetIdx + 1;
+        if (targetIdx >= 0 && targetIdx < currentIds.length) {
+          const temp = currentIds[assetIdx];
+          currentIds[assetIdx] = currentIds[targetIdx];
+          currentIds[targetIdx] = temp;
+          sec.section_data.assignedAssetIds = currentIds;
+        }
+      }
+      return updated;
+    });
+  };
+
+  const isReusableSection = (rawType, sectionId) => {
+    const t = (rawType || '').toLowerCase();
+    const id = (sectionId || '').toLowerCase();
+    return (
+      t.includes('project') ||
+      t.includes('testimonial') ||
+      t.includes('faq') ||
+      t.includes('business') ||
+      t.includes('group') ||
+      t.includes('founder') ||
+      t.includes('service') ||
+      t.includes('discipline') ||
+      t.includes('feature') ||
+      t.includes('slider') ||
+      t.includes('slide') ||
+      t.includes('carousel') ||
+      id.includes('project') ||
+      id.includes('testimonial') ||
+      id.includes('faq') ||
+      id.includes('group') ||
+      id.includes('founder') ||
+      id.includes('service')
+    );
+  };
+
+  const getSectionAssignedIds = (data, rawType) => {
+    if (data?.assignedAssetIds && Array.isArray(data.assignedAssetIds)) {
+      return data.assignedAssetIds;
+    }
+    let mappedType = 'project';
+    const t = (rawType || '').toLowerCase();
+    if (t.includes('testimonial')) mappedType = 'testimonial';
+    else if (t.includes('faq')) mappedType = 'faq';
+    else if (t.includes('founder')) mappedType = 'founder';
+    else if (t.includes('business') || t.includes('group')) mappedType = 'business';
+    else if (t.includes('service') || t.includes('feature') || t.includes('discipline')) mappedType = 'service';
+    else if (t.includes('slider') || t.includes('carousel') || t.includes('slide')) mappedType = 'slider';
+
+    return allAssets.filter((a) => a.type === mappedType && a.isActive !== false).map((a) => a.id);
+  };
+
+  const getAssignedAssetsForSection = (data, rawType) => {
+    const ids = getSectionAssignedIds(data, rawType);
+    return ids.map((id) => allAssets.find((a) => a.id === id)).filter(Boolean);
+  };
+
+  const getPageLiveUrl = (page) => {
+    const base = getPublicWebsiteUrl();
+    const cleanPath = (page?.path || `/${page?.slug || ''}`).replace(/^\//, '');
+    return cleanPath ? `${base}/${cleanPath}` : base;
+  };
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      {/* Toast Notification */}
+      {statusMessage && (
+        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between border border-emerald-200 dark:border-emerald-800/60 shadow-sm animate-fade-in">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <span>{statusMessage.text}</span>
+          </div>
+          <button type="button" onClick={() => setStatusMessage(null)} className="text-emerald-600 hover:underline">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Main Dedicated Page Editor (Full Width) */}
+      <div className="w-full space-y-6">
+        {activePage ? (
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            {/* Modern Unified Toolbar (Sticky, Compact & Cohesive) */}
+            <div className="sticky top-0 z-20 backdrop-blur-md bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-5 py-2.5 transition-all">
+              <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                {/* Left: Page Title, Status & Integrated Tabs */}
+                <div className="flex items-center gap-3 flex-wrap">
+                  {/* Page Title & Badges */}
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight">
+                      {activePage.title}
+                    </h2>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700/80">
+                      {activePage.path || `/${activePage.slug}`}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                        activePage.status === 'published'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60'
+                          : 'bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60'
+                      }`}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${activePage.status === 'published' ? 'bg-emerald-500' : 'bg-amber-500'} animate-pulse`} />
+                      {activePage.status || 'published'}
+                    </span>
+                  </div>
+
+                  <div className="hidden md:block w-px h-4 bg-slate-200 dark:bg-slate-800" />
+
+                  {/* Compact Segmented Tabs */}
+                  <div className="flex items-center bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-lg border border-slate-200/70 dark:border-slate-700/70">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('sections')}
+                      className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                        activeTab === 'sections'
+                          ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs font-bold'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      <Layers className="w-3.5 h-3.5" />
+                      <span>Sections ({activePage.sections ? activePage.sections.length : 0})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('seo')}
+                      className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                        activeTab === 'seo'
+                          ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs font-bold'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      <Globe className="w-3.5 h-3.5" />
+                      <span>SEO & Metadata</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Right: Unified Action Toolbar */}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {/* History Controls (Undo / Redo) */}
+                  <div className="flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-0.5">
+                    <button
+                      type="button"
+                      disabled={undoStack.length === 0}
+                      onClick={handleUndo}
+                      className="p-1.5 rounded text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      title="Undo change (Ctrl+Z)"
+                    >
+                      <Undo2 className="w-3.5 h-3.5" />
+                    </button>
+                    <div className="w-px h-3.5 bg-slate-300 dark:bg-slate-700 mx-0.5" />
+                    <button
+                      type="button"
+                      disabled={redoStack.length === 0}
+                      onClick={handleRedo}
+                      className="p-1.5 rounded text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      title="Redo change (Ctrl+Y)"
+                    >
+                      <Redo2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="hidden sm:block w-px h-4 bg-slate-200 dark:bg-slate-800 mx-0.5" />
+
+                  {/* Preview Live Page */}
+                  <a
+                    href={getPageLiveUrl(activePage)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold border border-slate-200 dark:border-slate-700 transition-colors"
+                    title="Open live website in new tab"
+                  >
+                    <span>Preview</span>
+                    <ExternalLink className="w-3 h-3 text-slate-400" />
+                  </a>
+
+                  {/* Reset Changes */}
+                  <button
+                    type="button"
+                    onClick={handleDiscardChanges}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition-colors"
+                    title="Discard unsaved edits and reset"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Reset</span>
+                  </button>
+
+                  {/* Publish Changes Button (Highlighted Primary) */}
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => handleSavePage('published')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-xs shadow-indigo-600/30 disabled:opacity-50 transition-all transform active:scale-95"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>{saving ? 'Publishing...' : 'Publish Changes'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Tab 1: Section-Level Content Management */}
+            {activeTab === 'sections' && (
+              <div className="p-4 sm:p-5 space-y-4">
+                <div className="flex items-center justify-between gap-4 pb-2 border-b border-slate-100 dark:border-slate-800/80">
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Manage each section&apos;s copy, images, buttons, visibility, and display order.
+                    </p>
+                    <span className="text-[10px] font-mono text-slate-400">
+                      • {activePage.sections ? activePage.sections.length : 0} configured
+                    </span>
+                  </div>
+                  <button
+                      type="button"
+                      onClick={() => setShowSectionSelector(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 text-xs font-semibold transition-all shadow-xs shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Section</span>
+                    </button>
+                </div>
+
+                {/* Section List Accordion */}
+                  <div className="space-y-3">
+                    {activePage.sections && activePage.sections.length > 0 ? (
+                      activePage.sections.map((section, idx) => {
+                        const isExpanded = !!expandedSections[idx];
+                        const data = section.section_data || {};
+                        const rawType = section.section_type || 'section';
+                        const isEnabled = section.is_enabled !== false;
+                        const currentImg = data.backgroundImage || data.imageUrl || data.image || '';
+                        const imgField = data.backgroundImage !== undefined ? 'backgroundImage' : 'imageUrl';
+
+                        return (
+                          <div
+                            key={section.id || idx}
+                            className={`rounded-xl border transition-all overflow-hidden ${
+                              isEnabled
+                                ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm'
+                                : 'bg-slate-100/60 dark:bg-slate-950/40 border-slate-200/60 dark:border-slate-800/50 opacity-60'
+                            }`}
+                          >
+                            {/* Section Summary Header Row */}
+                            <div className="p-4 flex items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-950/20">
+                              <div className="flex items-center gap-3 min-w-0">
+                                {/* Up / Down Controls */}
+                                <div className="flex flex-col gap-0.5">
+                                  <button
+                                    type="button"
+                                    disabled={idx === 0}
+                                    onClick={() => handleMoveSection(idx, 'up')}
+                                    className="p-1 rounded text-slate-400 hover:text-indigo-600 disabled:opacity-20 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                    title="Move Up"
+                                  >
+                                    <ChevronUp className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={idx === activePage.sections.length - 1}
+                                    onClick={() => handleMoveSection(idx, 'down')}
+                                    className="p-1 rounded text-slate-400 hover:text-indigo-600 disabled:opacity-20 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                    title="Move Down"
+                                  >
+                                    <ChevronDown className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+
+                                <span className="w-6 h-6 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono text-xs font-bold flex items-center justify-center">
+                                  {idx + 1}
+                                </span>
+
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-indigo-600 dark:text-amber-400">
+                                      {rawType.replace(/[-_]/g, ' ')}
+                                    </span>
+                                    {!isEnabled && (
+                                      <span className="text-[9px] px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-800 text-slate-500 font-medium">
+                                        Hidden from Frontend
+                                      </span>
+                                    )}
+                                  </div>
+                                  <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate mt-0.5">
+                                    {data.heading || data.title || section.label || 'Untitled Section'}
+                                  </h4>
+                                </div>
+                              </div>
+
+                              {/* Action controls */}
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleSectionEnabled(idx)}
+                                  className="p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                  title={isEnabled ? 'Disable section' : 'Enable section'}
+                                >
+                                  {isEnabled ? <Eye className="w-4 h-4 text-emerald-600" /> : <EyeOff className="w-4 h-4 text-amber-500" />}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => toggleSectionExpand(idx)}
+                                  className="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-amber-400 text-xs font-semibold hover:bg-indigo-100"
+                                >
+                                  {isExpanded ? 'Collapse' : 'Edit Section'}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveSection(idx)}
+                                  className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                                  title="Delete Section"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Expandable Section Editor Fields */}
+                            {isExpanded && (
+                              <div className="p-5 border-t border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 space-y-4">
+                                {/* Section Label */}
+                                <div>
+                                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                    Internal Section Label
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={section.label || ''}
+                                    onChange={(e) => {
+                                      const updated = { ...activePage };
+                                      updated.sections[idx].label = e.target.value;
+                                      mutateActivePage(updated);
+                                    }}
+                                    className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                    placeholder="e.g. Hero Section (Typewriter & Parallax)"
+                                  />
+                                </div>
+
+                                {/* Main Heading & Subheading */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                  <div>
+                                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                      Main Heading
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={data.heading || data.title || ''}
+                                      onChange={(e) => handleSectionFieldChange(idx, 'heading', e.target.value)}
+                                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-semibold"
+                                      placeholder="Main section heading"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                      Subheading / Eyebrow Badge
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={data.subheading || data.eyebrow || data.tagline || ''}
+                                      onChange={(e) => handleSectionFieldChange(idx, 'subheading', e.target.value)}
+                                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                      placeholder="Eyebrow or subtitle"
+                                    />
+                                  </div>
+                                </div>
+
+                                {/* Description / Copy */}
+                                <div>
+                                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                    Description Copy / Paragraph
+                                  </label>
+                                  <textarea
+                                    rows={3}
+                                    value={data.description || data.content || ''}
+                                    onChange={(e) => handleSectionFieldChange(idx, 'description', e.target.value)}
+                                    className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500 resize-none leading-relaxed"
+                                    placeholder="Section descriptive body copy..."
+                                  />
+                                </div>
+
+                                {/* Primary Image with Media Library & Image History */}
+                                <div>
+                                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                    Primary Image Asset / Background Photography
+                                  </label>
+                                  <div className="flex gap-2 items-center flex-wrap sm:flex-nowrap">
+                                    <input
+                                      type="text"
+                                      value={currentImg}
+                                      onChange={(e) => handleSectionFieldChange(idx, imgField, e.target.value)}
+                                      className="flex-1 min-w-[200px] text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white font-mono outline-none focus:border-indigo-500"
+                                      placeholder="/city-office-skyline.jpg or https://..."
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => openMediaPickerFor(idx, imgField)}
+                                      className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs shrink-0"
+                                    >
+                                      <ImageIcon className="w-3.5 h-3.5" />
+                                      <span>Media Library</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openImageHistoryFor(section, imgField, currentImg)}
+                                      className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 shrink-0"
+                                      title="View previously used images for this section and restore"
+                                    >
+                                      <History className="w-3.5 h-3.5 text-indigo-500" />
+                                      <span>Image History</span>
+                                    </button>
+                                  </div>
+                                  {currentImg && (
+                                    <div className="mt-2 w-28 h-16 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100">
+                                      <img
+                                        src={resolveImageUrl(currentImg)}
+                                        alt="Section preview"
+                                        className="w-full h-full object-cover"
+                                      />
+                                    </div>
+                                  )}
+                                </div>
+
+                                {/* Secondary Image (if present or supported) */}
+                                {data.secondaryImageUrl !== undefined && (
+                                  <div>
+                                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                      Secondary Image Asset
+                                    </label>
+                                    <div className="flex gap-2 items-center flex-wrap sm:flex-nowrap">
+                                      <input
+                                        type="text"
+                                        value={data.secondaryImageUrl || ''}
+                                        onChange={(e) => handleSectionFieldChange(idx, 'secondaryImageUrl', e.target.value)}
+                                        className="flex-1 min-w-[200px] text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white font-mono outline-none focus:border-indigo-500"
+                                        placeholder="/blue-glass-tower-angle.jpg"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => openMediaPickerFor(idx, 'secondaryImageUrl')}
+                                        className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs shrink-0"
+                                      >
+                                        <ImageIcon className="w-3.5 h-3.5" />
+                                        <span>Media Library</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => openImageHistoryFor(section, 'secondaryImageUrl', data.secondaryImageUrl)}
+                                        className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 shrink-0"
+                                      >
+                                        <History className="w-3.5 h-3.5 text-indigo-500" />
+                                        <span>Image History</span>
+                                      </button>
+                                    </div>
+                                    {data.secondaryImageUrl && (
+                                      <div className="mt-2 w-28 h-16 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100">
+                                        <img
+                                          src={resolveImageUrl(data.secondaryImageUrl)}
+                                          alt="Secondary preview"
+                                          className="w-full h-full object-cover"
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+
+                                {/* Section Action Buttons */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800/60">
+                                  <div>
+                                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                      Primary Button Text
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={data.buttonLabel || data.primaryBtnLabel || ''}
+                                      onChange={(e) => {
+                                        handleSectionFieldChange(idx, 'buttonLabel', e.target.value);
+                                        handleSectionFieldChange(idx, 'primaryBtnLabel', e.target.value);
+                                      }}
+                                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                      placeholder="e.g. Explore projects"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                      Destination URL
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={data.buttonUrl || data.primaryBtnUrl || ''}
+                                      onChange={(e) => {
+                                        handleSectionFieldChange(idx, 'buttonUrl', e.target.value);
+                                        handleSectionFieldChange(idx, 'primaryBtnUrl', e.target.value);
+                                      }}
+                                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-mono"
+                                      placeholder="/projects or https://..."
+                                    />
+                                  </div>
+                                </div>
+
+                                {/* Secondary Button (For Hero & CTA sections) */}
+                                {(rawType === 'hero' || rawType === 'cta' || data.secondaryBtnLabel !== undefined) && (
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                        Secondary Button Text
+                                      </label>
+                                      <input
+                                        type="text"
+                                        value={data.secondaryBtnLabel || ''}
+                                        onChange={(e) => handleSectionFieldChange(idx, 'secondaryBtnLabel', e.target.value)}
+                                        className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                        placeholder="e.g. Discover our story"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                        Secondary Destination URL
+                                      </label>
+                                      <input
+                                        type="text"
+                                        value={data.secondaryBtnUrl || ''}
+                                        onChange={(e) => handleSectionFieldChange(idx, 'secondaryBtnUrl', e.target.value)}
+                                        className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-mono"
+                                        placeholder="/about-us"
+                                      />
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Logo Showcase & Partner Logos Customizer */}
+                                {(rawType === 'logo_showcase' || rawType === 'logos' || Array.isArray(data.logos)) && (
+                                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80 space-y-4">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                      <div className="flex items-center gap-2">
+                                        <Sparkles className="w-4 h-4 text-indigo-600 dark:text-amber-400" />
+                                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                                          Partner & Accreditation Logos
+                                        </h4>
+                                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200/50 dark:border-indigo-800/50">
+                                          {Array.isArray(data.logos) ? data.logos.length : 0} logos
+                                        </span>
+                                      </div>
+
+                                      <div className="flex items-center gap-2">
+                                        <select
+                                          value={data.layoutStyle || 'marquee'}
+                                          onChange={(e) => handleSectionFieldChange(idx, 'layoutStyle', e.target.value)}
+                                          className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-semibold outline-none focus:border-indigo-500"
+                                        >
+                                          <option value="marquee">Continuous Marquee</option>
+                                          <option value="grid">Responsive Grid</option>
+                                        </select>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => handleAddLogoItem(idx)}
+                                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition-all"
+                                        >
+                                          <Plus className="w-3.5 h-3.5" />
+                                          <span>Add Logo</span>
+                                        </button>
+                                      </div>
+                                    </div>
+
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                                      Display client, partner, or accreditation logos on your website in an animated continuous ticker or responsive grid. Click on any thumbnail to select from Media Library.
+                                    </p>
+
+                                    {/* Logos List */}
+                                    <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                                      {Array.isArray(data.logos) && data.logos.length > 0 ? (
+                                        data.logos.map((logoItem, lIdx, arr) => (
+                                          <div
+                                            key={logoItem.id || lIdx}
+                                            className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3 text-xs"
+                                          >
+                                            <div className="flex items-center gap-2">
+                                              <div className="flex flex-col gap-0.5">
+                                                <button
+                                                  type="button"
+                                                  disabled={lIdx === 0}
+                                                  onClick={() => handleMoveLogoItem(idx, lIdx, 'up')}
+                                                  className="p-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-20"
+                                                  title="Move Up"
+                                                >
+                                                  <ChevronUp className="w-3 h-3" />
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  disabled={lIdx === arr.length - 1}
+                                                  onClick={() => handleMoveLogoItem(idx, lIdx, 'down')}
+                                                  className="p-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-20"
+                                                  title="Move Down"
+                                                >
+                                                  <ChevronDown className="w-3 h-3" />
+                                                </button>
+                                              </div>
+
+                                              {/* Logo Image Preview & Media Picker */}
+                                              <div className="relative group w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center overflow-hidden shrink-0">
+                                                <img
+                                                  src={resolveImageUrl(logoItem.imageUrl || '/favicon.svg')}
+                                                  alt={logoItem.name}
+                                                  className="w-7 h-7 object-contain"
+                                                  onError={(e) => {
+                                                    e.target.onerror = null;
+                                                    e.target.src = '/favicon.svg';
+                                                  }}
+                                                />
+                                                <button
+                                                  type="button"
+                                                  onClick={() => openMediaPickerFor(idx, `logo_item_image_${lIdx}`)}
+                                                  className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity"
+                                                  title="Change Logo Image via Media Library"
+                                                >
+                                                  <ImageIcon className="w-3.5 h-3.5" />
+                                                </button>
+                                              </div>
+                                            </div>
+
+                                            {/* Inputs for Name, Subtitle, and Link */}
+                                            <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2 min-w-0">
+                                              <input
+                                                type="text"
+                                                value={logoItem.name || ''}
+                                                onChange={(e) => handleUpdateLogoItem(idx, lIdx, 'name', e.target.value)}
+                                                placeholder="Partner / Guild Name"
+                                                className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-semibold outline-none focus:border-indigo-500"
+                                              />
+                                              <input
+                                                type="text"
+                                                value={logoItem.subtitle || ''}
+                                                onChange={(e) => handleUpdateLogoItem(idx, lIdx, 'subtitle', e.target.value)}
+                                                placeholder="Accreditation / Certification"
+                                                className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 outline-none focus:border-indigo-500"
+                                              />
+                                            </div>
+
+                                            {/* Delete Logo Button */}
+                                            <button
+                                              type="button"
+                                              onClick={() => handleRemoveLogoItem(idx, lIdx)}
+                                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors shrink-0"
+                                              title="Remove Logo"
+                                            >
+                                              <Trash2 className="w-3.5 h-3.5" />
+                                            </button>
+                                          </div>
+                                        ))
+                                      ) : (
+                                        <div className="p-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-center">
+                                          <p className="text-xs text-slate-500">No logos added to this section yet.</p>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleAddLogoItem(idx)}
+                                            className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold"
+                                          >
+                                            <Plus className="w-3 h-3" />
+                                            <span>Add First Logo</span>
+                                          </button>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Assigned Reusable Assets (for Reusable Content Sections) */}
+                                {isReusableSection(rawType, section.id) && (
+                                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                                      <div className="flex items-center gap-2">
+                                        <Boxes className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                                          Assigned Central Assets
+                                        </h4>
+                                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200/50 dark:border-indigo-800/50">
+                                          {getAssignedAssetsForSection(data, rawType).length} items
+                                        </span>
+                                      </div>
+
+                                      <div className="flex items-center gap-2">
+                                        <Link
+                                          to="/assets"
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                                          title="Open Central Assets Library in a new tab"
+                                        >
+                                          <span>Manage Assets Library</span>
+                                          <ExternalLink className="w-3 h-3" />
+                                        </Link>
+
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            openAssetSelectorForSection(
+                                              idx,
+                                              rawType,
+                                              section.label || section.section_type,
+                                              getSectionAssignedIds(data, rawType)
+                                            )
+                                          }
+                                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition-all"
+                                        >
+                                          <Plus className="w-3.5 h-3.5" />
+                                          <span>Assign Assets</span>
+                                        </button>
+                                      </div>
+                                    </div>
+
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-3 leading-relaxed">
+                                      Reusable cards, projects, and FAQs are managed centrally in the <strong>Assets</strong> library. Choose which items appear in this section and customize their display order below without deleting them from the central library.
+                                    </p>
+
+                                    {/* Assigned Asset Cards List */}
+                                    {getAssignedAssetsForSection(data, rawType).length > 0 ? (
+                                      <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                                        {getAssignedAssetsForSection(data, rawType).map((asset, aIdx, arr) => (
+                                          <div
+                                            key={asset.id || aIdx}
+                                            className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3 text-xs"
+                                          >
+                                            <div className="flex items-center gap-3 min-w-0">
+                                              {/* Reorder Buttons */}
+                                              <div className="flex flex-col gap-0.5">
+                                                <button
+                                                  type="button"
+                                                  disabled={aIdx === 0}
+                                                  onClick={() => handleMoveAssignedAsset(idx, aIdx, 'up')}
+                                                  className="p-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-20"
+                                                  title="Move Up in Section"
+                                                >
+                                                  <ChevronUp className="w-3 h-3" />
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  disabled={aIdx === arr.length - 1}
+                                                  onClick={() => handleMoveAssignedAsset(idx, aIdx, 'down')}
+                                                  className="p-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-20"
+                                                  title="Move Down in Section"
+                                                >
+                                                  <ChevronDown className="w-3 h-3" />
+                                                </button>
+                                              </div>
+
+                                              {/* Thumbnail or Icon */}
+                                              {asset.image || asset.featuredImage || asset.data?.image ? (
+                                                <img
+                                                  src={resolveImageUrl(asset.image || asset.featuredImage || asset.data?.image)}
+                                                  alt={asset.title}
+                                                  className="w-9 h-9 rounded object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                                                />
+                                              ) : (
+                                                <div className="w-9 h-9 rounded bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/50 dark:border-indigo-800/50 flex items-center justify-center shrink-0">
+                                                  <Boxes className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                                                </div>
+                                              )}
+
+                                              <div className="min-w-0">
+                                                <div className="flex items-center gap-2">
+                                                  <p className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-xs">
+                                                    {asset.title || asset.name}
+                                                  </p>
+                                                  <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                                                    {asset.type}
+                                                  </span>
+                                                  {asset.isActive === false && (
+                                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300">
+                                                      Inactive in Library
+                                                    </span>
+                                                  )}
+                                                </div>
+                                                <p className="text-[11px] text-slate-500 truncate max-w-sm">
+                                                  {asset.description || asset.data?.designation || asset.data?.category || asset.data?.statValue || 'No description'}
+                                                </p>
+                                              </div>
+                                            </div>
+
+                                            <button
+                                              type="button"
+                                              onClick={() => handleRemoveAssetFromSection(idx, asset.id, asset.title || asset.name)}
+                                              className="px-2.5 py-1 text-[11px] font-medium text-rose-600 hover:text-white hover:bg-rose-600 rounded border border-rose-200 dark:border-rose-900/60 transition-colors shrink-0"
+                                              title="Detach from this section only (remains in Central Assets)"
+                                            >
+                                              Remove from Section
+                                            </button>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <div className="p-4 rounded-lg border border-dashed border-slate-200 dark:border-slate-800 text-center text-xs text-slate-400">
+                                        No specific assets assigned yet. Click "Assign Assets" to pick items from the Central Assets library.
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <div className="py-12 text-center text-xs text-slate-400">
+                        No sections yet. Click "Add Section" above to insert content.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Tab 2: Page SEO Settings */}
+              {activeTab === 'seo' && (
+                <div className="p-6 space-y-5">
+                  <div className="p-4 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-200/50 dark:border-indigo-800/50">
+                    <h3 className="text-xs font-bold text-indigo-900 dark:text-indigo-300 uppercase tracking-wider">
+                      Page-Specific Search Engine Optimization
+                    </h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                      Values configured here govern the document title, meta tags, and Open Graph previews for "{activePage.title}".
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                      Meta Title
+                    </label>
+                    <input
+                      type="text"
+                      value={activePage.seo?.title || activePage.seo_title || ''}
+                      onChange={(e) => {
+                        mutateActivePage({
+                          ...activePage,
+                          seo: { ...(activePage.seo || {}), title: e.target.value },
+                          seo_title: e.target.value,
+                        });
+                      }}
+                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                      placeholder="e.g. Bothra Buildtech | Building spaces. Shaping tomorrow."
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                      Meta Description
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={activePage.seo?.description || activePage.seo_description || ''}
+                      onChange={(e) => {
+                        mutateActivePage({
+                          ...activePage,
+                          seo: { ...(activePage.seo || {}), description: e.target.value },
+                          seo_description: e.target.value,
+                        });
+                      }}
+                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500 resize-none leading-relaxed"
+                      placeholder="150-160 character description for Google search snippets."
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                        Canonical URL
+                      </label>
+                      <input
+                        type="text"
+                        value={activePage.seo?.canonicalUrl || activePage.canonical_url || ''}
+                        onChange={(e) => {
+                          mutateActivePage({
+                            ...activePage,
+                            seo: { ...(activePage.seo || {}), canonicalUrl: e.target.value },
+                            canonical_url: e.target.value,
+                          });
+                        }}
+                        className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                        placeholder="https://bothrabuildtech-mxx9-ten.vercel.app/..."
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                        Open Graph Image (Social Share)
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={activePage.seo?.ogImage || activePage.og_image || ''}
+                          onChange={(e) => {
+                            mutateActivePage({
+                              ...activePage,
+                              seo: { ...(activePage.seo || {}), ogImage: e.target.value },
+                              og_image: e.target.value,
+                            });
+                          }}
+                          className="flex-1 text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-slate-900 dark:text-white outline-none"
+                          placeholder="/city-office-skyline.jpg"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => openMediaPickerFor(null, 'og_image')}
+                          className="px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold"
+                        >
+                          Select
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Indexing Toggle */}
+                  <div className="flex items-center gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <input
+                      type="checkbox"
+                      id="indexableToggle"
+                      checked={activePage.is_indexable !== false}
+                      onChange={(e) => {
+                        mutateActivePage({ ...activePage, is_indexable: e.target.checked });
+                      }}
+                      className="w-4 h-4 text-indigo-600 rounded"
+                    />
+                    <label htmlFor="indexableToggle" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Allow search engines to index this page (robots: index, follow)
+                    </label>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-400 text-sm">
+              Select a page from the sidebar to begin editing its sections.
+            </div>
+          )}
+      </div>
+
+      {/* Image History Modal */}
+      <ImageHistoryModal
+        isOpen={isImageHistoryOpen}
+        onClose={() => setIsImageHistoryOpen(false)}
+        section={imageHistoryConfig.section}
+        field={imageHistoryConfig.field}
+        currentValue={imageHistoryConfig.currentValue}
+        versions={versions}
+        onSelectHistoricalImage={handleRestoreHistoricalImage}
+      />
+
+      {/* Media Picker Modal */}
+      <MediaPickerModal
+        isOpen={mediaPickerConfig.isOpen}
+        onClose={() => setMediaPickerConfig({ isOpen: false, targetField: null, sectionIdx: null })}
+        onSelect={(url) => {
+          handleMediaSelected(url);
+        }}
+        currentUrl=""
+      />
+
+      {/* Section Selector Modal */}
+      <SectionSelectorModal
+        isOpen={showSectionSelector}
+        onClose={() => setShowSectionSelector(false)}
+        onSelectSection={handleInsertSection}
+      />
+
+      {/* Central Asset Selector Modal */}
+      <AssetSelectorModal
+        isOpen={assetSelectorConfig.isOpen}
+        onClose={() => setAssetSelectorConfig((prev) => ({ ...prev, isOpen: false }))}
+        sectionTitle={assetSelectorConfig.sectionTitle}
+        assetType={assetSelectorConfig.assetType}
+        assignedAssetIds={assetSelectorConfig.assignedIds}
+        onSave={handleSaveSectionAssets}
+      />
+    </div>
+  );
+}
