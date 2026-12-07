@@ -19,6 +19,7 @@ import {
   ExternalLink,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
 } from 'lucide-react';
 import authService from '../../services/authService';
 import { getPublicWebsiteUrl } from '../../utils/url';
@@ -463,6 +464,17 @@ export default function Sidebar({
           >
             <Search className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
             {!isCollapsed && <span className="truncate">SEO Settings</span>}
+          </NavLink>
+
+          {/* 12. Account & System Settings */}
+          <NavLink
+            to="/settings"
+            onClick={() => onClose && onClose()}
+            className={() => getNavItemClass(isPageActive('/settings'))}
+            title="Settings"
+          >
+            <Settings className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
+            {!isCollapsed && <span className="truncate">Settings</span>}
           </NavLink>
         </nav>
 

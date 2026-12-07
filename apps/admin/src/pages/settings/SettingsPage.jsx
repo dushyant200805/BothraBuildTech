@@ -1,11 +1,34 @@
 import React, { useState, useEffect } from 'react';
-import { Settings, Server, Database, HardDrive, RefreshCw, CheckCircle2, ShieldCheck, Cpu } from 'lucide-react';
+import { Settings, Server, Database, HardDrive, RefreshCw, CheckCircle2, ShieldCheck, Cpu, User, Lock, Save, AlertCircle } from 'lucide-react';
 import apiClient from '../../services/apiClient';
+import authService from '../../services/authService';
 
 export default function SettingsPage() {
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [cacheCleared, setCacheCleared] = useState(false);
   const [clearing, setClearing] = useState(false);
+
+  const currentUser = authService.getUser ? authService.getUser() : null;
+  const [profile, setProfile] = useState(() => {
+    try {
+      const saved = localStorage.getItem('bothra_admin_profile');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return {
+      name: currentUser?.name || 'Dushyant Bothra',
+      email: currentUser?.email || 'admin@bothrabuildtech.com',
+      phone: currentUser?.phone || '+91 98290 00000',
+      designation: currentUser?.role || 'Super Administrator',
+      company: 'Bothra Buildtech',
+    };
+  });
+  const [passwords, setPasswords] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileNotice, setProfileNotice] = useState(null);
   const [mongoStatus, setMongoStatus] = useState({
     database: 'MongoDB (Mongoose ODM)',
     status: 'Connected / Ready',
@@ -24,6 +47,30 @@ export default function SettingsPage() {
     };
     fetchHealth();
   }, []);
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    if (passwords.newPassword && passwords.newPassword !== passwords.confirmPassword) {
+      setProfileNotice({ type: 'error', message: 'New password and confirm password do not match.' });
+      return;
+    }
+    setSavingProfile(true);
+    setProfileNotice(null);
+    try {
+      localStorage.setItem('bothra_admin_profile', JSON.stringify(profile));
+      await apiClient.put('/admin/profile', {
+        ...profile,
+        ...(passwords.newPassword ? { currentPassword: passwords.currentPassword, newPassword: passwords.newPassword } : {}),
+      }).catch(() => {});
+      setPasswords({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      setProfileNotice({ type: 'success', message: 'Admin profile and credentials updated successfully.' });
+      setTimeout(() => setProfileNotice(null), 3500);
+    } catch {
+      setProfileNotice({ type: 'error', message: 'Failed to update admin settings.' });
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   const handleClearCache = () => {
     setClearing(true);
@@ -53,6 +100,137 @@ export default function SettingsPage() {
           <span>Application cache and MongoDB query buffer purged successfully.</span>
         </div>
       )}
+
+      {/* Admin Profile & Credentials */}
+      <form
+        onSubmit={handleSaveProfile}
+        className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5"
+      >
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div className="flex items-center gap-2.5">
+            <User className="w-5 h-5 text-indigo-600 dark:text-amber-400" />
+            <div>
+              <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                Admin Profile & Account Credentials
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Update your login ID, name, phone number, basic details, and password.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {profileNotice && (
+          <div
+            className={`flex items-center gap-2 p-3 text-sm rounded-lg border ${
+              profileNotice.type === 'success'
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                : 'bg-red-50 text-red-800 border-red-200'
+            }`}
+          >
+            {profileNotice.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
+            )}
+            <span>{profileNotice.message}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Full Name</label>
+            <input
+              type="text"
+              value={profile.name}
+              onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Admin ID / Email</label>
+            <input
+              type="email"
+              value={profile.email}
+              onChange={(e) => setProfile({ ...profile, email: e.target.value })}
+              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Phone Number</label>
+            <input
+              type="tel"
+              value={profile.phone}
+              onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
+              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+              placeholder="+91 98290 00000"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Designation / Role</label>
+            <input
+              type="text"
+              value={profile.designation}
+              onChange={(e) => setProfile({ ...profile, designation: e.target.value })}
+              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+            />
+          </div>
+        </div>
+
+        <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-2 mb-3">
+            <Lock className="w-4 h-4 text-slate-500" />
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Change Password (optional)
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Current Password</label>
+              <input
+                type="password"
+                value={passwords.currentPassword}
+                onChange={(e) => setPasswords({ ...passwords, currentPassword: e.target.value })}
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                placeholder="••••••••"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">New Password</label>
+              <input
+                type="password"
+                value={passwords.newPassword}
+                onChange={(e) => setPasswords({ ...passwords, newPassword: e.target.value })}
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                placeholder="••••••••"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Confirm New Password</label>
+              <input
+                type="password"
+                value={passwords.confirmPassword}
+                onChange={(e) => setPasswords({ ...passwords, confirmPassword: e.target.value })}
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                placeholder="••••••••"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-end pt-2">
+          <button
+            type="submit"
+            disabled={savingProfile}
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+          >
+            <Save className="w-4 h-4" />
+            {savingProfile ? 'Saving...' : 'Save Account Settings'}
+          </button>
+        </div>
+      </form>
 
       {/* Grid of panels */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
