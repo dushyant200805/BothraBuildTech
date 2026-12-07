@@ -8,12 +8,35 @@ import { getSeedData } from './seed.js';
 
 const app = express();
 
+const ALLOWED_ORIGINS = [
+  'https://bothrabuildtech-mxx9-ten.vercel.app',
+  'https://bothrabuildtech.com',
+  'https://www.bothrabuildtech.com',
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:3000',
+  ...(process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean) : []),
+];
+
 // Middlewares
-app.use(cors());
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || ALLOWED_ORIGINS.includes(origin) || /\.vercel\.app$/.test(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Not allowed by CORS'));
+    },
+    credentials: true,
+  })
+);
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-const JWT_SECRET = process.env.JWT_SECRET || 'bothra-buildtech-secure-jwt-key-2026';
+if ((process.env.NODE_ENV === 'production' || process.env.VERCEL) && !process.env.JWT_SECRET) {
+  throw new Error('FATAL: JWT_SECRET environment variable must be set in production.');
+}
+const JWT_SECRET = process.env.JWT_SECRET || 'dev-local-jwt-secret-change-me';
 
 // Global Data Layer Abstraction: works transparently with MongoDB or Fallback Store
 async function getCollection(name) {
