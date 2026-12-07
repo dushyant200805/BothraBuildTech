@@ -108,7 +108,7 @@ export default function Footer() {
             )}
           </div>
 
-          <div className="modern-footer-brand-wrap" aria-hidden="true" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', margin: 0 }}>
+          <div className="modern-footer-brand-wrap" aria-hidden="true" style={{ width: 'auto', flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', margin: 0 }}>
             <span className="modern-giant-wordmark" style={{ fontSize: 'clamp(4rem, 10vw, 8.5rem)', lineHeight: 1 }}>
               bothra
               <span className="modern-tm-symbol">®</span>
