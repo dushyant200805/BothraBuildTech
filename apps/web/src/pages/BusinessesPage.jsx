@@ -111,26 +111,26 @@ export default function BusinessesPage() {
                   Bothra Group — Combined Business Overview
                 </h2>
                 <div style={{ fontSize: '17px', lineHeight: 1.8, color: 'var(--text-primary)' }}>
-                  <p style={{ marginBottom: '22px' }}>
-                    Beyond real estate and infrastructure, Bothra Group operates three specialized enterprises spanning international trade, sustainable tea agriculture, and K-12 international education.
+                  <p style={{ marginBottom: '22px', maxWidth: 'none' }}>
+                    Beyond real estate and infrastructure, Bothra Group operates three specialized enterprises spanning international furniture & handicraft exports, sustainable tea agriculture, and K-12 international education.
                   </p>
 
                   <h3 style={{ fontSize: '22px', fontWeight: 700, marginTop: '36px', marginBottom: '12px' }}>
-                    01 · Bothra International — Global Trade & Supply Chain
+                    01 · Bothra International — Handcrafted Furniture & Global Exports
                   </h3>
-                  <p style={{ marginBottom: '14px' }}>
-                    Specializing in global procurement, mineral trading, and diversified cross-border supply chain operations across key international corridors.
+                  <p style={{ marginBottom: '14px', maxWidth: 'none' }}>
+                    Founded in 1994 in Jodhpur, Bothra International is a government-recognized export house manufacturing and exporting handcrafted wooden and iron furniture, home accessories, and decorative artifacts to over 35 countries.
                   </p>
                   <ul style={{ paddingLeft: '24px', margin: '12px 0 24px' }}>
-                    <li style={{ marginBottom: '8px' }}>Global procurement and cross-border commodity logistics</li>
-                    <li style={{ marginBottom: '8px' }}>Industrial mineral trading with verified quality assurance</li>
-                    <li style={{ marginBottom: '8px' }}>Strategic partnerships across international trade hubs</li>
+                    <li style={{ marginBottom: '8px' }}>80,000+ sq. ft. manufacturing workshops with wood seasoning &amp; treatment, plus 23,000+ sq. ft. display showrooms</li>
+                    <li style={{ marginBottom: '8px' }}>Industrial, Vintage, Rustic, French Classic, Bone Inlay, and Metal-clad furniture &amp; home decor collections</li>
+                    <li style={{ marginBottom: '8px' }}>EPCH Vriksh Timber Legality, REACH chemical, and C-TPAT certified global supply chain</li>
                   </ul>
 
                   <h3 style={{ fontSize: '22px', fontWeight: 700, marginTop: '36px', marginBottom: '12px' }}>
                     02 · Bothra Tea Company — Agro & Highland Plantations
                   </h3>
-                  <p style={{ marginBottom: '14px' }}>
+                  <p style={{ marginBottom: '14px', maxWidth: 'none' }}>
                     Cultivating premium orthodox and CTC tea leaves across lush highland estates in Assam & Bengal with sustainable processing standards.
                   </p>
                   <ul style={{ paddingLeft: '24px', margin: '12px 0 24px' }}>
@@ -140,15 +140,15 @@ export default function BusinessesPage() {
                   </ul>
 
                   <h3 style={{ fontSize: '22px', fontWeight: 700, marginTop: '36px', marginBottom: '12px' }}>
-                    03 · Bodhi International School — Academic Excellence
+                    03 · Bodhi International School — IB, Cambridge &amp; CBSE Campus, Jodhpur
                   </h3>
-                  <p style={{ marginBottom: '14px' }}>
-                    An accredited international day-cum-boarding campus in Jodhpur fostering holistic academic, sporting, and cultural excellence.
+                  <p style={{ marginBottom: '14px', maxWidth: 'none' }}>
+                    Established in 2014 at Shikargarh Enclave, Jodhpur, Bodhi International School is a co-educational day-cum-boarding school (Pre-Nursery to Grade 12) maintaining a ~1:7 teacher-student ratio and holistic mindfulness-based education.
                   </p>
                   <ul style={{ paddingLeft: '24px', margin: '12px 0 24px' }}>
-                    <li style={{ marginBottom: '8px' }}>Accredited international curriculum with modern laboratories</li>
-                    <li style={{ marginBottom: '8px' }}>Full-spectrum sports complex, arts studios, and boarding facilities</li>
-                    <li style={{ marginBottom: '8px' }}>Climate-responsive campus architecture designed for student wellbeing</li>
+                    <li style={{ marginBottom: '8px' }}>IB Primary Years Programme (PYP), Cambridge Pathway (Lower Secondary, IGCSE, AS &amp; A Levels), and CBSE Senior Secondary</li>
+                    <li style={{ marginBottom: '8px' }}>Mini-Olympic swimming pool, synthetic tennis, basketball &amp; squash courts, soccer field, and roller-skating rink</li>
+                    <li style={{ marginBottom: '8px' }}>Dedicated music, dance, visual arts, and audio-visual studios with integrated day-boarding and residential hostels</li>
                   </ul>
                 </div>
 
