@@ -13,6 +13,7 @@ import SeoSettingsPage from '../pages/settings/SeoSettingsPage';
 import BrandLogoPage from '../pages/settings/BrandLogoPage';
 import SettingsPage from '../pages/settings/SettingsPage';
 import InquiriesPage from '../pages/inquiries/InquiriesPage';
+import ProjectsManagerPage from '../pages/projects/ProjectsManagerPage';
 
 function ProtectedRoute({ children, permission }) {
   const location = useLocation();
@@ -53,6 +54,7 @@ export default function AppRoutes() {
       >
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
+        <Route path="projects" element={<ProjectsManagerPage />} />
 
         {/* Master-Detail Website Pages CMS */}
         <Route

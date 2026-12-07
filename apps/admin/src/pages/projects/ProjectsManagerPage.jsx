@@ -1,0 +1,469 @@
+import React, { useEffect, useState } from 'react';
+import { Building, Plus, Save, Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { projectsService } from '../../services/contentService';
+import { SEED_PROJECTS } from '../../services/fallbackData';
+
+const EMPTY_FORM = {
+  id: '',
+  name: '',
+  slug: '',
+  status: 'Ongoing',
+  category: 'Commercial',
+  location: '',
+  year: '',
+  area: '',
+  tagline: '',
+  description: '',
+  image: '/architecture-white-tower.jpg',
+  featuresText: '',
+  tagsText: '',
+  details: '',
+};
+
+function normalizeProject(p) {
+  return {
+    id: p.id || p._id || p.slug,
+    name: p.name || p.title || '',
+    slug: p.slug || '',
+    status: p.status || 'Ongoing',
+    category: p.category || 'Commercial',
+    location: p.location || '',
+    year: p.year || '',
+    area: p.area || '',
+    tagline: p.tagline || '',
+    description: p.description || p.excerpt || '',
+    image: p.image || p.featured_image || '/architecture-white-tower.jpg',
+    featuresText: Array.isArray(p.features) ? p.features.join('\n') : '',
+    tagsText: Array.isArray(p.tags) ? p.tags.join(', ') : '',
+    details: p.details || p.content || '',
+  };
+}
+
+export default function ProjectsManagerPage() {
+  const [projects, setProjects] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  const showToast = (type, message) => {
+    setToast({ type, message });
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  useEffect(() => {
+    let mounted = true;
+    async function load() {
+      setLoading(true);
+      try {
+        const res = await projectsService.getProjects();
+        const list = res?.data?.data || res?.data || [];
+        if (mounted && Array.isArray(list) && list.length > 0) {
+          setProjects(list);
+          setSelectedId(list[0].id || list[0]._id || list[0].slug);
+          setForm(normalizeProject(list[0]));
+          setLoading(false);
+          return;
+        }
+      } catch {
+        // Fallback to localStorage / SEED_PROJECTS
+      }
+      if (mounted) {
+        let fallback = SEED_PROJECTS;
+        try {
+          const stored = localStorage.getItem('bothra_admin_projects');
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            if (Array.isArray(parsed) && parsed.length > 0) fallback = parsed;
+          }
+        } catch {}
+        setProjects(fallback);
+        if (fallback.length > 0) {
+          setSelectedId(fallback[0].id || fallback[0].slug);
+          setForm(normalizeProject(fallback[0]));
+        }
+        setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleSelect = (proj) => {
+    const id = proj.id || proj._id || proj.slug;
+    setSelectedId(id);
+    setForm(normalizeProject(proj));
+  };
+
+  const handleNew = () => {
+    setSelectedId('new');
+    setForm({
+      ...EMPTY_FORM,
+      id: `proj_${Date.now()}`,
+    });
+  };
+
+  const handleChange = (field, value) => {
+    setForm((prev) => {
+      const next = { ...prev, [field]: value };
+      if (field === 'name' && selectedId === 'new') {
+        next.slug = value
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+      }
+      return next;
+    });
+  };
+
+  const syncLocalStorage = (updatedList) => {
+    try {
+      localStorage.setItem('bothra_admin_projects', JSON.stringify(updatedList));
+    } catch {}
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.slug.trim()) {
+      showToast('error', 'Project name and slug are required.');
+      return;
+    }
+
+    setSaving(true);
+    const payload = {
+      id: form.id || form.slug,
+      name: form.name.trim(),
+      title: form.name.trim(),
+      slug: form.slug.trim(),
+      status: form.status,
+      category: form.category,
+      location: form.location.trim(),
+      year: form.year.trim(),
+      area: form.area.trim(),
+      tagline: form.tagline.trim(),
+      description: form.description.trim(),
+      image: form.image.trim() || '/architecture-white-tower.jpg',
+      features: form.featuresText
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      tags: form.tagsText
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      details: form.details,
+      content: form.details,
+    };
+
+    try {
+      if (selectedId === 'new') {
+        await projectsService.createProject(payload).catch(() => {});
+        const updated = [payload, ...projects];
+        setProjects(updated);
+        syncLocalStorage(updated);
+        setSelectedId(payload.id);
+        showToast('success', 'Project created successfully.');
+      } else {
+        await projectsService.updateProject(selectedId, payload).catch(() => {});
+        const updated = projects.map((p) =>
+          (p.id || p._id || p.slug) === selectedId ? { ...p, ...payload } : p
+        );
+        setProjects(updated);
+        syncLocalStorage(updated);
+        showToast('success', 'Project details saved.');
+      }
+    } catch {
+      showToast('error', 'Failed to save project details.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!selectedId || selectedId === 'new') return;
+    try {
+      await projectsService.deleteProject(selectedId).catch(() => {});
+      const updated = projects.filter((p) => (p.id || p._id || p.slug) !== selectedId);
+      setProjects(updated);
+      syncLocalStorage(updated);
+      if (updated.length > 0) {
+        handleSelect(updated[0]);
+      } else {
+        handleNew();
+      }
+      showToast('success', 'Project deleted.');
+    } catch {
+      showToast('error', 'Failed to delete project.');
+    }
+  };
+
+  return (
+    <div className="p-6 max-w-7xl mx-auto">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+            <Building className="w-6 h-6 text-indigo-600" />
+            Project Details Manager
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Edit project overview, specifications, features, tags, and full details content.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleNew}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors"
+        >
+          <Plus className="w-4 h-4" />
+          New Project
+        </button>
+      </div>
+
+      {toast && (
+        <div
+          className={`mb-4 px-4 py-3 rounded-lg flex items-center gap-2 text-sm font-medium ${
+            toast.type === 'success'
+              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+              : 'bg-red-50 text-red-800 border border-red-200'
+          }`}
+        >
+          {toast.type === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          ) : (
+            <AlertCircle className="w-4 h-4 text-red-600" />
+          )}
+          {toast.message}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left: Project List */}
+        <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-4 h-fit">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 px-2">
+            Projects ({projects.length})
+          </h2>
+          {loading ? (
+            <p className="text-sm text-slate-500 px-2 py-4">Loading projects...</p>
+          ) : (
+            <div className="space-y-1.5">
+              {projects.map((proj) => {
+                const id = proj.id || proj._id || proj.slug;
+                const active = selectedId === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => handleSelect(proj)}
+                    className={`w-full text-left px-3 py-2.5 rounded-lg transition-colors border ${
+                      active
+                        ? 'bg-indigo-50 border-indigo-200 text-indigo-900'
+                        : 'bg-white border-transparent hover:bg-slate-50 text-slate-700'
+                    }`}
+                  >
+                    <div className="font-medium text-sm truncate">{proj.name || proj.title}</div>
+                    <div className="text-xs text-slate-500 flex items-center justify-between mt-0.5">
+                      <span>{proj.category || 'Commercial'}</span>
+                      <span>{proj.status || 'Ongoing'}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Right: Project Editor Form */}
+        <form
+          onSubmit={handleSave}
+          className="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-6 space-y-5"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Project Name *</label>
+              <input
+                type="text"
+                value={form.name}
+                onChange={(e) => handleChange('name', e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="e.g. Bothra Horizon Tower"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">URL Slug *</label>
+              <input
+                type="text"
+                value={form.slug}
+                onChange={(e) => handleChange('slug', e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="e.g. bothra-horizon-tower"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+              <select
+                value={form.status}
+                onChange={(e) => handleChange('status', e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="Completed">Completed</option>
+                <option value="Ongoing">Ongoing</option>
+                <option value="Upcoming">Upcoming</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+              <select
+                value={form.category}
+                onChange={(e) => handleChange('category', e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="Commercial">Commercial</option>
+                <option value="Residential">Residential</option>
+                <option value="Mixed-Use">Mixed-Use</option>
+                <option value="Institutional">Institutional</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Location</label>
+              <input
+                type="text"
+                value={form.location}
+                onChange={(e) => handleChange('location', e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="e.g. Jaipur"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Development Area</label>
+              <input
+                type="text"
+                value={form.area}
+                onChange={(e) => handleChange('area', e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="e.g. 420,000 sq.ft."
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Timeline / Year</label>
+              <input
+                type="text"
+                value={form.year}
+                onChange={(e) => handleChange('year', e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="e.g. 2025"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Hero Image Path</label>
+              <input
+                type="text"
+                value={form.image}
+                onChange={(e) => handleChange('image', e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="/city-office-skyline.jpg"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Tagline</label>
+            <input
+              type="text"
+              value={form.tagline}
+              onChange={(e) => handleChange('tagline', e.target.value)}
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="e.g. Grade-A Corporate Headquarters"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Short Overview Description</label>
+            <textarea
+              rows={3}
+              value={form.description}
+              onChange={(e) => handleChange('description', e.target.value)}
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="Brief overview shown at the top of the project page..."
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Key Highlights & Features (one per line)
+              </label>
+              <textarea
+                rows={4}
+                value={form.featuresText}
+                onChange={(e) => handleChange('featuresText', e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="LEED Gold standard efficiency&#10;Column-free flexible floorplates"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Tags (comma-separated)
+              </label>
+              <textarea
+                rows={4}
+                value={form.tagsText}
+                onChange={(e) => handleChange('tagsText', e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="Commercial, LEED Gold, Jaipur, Smart Building"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
+              Project Details Content (supports ### Headings and - Bullet points)
+            </label>
+            <textarea
+              rows={10}
+              value={form.details}
+              onChange={(e) => handleChange('details', e.target.value)}
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="Write detailed project engineering, architecture, and sustainability notes..."
+            />
+          </div>
+
+          <div className="flex items-center justify-between pt-4 border-t border-slate-200">
+            {selectedId !== 'new' ? (
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+                Delete Project
+              </button>
+            ) : (
+              <div />
+            )}
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+            >
+              <Save className="w-4 h-4" />
+              {saving ? 'Saving...' : 'Save Project Details'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

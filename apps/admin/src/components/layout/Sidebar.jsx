@@ -232,6 +232,17 @@ export default function Sidebar({
             {!isCollapsed && <span className="truncate">Dashboard</span>}
           </NavLink>
 
+          {/* 1.2 Project Details Manager */}
+          <NavLink
+            to="/projects"
+            onClick={() => onClose && onClose()}
+            className={() => getNavItemClass(isPageActive('/projects'))}
+            title="Project Details"
+          >
+            <Building className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 text-indigo-400`} />
+            {!isCollapsed && <span className="truncate">Project Details</span>}
+          </NavLink>
+
           {/* 1.5 Client Inquiries & Reach Out Desk */}
           <NavLink
             to="/inquiries"
