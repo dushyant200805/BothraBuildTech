@@ -139,6 +139,15 @@ export default function Footer() {
             </ul>
           </div>
 
+          <div
+            aria-hidden="true"
+            style={{
+              width: '1px',
+              alignSelf: 'stretch',
+              background: 'linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.2), transparent)',
+            }}
+          />
+
           <div className="modern-nav-column">
             <h4>Ventures</h4>
             <ul style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 28px', flexDirection: 'row' }}>
