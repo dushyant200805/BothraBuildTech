@@ -725,7 +725,7 @@ body:has(.home-hero) .site-header.is-scrolled .icon-button:hover {
   align-items: center;
   justify-content: space-between;
   margin-top: auto;
-  padding-top: 4px;
+  padding-top: 1px;
 }
 
 .visual-library .project-card-tag {
@@ -1598,7 +1598,7 @@ body:has(.home-hero) .site-header.is-scrolled .icon-button:hover {
   align-items: center;
   justify-content: space-between;
   margin-top: auto;
-  padding-top: 4px;
+  padding-top: 1px;
 }
 .project-card-tag {
   display: flex;
