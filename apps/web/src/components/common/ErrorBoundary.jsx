@@ -52,7 +52,7 @@ export default class ErrorBoundary extends React.Component {
                 fontSize: '28px',
                 fontWeight: 600,
                 marginBottom: '16px',
-                color: '#ffffff',
+                color: 'var(--text-primary, #111827)',
               }}
             >
               Something went wrong loading this content
