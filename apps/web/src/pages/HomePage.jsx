@@ -133,7 +133,7 @@ export default function HomePage() {
       return rawHeading.split('\n').filter(Boolean)
     }
     if (rawHeading.includes('BUILDING SPACES. SHAPING TOMORROW.')) {
-      return ['BUILDING', 'SPACES.', 'SHAPING TOMORROW.']
+      return ['BUILDING SPACES.', 'SHAPING TOMORROW.']
     }
     const words = rawHeading.split(' ')
     if (words.length <= 3) return words
@@ -293,7 +293,7 @@ export default function HomePage() {
         }}
       >
         <span className="eyebrow">{heroSec.subheading || 'A construction & development brand'}</span>
-        <h1 aria-label={heroHeadingLines.join(' ')}>
+        <h1 aria-label={heroHeadingLines.join(' ')} style={{ maxWidth: 'none' }}>
           {heroHeadingLines.map((line, index) => {
             const lineStart = heroHeadingLines.slice(0, index).reduce((len, prev) => len + prev.length, 0)
             const text = visibleText.slice(lineStart, lineStart + line.length)
