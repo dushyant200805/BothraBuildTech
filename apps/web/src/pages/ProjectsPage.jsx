@@ -5,7 +5,6 @@ import PageHero from '../components/ui/PageHero.jsx'
 import HorizontalProjects from '../components/sections/HorizontalProjects.jsx'
 import TestimonialMarquee from '../components/sections/TestimonialMarquee.jsx'
 import SectionRenderer from '../components/cms/SectionRenderer.jsx'
-import useReveal from '../animations/useReveal.js'
 import { projects as defaultProjects, projectStatuses, statusDescriptions } from '../data/projects.js'
 import apiClient from '../services/apiClient.js'
 import useCmsPage, { mergePageSections } from '../hooks/useCmsPage.js'
@@ -26,7 +25,6 @@ const DEFAULT_PROJECTS_SECTIONS = [
 ]
 
 export default function ProjectsPage({ initialStatus = 'All' }) {
-  useReveal()
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
   const [projectList, setProjectList] = useState(() => {
