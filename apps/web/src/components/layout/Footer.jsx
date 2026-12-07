@@ -99,55 +99,46 @@ export default function Footer() {
             )}
           </div>
 
-          <div className="modern-footer-nav">
-            <div className="modern-nav-column">
-              <h4>Navigation</h4>
-              <ul>
-                <li><Link to="/about-us">About Us</Link></li>
-                <li><Link to="/founders">Founders</Link></li>
-                <li><Link to="/projects">Projects</Link></li>
-                <li><Link to="/our-infrastructure">Our Infrastructure</Link></li>
-                <li><Link to="/sustainability">Sustainable Building</Link></li>
-                <li><Link to="/contact">Contact</Link></li>
-              </ul>
-            </div>
-
-            <div className="modern-nav-column">
-              <h4>Ventures</h4>
-              <ul>
-                <li><Link to="/projects" className="is-accent">Bothra Buildtech</Link></li>
-                <li><Link to="/businesses">Bothra International</Link></li>
-                <li><Link to="/businesses">Bothra Tea Co.</Link></li>
-                <li><Link to="/businesses">Bodhi School</Link></li>
-              </ul>
-            </div>
-
-            <div className="modern-nav-column">
-              <h4>Quick Links</h4>
-              <ul>
-                {footerLinks.length > 0 ? (
-                  footerLinks.map((item, idx) => (
-                    <li key={idx}>
-                      <Link to={item.url}>{item.label}</Link>
-                    </li>
-                  ))
-                ) : (
-                  <>
-                    <li><Link to="/projects/ongoing">Ongoing Works</Link></li>
-                    <li><Link to="/projects/completed">Completed Works</Link></li>
-                    <li><Link to="/legal">Governance & Terms</Link></li>
-                  </>
-                )}
-              </ul>
-            </div>
+          <div className="modern-footer-brand-wrap" aria-hidden="true" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', margin: 0 }}>
+            <span className="modern-giant-wordmark" style={{ fontSize: 'clamp(4rem, 10vw, 8.5rem)', lineHeight: 1 }}>
+              bothra
+              <span className="modern-tm-symbol">®</span>
+            </span>
           </div>
         </div>
 
-        <div className="modern-footer-brand-wrap" aria-hidden="true">
-          <span className="modern-giant-wordmark">
-            bothra
-            <span className="modern-tm-symbol">®</span>
-          </span>
+        <div
+          className="modern-footer-nav"
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '48px',
+            marginTop: '48px',
+            paddingTop: '36px',
+            borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+          }}
+        >
+          <div className="modern-nav-column">
+            <h4>Navigation</h4>
+            <ul style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 28px', flexDirection: 'row' }}>
+              <li><Link to="/about-us">About Us</Link></li>
+              <li><Link to="/founders">Founders</Link></li>
+              <li><Link to="/projects">Projects</Link></li>
+              <li><Link to="/our-infrastructure">Our Infrastructure</Link></li>
+              <li><Link to="/sustainability">Sustainable Building</Link></li>
+              <li><Link to="/contact">Contact</Link></li>
+            </ul>
+          </div>
+
+          <div className="modern-nav-column">
+            <h4>Ventures</h4>
+            <ul style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 28px', flexDirection: 'row' }}>
+              <li><Link to="/projects" className="is-accent">Bothra Buildtech</Link></li>
+              <li><Link to="/businesses">Bothra International</Link></li>
+              <li><Link to="/businesses">Bothra Tea Co.</Link></li>
+              <li><Link to="/businesses">Bodhi School</Link></li>
+            </ul>
+          </div>
         </div>
 
         <div className="modern-footer-sub">
