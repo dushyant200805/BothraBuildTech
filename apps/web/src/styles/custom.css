@@ -3838,9 +3838,10 @@ body:has(.home-hero) .site-header:not(.is-scrolled) .wordmark {
   padding: clamp(20px, 3vw, 40px) clamp(16px, 4vw, 48px) !important;
   box-sizing: border-box;
 }
-.horizontal-projects-section.static-grid .horizontal-projects-card,
-.horizontal-projects-section.static-grid .horizontal-projects-outro {
+.horizontal-projects-section.static-grid .horizontal-project-card,
+.horizontal-projects-section.static-grid .horizontal-project-card--outro {
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
+  flex: none !important;
 }
