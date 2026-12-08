@@ -69,7 +69,7 @@ export default function Footer() {
             marginBottom: '20px',
           }}
         >
-          <div className="modern-footer-left" style={{ flex: '1 1 360px', maxWidth: '520px' }}>
+          <div className="modern-footer-left" style={{ flex: '1 1 auto', minWidth: 'min(100%, 320px)', maxWidth: '520px' }}>
             <h3 className="modern-newsletter-heading">
               Join our newsletter to stay up to date on the latest news and updates.
             </h3>
