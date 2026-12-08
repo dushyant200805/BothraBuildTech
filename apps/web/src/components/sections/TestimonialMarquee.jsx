@@ -52,16 +52,27 @@ function TestimonialCard({ testimonial, index = 0 }) {
   const isSample = testimonial.sample !== false
 
   return (
-    <article className="testimonial-card project-card">
+    <article
+      className="testimonial-card project-card"
+      style={{ minHeight: 'auto', height: 'auto', justifyContent: 'flex-start', gap: '14px' }}
+    >
       <div className="project-card-head">
         <span className="project-num">{number}</span>
         <h3>{name}</h3>
         <p>“{quote}”</p>
       </div>
-      <div className="project-thumb image-frame">
-        <img src={projectImg} alt={project} loading="lazy" />
+      <div
+        className="project-thumb image-frame"
+        style={{ width: '100%', height: '160px', overflow: 'hidden', borderRadius: '10px', flexShrink: 0 }}
+      >
+        <img
+          src={projectImg}
+          alt={project}
+          loading="lazy"
+          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+        />
       </div>
-      <div className="project-card-footer">
+      <div className="project-card-footer" style={{ marginTop: 'auto', paddingTop: '8px' }}>
         <span className="project-card-tag">{role}</span>
         <span className="project-status-tag">{project}</span>
       </div>
