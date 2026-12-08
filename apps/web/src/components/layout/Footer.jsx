@@ -126,6 +126,7 @@ export default function Footer() {
             gap: '32px',
             marginTop: '12px',
             paddingTop: '24px',
+            paddingBottom: '20px',
             borderTop: '1px solid rgba(255, 255, 255, 0.08)',
           }}
         >
@@ -168,8 +169,8 @@ export default function Footer() {
             <Link to="/privacy-policy">Privacy Policy</Link>
             <span>·</span>
             <Link to="/terms-of-use">Terms of Use</Link>
-            <span>·</span>
-            <a href="#top">Back to top ↑</a>
+            <span className="footer-back-to-top-desktop">·</span>
+            <a href="#top" className="footer-back-to-top-desktop">Back to top ↑</a>
           </div>
         </div>
       </div>

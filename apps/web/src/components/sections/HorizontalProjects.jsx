@@ -133,12 +133,27 @@ export default function HorizontalProjects({
           </div>
         </header>
 
-        {/* Horizontal Track */}
-        <div className="horizontal-projects-viewport">
+        {/* Horizontal Track / Static Grid */}
+        <div
+          className={`horizontal-projects-viewport ${disableScrollAnimation ? 'wrap' : ''}`.trim()}
+          style={disableScrollAnimation ? { overflow: 'visible' } : undefined}
+        >
           <motion.div
             ref={trackRef}
             className="horizontal-projects-track"
-            style={enableStickyScroll ? { x } : undefined}
+            style={
+              disableScrollAnimation
+                ? {
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                    gap: '24px',
+                    width: '100%',
+                    padding: 0,
+                  }
+                : enableStickyScroll
+                  ? { x }
+                  : undefined
+            }
           >
             {projects.map((project, index) => {
               const projectNumber = String(index + 1).padStart(2, '0')

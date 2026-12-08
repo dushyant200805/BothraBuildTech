@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Star } from 'lucide-react'
 import { testimonialSamples } from '../../data/testimonials.js'
 import apiClient from '../../services/apiClient.js'
 import { resolveImageUrl } from '../../utils/url.js'
@@ -53,60 +52,19 @@ function TestimonialCard({ testimonial, index = 0 }) {
   const isSample = testimonial.sample !== false
 
   return (
-    <article className="testimonial-card relative flex flex-col justify-between overflow-hidden rounded-2xl border p-6 transition-all duration-300 hover:shadow-2xl">
-      {/* 1. Project Reference Image with Project Tag Badge */}
-      <div className="testimonial-card-image relative w-full h-40 overflow-hidden rounded-xl mb-4">
-        <img
-          src={projectImg}
-          alt={project}
-          className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
-          loading="lazy"
-        />
-        <span className="testimonial-project-badge absolute bottom-2.5 left-2.5 px-2.5 py-1 text-[10px] font-bold tracking-wider text-white bg-slate-950/80 backdrop-blur-sm rounded">
-          {String(project).toUpperCase()}
-        </span>
+    <article className="testimonial-card project-card">
+      <div className="project-card-head">
+        <span className="project-num">{number}</span>
+        <h3>{name}</h3>
+        <p>“{quote}”</p>
       </div>
-
-      {/* 2. Rating Stars on Left, Date on Right */}
-      <div className="testimonial-rating-row flex items-center justify-between mb-3 text-xs">
-        <div className="flex items-center gap-1 text-amber-500" aria-label={`${testimonial.rating || 5} out of 5 stars`}>
-          {Array.from({ length: testimonial.rating || 5 }, (_, i) => (
-            <Star key={i} size={15} className="fill-amber-500 text-amber-500" aria-hidden="true" />
-          ))}
-        </div>
-        <span className="testimonial-date text-xs font-medium">
-          {dateStr}
-        </span>
+      <div className="project-thumb image-frame">
+        <img src={projectImg} alt={project} loading="lazy" />
       </div>
-
-      {/* 3. Testimonial Quote in Quotation Marks */}
-      <blockquote className="testimonial-quote my-2 text-sm md:text-base font-semibold leading-relaxed flex-1">
-        “{quote}”
-      </blockquote>
-
-      {/* 4. Bottom Row: Avatar/Number Box, Client Attribution, and SAMPLE ONLY label */}
-      <header className="testimonial-card-head flex items-center justify-between gap-3 mt-4 pt-4 border-t">
-        <footer className="testimonial-author flex items-center gap-3">
-          {avatarImg ? (
-            <img src={avatarImg} alt={name} className="w-10 h-10 rounded-lg object-cover" loading="lazy" />
-          ) : (
-            <span className="testimonial-avatar flex items-center justify-center w-10 h-10 rounded-lg font-bold text-sm" aria-hidden="true">
-              {number}
-            </span>
-          )}
-          <span className="testimonial-attribution flex flex-col">
-            <cite className="font-bold text-sm not-italic">{name}</cite>
-            <span className="text-xs">
-              {role}{company ? ` · ${company}` : ''}
-            </span>
-          </span>
-        </footer>
-        {isSample && (
-          <span className="testimonial-sample-label">
-            {testimonial.sampleLabel || 'SAMPLE ONLY'}
-          </span>
-        )}
-      </header>
+      <div className="project-card-footer">
+        <span className="project-card-tag">{role}</span>
+        <span className="project-status-tag">{project}</span>
+      </div>
     </article>
   )
 }
