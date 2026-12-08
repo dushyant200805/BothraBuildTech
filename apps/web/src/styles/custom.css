@@ -3840,8 +3840,6 @@ body:has(.home-hero) .site-header:not(.is-scrolled) .wordmark {
 }
 .horizontal-projects-section.static-grid .horizontal-project-card,
 .horizontal-projects-section.static-grid .horizontal-project-card--outro {
-  width: 100% !important;
-  min-width: 0 !important;
   max-width: 100% !important;
-  flex: none !important;
+  margin: 0 !important;
 }

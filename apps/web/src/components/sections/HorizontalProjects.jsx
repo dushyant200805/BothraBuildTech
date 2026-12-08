@@ -144,8 +144,8 @@ export default function HorizontalProjects({
             style={
               disableScrollAnimation
                 ? {
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                    display: 'flex',
+                    flexWrap: 'wrap',
                     gap: '28px',
                     width: '100%',
                     padding: 0,
