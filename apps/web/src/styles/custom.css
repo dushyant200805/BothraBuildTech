@@ -3832,3 +3832,11 @@ body:has(.home-hero) .site-header:not(.is-scrolled) .wordmark {
     display: none;
   }
 }
+
+/* Ensure static grid project cards fit their grid columns without overlapping */
+.horizontal-projects-section.static-grid .horizontal-projects-card,
+.horizontal-projects-section.static-grid .horizontal-projects-outro {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}

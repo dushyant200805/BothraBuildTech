@@ -63,13 +63,22 @@ function TestimonialCard({ testimonial, index = 0 }) {
       </div>
       <div
         className="project-thumb image-frame"
-        style={{ width: '100%', height: '160px', overflow: 'hidden', borderRadius: '10px', flexShrink: 0 }}
+        style={{
+          width: '100%',
+          height: '160px',
+          minHeight: '160px',
+          maxHeight: '160px',
+          aspectRatio: 'auto',
+          overflow: 'hidden',
+          borderRadius: '10px',
+          flexShrink: 0,
+        }}
       >
         <img
           src={projectImg}
           alt={project}
           loading="lazy"
-          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          style={{ width: '100%', height: '160px', maxHeight: '160px', objectFit: 'cover', display: 'block' }}
         />
       </div>
       <div className="project-card-footer" style={{ marginTop: 'auto', paddingTop: '8px' }}>

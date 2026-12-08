@@ -109,7 +109,7 @@ export default function HorizontalProjects({
     <section
       ref={containerRef}
       id={id}
-      className={`horizontal-projects-section ${className}`.trim()}
+      className={`horizontal-projects-section ${disableScrollAnimation ? 'static-grid' : ''} ${className}`.trim()}
       style={{
         height: enableStickyScroll ? sectionHeight : 'auto',
       }}
@@ -145,8 +145,8 @@ export default function HorizontalProjects({
               disableScrollAnimation
                 ? {
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                    gap: '24px',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                    gap: '28px',
                     width: '100%',
                     padding: 0,
                   }
