@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { site } from '../../data/site.js'
 import navigationService from '../../services/navigationService.js'
@@ -133,12 +133,11 @@ export default function Footer() {
           <div className="modern-nav-column" style={{ textAlign: 'center' }}>
             <h4>Navigation</h4>
             <ul style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '14px 28px', flexDirection: 'row' }}>
-              <li><Link to="/about-us">About Us</Link></li>
-              <li><Link to="/founders">Founders</Link></li>
-              <li><Link to="/projects">Projects</Link></li>
-              <li><Link to="/our-infrastructure">Our Infrastructure</Link></li>
-              <li><Link to="/sustainability">Sustainable Building</Link></li>
-              <li><Link to="/contact">Contact</Link></li>
+              <li><NavLink to="/about-us" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>About Us</NavLink></li>
+              <li><NavLink to="/founders" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Founders</NavLink></li>
+              <li><NavLink to="/projects" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Projects</NavLink></li>
+              <li><NavLink to="/our-infrastructure" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Our Infrastructure</NavLink></li>
+              <li><NavLink to="/contact" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Contact</NavLink></li>
             </ul>
           </div>
 

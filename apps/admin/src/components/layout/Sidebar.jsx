@@ -409,6 +409,28 @@ export default function Sidebar({
             {!isCollapsed && <span className="truncate">Contact Us</span>}
           </NavLink>
 
+          {/* 7.1 Privacy Policy */}
+          <NavLink
+            to="/pages/privacy-policy"
+            onClick={() => onClose && onClose()}
+            className={() => getNavItemClass(isPageActive('/pages/privacy-policy'))}
+            title="Privacy Policy"
+          >
+            <BookOpen className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
+            {!isCollapsed && <span className="truncate">Privacy Policy</span>}
+          </NavLink>
+
+          {/* 7.2 Terms of Use */}
+          <NavLink
+            to="/pages/terms-of-use"
+            onClick={() => onClose && onClose()}
+            className={() => getNavItemClass(isPageActive('/pages/terms-of-use'))}
+            title="Terms of Use"
+          >
+            <BookOpen className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0`} />
+            {!isCollapsed && <span className="truncate">Terms of Use</span>}
+          </NavLink>
+
           {/* Section Divider: Centralized Assets & Tools */}
           {!isCollapsed ? (
             <div className="pt-3 pb-1 px-3">
