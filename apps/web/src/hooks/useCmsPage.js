@@ -6,28 +6,30 @@ import apiClient from '../services/apiClient';
  * Fetches page sections, reusable components, and SEO metadata from MongoDB / CMS store
  * while preserving 100% of the authentic architectural UI, animations, and typography.
  */
+function findLocalCmsPage(pathOrSlug) {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem('bothra_admin_pages');
+    if (!raw) return null;
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list)) return null;
+    return (
+      list.find(
+        (p) =>
+          p.status !== 'draft' &&
+          (p.path === pathOrSlug ||
+            p.slug === pathOrSlug ||
+            p.id === pathOrSlug ||
+            (pathOrSlug === '/' && (p.slug === 'home' || p.id === 'pg_home')))
+      ) || null
+    );
+  } catch {
+    return null;
+  }
+}
+
 export function useCmsPage(pathOrSlug) {
-  const [cmsPage, setCmsPage] = useState(() => {
-    if (typeof window === 'undefined') return null;
-    try {
-      const raw = localStorage.getItem('bothra_admin_pages');
-      if (!raw) return null;
-      const list = JSON.parse(raw);
-      if (!Array.isArray(list)) return null;
-      return (
-        list.find(
-          (p) =>
-            p.status !== 'draft' &&
-            (p.path === pathOrSlug ||
-              p.slug === pathOrSlug ||
-              p.id === pathOrSlug ||
-              (pathOrSlug === '/' && (p.slug === 'home' || p.id === 'pg_home')))
-        ) || null
-      );
-    } catch {
-      return null;
-    }
-  });
+  const [cmsPage, setCmsPage] = useState(() => findLocalCmsPage(pathOrSlug));
 
   const [dynamicProjects, setDynamicProjects] = useState(() => {
     if (typeof window === 'undefined') return null;
@@ -102,6 +104,7 @@ export function useCmsPage(pathOrSlug) {
 
   useEffect(() => {
     let isMounted = true;
+    setCmsPage(findLocalCmsPage(pathOrSlug));
 
     // Asynchronously resolve page from API
     async function fetchFromApi() {
