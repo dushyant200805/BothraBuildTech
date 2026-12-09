@@ -81,12 +81,17 @@ const MediaSchema = new mongoose.Schema(
 const SectionItemSchema = new mongoose.Schema(
   {
     id: { type: String, required: true },
-    type: { type: String, required: true },
+    type: { type: String, default: '' },
+    section_type: { type: String, default: '' },
+    label: { type: String, default: '' },
     order: { type: Number, default: 0 },
+    display_order: { type: Number, default: 0 },
     isVisible: { type: Boolean, default: true },
+    is_enabled: { type: Boolean, default: true },
     data: { type: mongoose.Schema.Types.Mixed, default: {} },
+    section_data: { type: mongoose.Schema.Types.Mixed, default: {} },
   },
-  { _id: false }
+  { _id: false, strict: false }
 );
 
 const PageSchema = new mongoose.Schema(

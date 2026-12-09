@@ -898,13 +898,41 @@ app.post('/api/v1/admin/pages', authenticateAdmin, async (req, res) => {
   }
 });
 
+function normalizeSections(sections) {
+  if (!Array.isArray(sections)) return sections;
+  return sections.map((sec, idx) => {
+    const resolvedType = sec.section_type || sec.type || 'rich_text';
+    const resolvedData = sec.section_data || sec.data || sec.config || {};
+    const resolvedOrder = sec.display_order ?? sec.order ?? idx + 1;
+    const resolvedVisible = sec.is_enabled !== false && sec.isVisible !== false;
+    return {
+      ...sec,
+      id: sec.id || `sec_${resolvedType}_${Date.now()}_${idx}`,
+      type: resolvedType,
+      section_type: resolvedType,
+      order: resolvedOrder,
+      display_order: resolvedOrder,
+      isVisible: resolvedVisible,
+      is_enabled: resolvedVisible,
+      data: resolvedData,
+      section_data: resolvedData,
+    };
+  });
+}
+
 app.put('/api/v1/admin/pages/:id', authenticateAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    const body = req.body;
+    const body = { ...req.body };
+    if (Array.isArray(body.sections)) {
+      body.sections = normalizeSections(body.sections);
+    }
     const PageMod = await getCollection('pages');
     if (PageMod) {
-      const updated = await PageMod.findByIdAndUpdate(id, body, { new: true });
+      const orQuery = [{ id }, { slug: id }];
+      if (/^[0-9a-fA-F]{24}$/.test(id)) orQuery.push({ _id: id });
+      const updated = await PageMod.findOneAndUpdate({ $or: orQuery }, body, { new: true });
+      if (!updated) return res.status(404).json({ success: false, message: 'Page not found' });
       return res.json({ success: true, data: updated, message: 'Page updated successfully' });
     }
 
