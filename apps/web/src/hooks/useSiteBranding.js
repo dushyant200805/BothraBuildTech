@@ -4,6 +4,7 @@ export const DEFAULT_BRANDING = {
   mode: 'text', // 'text' | 'image'
   logoImageUrl: '',
   logoDarkImageUrl: '',
+  faviconUrl: '',
   logoHeight: 38,
   mark: 'B',
   primaryText: 'BOTHRA',
@@ -45,6 +46,17 @@ export function useSiteBranding() {
       window.removeEventListener('storage', handleUpdate);
     };
   }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || !branding.faviconUrl) return;
+    let link = document.querySelector("link[rel~='icon']");
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.href = branding.faviconUrl;
+  }, [branding.faviconUrl]);
 
   return branding;
 }

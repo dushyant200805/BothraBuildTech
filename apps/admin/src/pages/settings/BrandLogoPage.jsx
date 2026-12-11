@@ -16,6 +16,7 @@ const DEFAULT_BRANDING = {
   mode: 'text', // 'text' | 'image'
   logoImageUrl: '',
   logoDarkImageUrl: '',
+  faviconUrl: '',
   logoHeight: 38,
   mark: 'B',
   primaryText: 'BOTHRA',
@@ -51,6 +52,11 @@ export default function BrandLogoPage() {
     return resolveImageUrl(brandingConfig.logoDarkImageUrl);
   }, [brandingConfig.logoDarkImageUrl]);
 
+  const faviconPreviewSrc = useMemo(() => {
+    if (!brandingConfig.faviconUrl) return '';
+    return resolveImageUrl(brandingConfig.faviconUrl);
+  }, [brandingConfig.faviconUrl]);
+
   useEffect(() => {
     setLogoLoadError(false);
   }, [brandingConfig.logoImageUrl]);
@@ -80,6 +86,8 @@ export default function BrandLogoPage() {
       setBrandingConfig((prev) => ({ ...prev, logoImageUrl: url, mode: 'image' }));
     } else if (mediaPickerConfig.target === 'logo_dark_image') {
       setBrandingConfig((prev) => ({ ...prev, logoDarkImageUrl: url }));
+    } else if (mediaPickerConfig.target === 'favicon') {
+      setBrandingConfig((prev) => ({ ...prev, faviconUrl: url }));
     }
     setMediaPickerConfig({ isOpen: false, target: null });
   };
@@ -464,6 +472,75 @@ export default function BrandLogoPage() {
               <strong>Single Centralized Placement:</strong> Changing the website logo here updates it globally in the website header navbar without having to edit individual pages.
             </div>
           </div>
+          {/* Website Favicon Card */}
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <ImageIcon className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                  Website Favicon
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Upload or select a favicon. It automatically scales to fit standard browser tab sizes (16×16, 32×32).
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {brandingConfig.faviconUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setBrandingConfig((prev) => ({ ...prev, faviconUrl: '' }))}
+                    className="px-3 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg border border-rose-200 dark:border-rose-800/50 transition"
+                  >
+                    Remove
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setMediaPickerConfig({ isOpen: true, target: 'favicon' })}
+                  className="px-3.5 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition"
+                >
+                  {brandingConfig.faviconUrl ? 'Change Favicon' : 'Select Favicon'}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-6 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden p-1">
+                  {faviconPreviewSrc ? (
+                    <img
+                      src={faviconPreviewSrc}
+                      alt="Favicon 32x32 preview"
+                      className="w-8 h-8 object-contain"
+                    />
+                  ) : (
+                    <span className="text-xs font-bold text-slate-400">32</span>
+                  )}
+                </div>
+                <div className="text-xs">
+                  <div className="font-semibold text-slate-700 dark:text-slate-200">32×32 Preview</div>
+                  <div className="text-slate-400">Auto-fit contain</div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-t-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm">
+                {faviconPreviewSrc ? (
+                  <img
+                    src={faviconPreviewSrc}
+                    alt="Browser tab favicon preview"
+                    className="w-4 h-4 object-contain shrink-0"
+                  />
+                ) : (
+                  <span className="w-4 h-4 rounded-sm bg-amber-500 text-slate-950 text-[10px] font-black flex items-center justify-center shrink-0">
+                    {brandingConfig.mark || 'B'}
+                  </span>
+                )}
+                <span className="text-xs font-medium text-slate-700 dark:text-slate-200 truncate max-w-[160px]">
+                  Bothra Buildtech
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
       </form>
 
@@ -475,7 +552,9 @@ export default function BrandLogoPage() {
         currentUrl={
           mediaPickerConfig.target === 'logo_dark_image'
             ? brandingConfig.logoDarkImageUrl
-            : brandingConfig.logoImageUrl
+            : mediaPickerConfig.target === 'favicon'
+              ? brandingConfig.faviconUrl
+              : brandingConfig.logoImageUrl
         }
       />
     </div>
