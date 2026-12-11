@@ -1222,7 +1222,7 @@ app.delete('/api/v1/admin/pages/:id/sections/:sectionId', authenticateAdmin, asy
 // Public endpoint for active assets (used by frontend pages)
 app.get('/api/v1/public/assets', async (req, res) => {
   try {
-    const { type } = req.query;
+    const type = req.query.type || req.query.category;
     const AssetMod = await getCollection('assets');
     if (AssetMod) {
       const query = { isActive: true, type: { $ne: 'stat' } };

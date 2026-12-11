@@ -85,7 +85,7 @@ export default function FoundersPage() {
 
     const loadFounders = async () => {
       try {
-        const assetRes = await apiClient.get('/public/assets?category=founder')
+        const assetRes = await apiClient.get('/public/assets?type=founder')
         const rawList = Array.isArray(assetRes?.data)
           ? assetRes.data
           : (assetRes?.data?.items || assetRes?.data?.assets || [])
