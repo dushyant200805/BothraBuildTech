@@ -89,35 +89,20 @@ export default function FoundersPage() {
         const rawList = Array.isArray(assetRes?.data)
           ? assetRes.data
           : (assetRes?.data?.items || assetRes?.data?.assets || [])
-        if (isMounted && assetRes?.success && rawList.length > 0) {
+        if (isMounted && assetRes?.success) {
           const active = rawList.filter((f) => f.isActive !== false && f.is_active !== false)
-          if (active.length > 0) {
-            setFounderList(active.map((f) => ({
-              name: f.title || f.name,
-              role: f.data?.role || f.subtitle || f.role || f.designation || '',
-              image: f.imageUrl || f.image_url || f.image || '',
-              biography: f.description || f.biography || '',
-            })))
-            return
-          }
-        }
-      } catch {}
-
-      try {
-        const res = await apiClient.get('/public/founders')
-        if (isMounted && res.success && Array.isArray(res.data) && res.data.length > 0) {
-          setFounderList(res.data.map((f) => ({
-            name: f.name,
-            role: f.designation,
-            image: f.image_url,
-            biography: f.biography,
+          setFounderList(active.map((f) => ({
+            name: f.title || f.name,
+            role: f.data?.role || f.subtitle || f.role || f.designation || '',
+            image: f.imageUrl || f.image_url || f.image || '',
+            biography: f.description || f.biography || '',
           })))
           return
         }
       } catch {}
 
       if (isMounted) {
-        setFounderList(staticFounders)
+        setFounderList([])
       }
     }
 
