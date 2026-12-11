@@ -82,17 +82,45 @@ export default function FoundersPage() {
 
   useEffect(() => {
     let isMounted = true
-    apiClient.get('/public/founders').then((res) => {
-      if (isMounted && res.success && Array.isArray(res.data) && res.data.length > 0) {
-        setFounderList(res.data.map(f => ({
-          name: f.name,
-          role: f.designation,
-          image: f.image_url,
-          biography: f.biography,
-        })))
-      }
-    }).catch(() => {})
-    return () => { isMounted = false }
+
+    const loadFounders = async () => {
+      try {
+        const assetRes = await apiClient.get('/public/assets?category=founder')
+        if (isMounted && assetRes.success && Array.isArray(assetRes.data) && assetRes.data.length > 0) {
+          const active = assetRes.data.filter((f) => f.isActive !== false)
+          if (active.length > 0) {
+            setFounderList(active.map((f) => ({
+              name: f.title || f.name,
+              role: f.subtitle || f.role || f.designation || '',
+              image: f.imageUrl || f.image_url || f.image || '',
+              biography: f.description || f.biography || '',
+            })))
+            return
+          }
+        }
+      } catch {}
+
+      try {
+        const res = await apiClient.get('/public/founders')
+        if (isMounted && res.success && Array.isArray(res.data) && res.data.length > 0) {
+          setFounderList(res.data.map((f) => ({
+            name: f.name,
+            role: f.designation,
+            image: f.image_url,
+            biography: f.biography,
+          })))
+        }
+      } catch {}
+    }
+
+    loadFounders()
+    window.addEventListener('bothra_cms_update', loadFounders)
+    window.addEventListener('storage', loadFounders)
+    return () => {
+      isMounted = false
+      window.removeEventListener('bothra_cms_update', loadFounders)
+      window.removeEventListener('storage', loadFounders)
+    }
   }, [])
 
   useEffect(() => {
