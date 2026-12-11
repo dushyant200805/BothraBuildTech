@@ -1470,13 +1470,16 @@ app.delete('/api/v1/admin/assets/:id', authenticateAdmin, async (req, res) => {
     const { id } = req.params;
     const AssetMod = await getCollection('assets');
     if (AssetMod) {
-      await AssetMod.deleteOne({ id }) || await AssetMod.findByIdAndDelete(id);
+      const del = await AssetMod.deleteOne({ id });
+      if (del.deletedCount === 0 && /^[0-9a-fA-F]{24}$/.test(id)) {
+        await AssetMod.findByIdAndDelete(id);
+      }
       return res.json({ success: true, message: 'Asset deleted permanently' });
     }
 
     let list = getLocalItems('assets') || [];
     list = list.filter((a) => a.id !== id && a._id !== id);
-    setLocalItems('assets', list);
+    await setLocalItems('assets', list);
     return res.json({ success: true, message: 'Asset deleted permanently' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

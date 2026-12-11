@@ -278,8 +278,12 @@ export default function AssetsPage() {
 
     if (window.confirm(warningMsg)) {
       try {
-        await assetsService.deleteAsset(asset.id);
-        const nextAssets = assets.filter((a) => a.id !== asset.id);
+        const assetId = asset.id || asset._id;
+        const res = await assetsService.deleteAsset(assetId);
+        if (res && res.success === false) {
+          throw new Error(res.message || 'Failed to delete asset.');
+        }
+        const nextAssets = assets.filter((a) => (a.id || a._id) !== assetId);
         setAssets(nextAssets);
         notifyUpdate('assets', nextAssets);
         setStatusMessage({
@@ -287,8 +291,8 @@ export default function AssetsPage() {
           text: `Deleted asset "${asset.title}".`,
         });
         setTimeout(() => setStatusMessage(null), 3000);
-      } catch {
-        alert('Failed to delete asset.');
+      } catch (err) {
+        alert(err?.message || 'Failed to delete asset.');
       }
     }
   };
