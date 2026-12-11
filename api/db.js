@@ -99,8 +99,9 @@ export const isPostgresConfigured = () => {
 
 function getPgPool() {
   if (pgPool) return pgPool;
-  const connectionString = process.env.POSTGRES_URL || process.env.POSTGRES_URL_NON_POOLING || process.env.DATABASE_URL;
-  if (!connectionString) return null;
+  const rawUrl = process.env.POSTGRES_URL || process.env.POSTGRES_URL_NON_POOLING || process.env.DATABASE_URL;
+  if (!rawUrl) return null;
+  const connectionString = rawUrl.replace(/[?&]sslmode=[^&]+/gi, '').replace(/\?$/, '');
   pgPool = global.pgPool = new Pool({
     connectionString,
     ssl: { rejectUnauthorized: false },
