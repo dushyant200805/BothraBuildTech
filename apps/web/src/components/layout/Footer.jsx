@@ -13,10 +13,57 @@ const socialIcons = {
 
 const socialLabels = { facebook: 'Facebook', instagram: 'Instagram', linkedin: 'LinkedIn', youtube: 'YouTube' }
 
+const DEFAULT_FOOTER_CONFIG = {
+  description: 'Bothra Buildtech delivers infrastructure, residential, and commercial developments built for lasting quality.',
+  wordmark: 'BOTHRA',
+  copyright: 'Bothra Group. All rights reserved.',
+  navigationLinks: [
+    { label: 'About Us', to: '/about-us' },
+    { label: 'Founders', to: '/founders' },
+    { label: 'Projects', to: '/projects' },
+    { label: 'Our Infrastructure', to: '/our-infrastructure' },
+    { label: 'Contact', to: '/contact' },
+  ],
+  ventureLinks: [
+    { label: 'Bothra Buildtech', to: '/projects' },
+    { label: 'Bothra International', to: '/businesses' },
+    { label: 'Bothra Tea Co.', to: '/businesses' },
+    { label: 'Bodhi School', to: '/businesses' },
+  ],
+  companyLinks: [
+    { label: 'Home', to: '/' },
+    { label: 'Privacy Policy', to: '/privacy-policy' },
+    { label: 'Terms of Use', to: '/terms-of-use' },
+  ],
+}
+
 export default function Footer() {
   const [footerLinks, setFooterLinks] = useState([])
+  const [footerConfig, setFooterConfig] = useState(() => {
+    if (typeof window === 'undefined') return DEFAULT_FOOTER_CONFIG
+    try {
+      const stored = localStorage.getItem('bothra_footer_config')
+      if (stored) return { ...DEFAULT_FOOTER_CONFIG, ...JSON.parse(stored) }
+    } catch {}
+    return DEFAULT_FOOTER_CONFIG
+  })
   const branding = useSiteBranding()
   const socialLinks = Object.entries(site.social).filter(([, url]) => url)
+
+  useEffect(() => {
+    const syncFooter = () => {
+      try {
+        const stored = localStorage.getItem('bothra_footer_config')
+        if (stored) setFooterConfig({ ...DEFAULT_FOOTER_CONFIG, ...JSON.parse(stored) })
+      } catch {}
+    }
+    window.addEventListener('bothra_footer_update', syncFooter)
+    window.addEventListener('storage', syncFooter)
+    return () => {
+      window.removeEventListener('bothra_footer_update', syncFooter)
+      window.removeEventListener('storage', syncFooter)
+    }
+  }, [])
 
   useEffect(() => {
     let mounted = true
@@ -55,11 +102,11 @@ export default function Footer() {
           >
             <h4 style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '20px' }}>Navigation</h4>
             <ul style={{ display: 'flex', flexDirection: 'column', gap: '10px', margin: 0, padding: 0, listStyle: 'none' }}>
-              <li><NavLink to="/about-us" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>About Us</NavLink></li>
-              <li><NavLink to="/founders" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Founders</NavLink></li>
-              <li><NavLink to="/projects" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Projects</NavLink></li>
-              <li><NavLink to="/our-infrastructure" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Our Infrastructure</NavLink></li>
-              <li><NavLink to="/contact" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Contact</NavLink></li>
+              {footerConfig.navigationLinks.map((item) => (
+                <li key={item.label}>
+                  <NavLink to={item.to} className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>{item.label}</NavLink>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -78,10 +125,11 @@ export default function Footer() {
           >
             <h4 style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '20px' }}>Ventures</h4>
             <ul style={{ display: 'flex', flexDirection: 'column', gap: '10px', margin: 0, padding: 0, listStyle: 'none' }}>
-              <li><Link to="/projects" className="is-accent">Bothra Buildtech</Link></li>
-              <li><Link to="/businesses">Bothra International</Link></li>
-              <li><Link to="/businesses">Bothra Tea Co.</Link></li>
-              <li><Link to="/businesses">Bodhi School</Link></li>
+              {footerConfig.ventureLinks.map((item, idx) => (
+                <li key={item.label}>
+                  <Link to={item.to} className={idx === 0 ? 'is-accent' : undefined}>{item.label}</Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -100,10 +148,11 @@ export default function Footer() {
           >
             <h4 style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '20px' }}>Bothra</h4>
             <ul style={{ display: 'flex', flexDirection: 'column', gap: '10px', margin: 0, padding: 0, listStyle: 'none' }}>
-              <li><Link to="/">Home</Link></li>
-              <li><Link to="/privacy-policy">Privacy Policy</Link></li>
-              <li><Link to="/terms-of-use">Terms of Use</Link></li>
-              <li><a href="#top">Back to top ↑</a></li>
+              {footerConfig.companyLinks.map((item) => (
+                <li key={item.label}>
+                  <Link to={item.to}>{item.label}</Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -125,31 +174,31 @@ export default function Footer() {
                 <img
                   src={branding.logoImageUrl}
                   alt={branding.altText || 'Bothra Buildtech Logo'}
-                  style={{ height: `${Math.min(branding.logoHeight || 38, 44)}px`, width: 'auto', objectFit: 'contain', marginBottom: '14px' }}
+                  style={{ height: `${Math.min(Math.max(branding.logoHeight || 52, 52), 72)}px`, width: 'auto', objectFit: 'contain', marginBottom: '16px' }}
                 />
               ) : (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
                   <span
                     style={{
-                      width: '32px',
-                      height: '32px',
-                      borderRadius: '8px',
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '10px',
                       background: 'var(--primary-color, #0f172a)',
                       color: '#fff',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       fontWeight: 800,
-                      fontSize: '0.95rem',
+                      fontSize: '1.1rem',
                     }}
                   >
                     {branding.mark || 'B'}
                   </span>
                   <div style={{ lineHeight: 1.05 }}>
-                    <span style={{ display: 'block', fontWeight: 800, fontSize: '0.95rem', letterSpacing: '0.04em' }}>
+                    <span style={{ display: 'block', fontWeight: 800, fontSize: '1.1rem', letterSpacing: '0.04em' }}>
                       {branding.primaryText || 'BOTHRA'}
                     </span>
-                    <span style={{ display: 'block', fontWeight: 700, fontSize: '0.65rem', letterSpacing: '0.14em', opacity: 0.7 }}>
+                    <span style={{ display: 'block', fontWeight: 700, fontSize: '0.7rem', letterSpacing: '0.14em', opacity: 0.7 }}>
                       {branding.secondaryText || 'BUILDTECH'}
                     </span>
                   </div>
@@ -157,7 +206,7 @@ export default function Footer() {
               )}
 
               <p style={{ margin: 0, fontSize: '0.875rem', lineHeight: 1.55, opacity: 0.75 }}>
-                Bothra Buildtech delivers infrastructure, residential, and commercial developments built for lasting quality.
+                {footerConfig.description}
               </p>
             </div>
 
@@ -188,7 +237,7 @@ export default function Footer() {
           <span
             className="modern-giant-wordmark"
             style={{
-              fontSize: 'clamp(4.5rem, 19vw, 16rem)',
+              fontSize: 'clamp(5rem, 21vw, 19rem)',
               lineHeight: 0.85,
               letterSpacing: '-0.04em',
               fontWeight: 900,
@@ -196,12 +245,12 @@ export default function Footer() {
               whiteSpace: 'nowrap',
             }}
           >
-            BOTHRA
+            {footerConfig.wordmark}
           </span>
         </div>
 
         <div className="modern-footer-sub">
-          <span>© {new Date().getFullYear()} Bothra Group. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} {footerConfig.copyright}</span>
           <div className="modern-sub-links">
             <Link to="/privacy-policy">Privacy Policy</Link>
             <span>·</span>

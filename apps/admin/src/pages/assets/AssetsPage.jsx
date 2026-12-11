@@ -49,7 +49,32 @@ const CATEGORIES = [
   { id: 'service', label: 'Services', icon: Sparkles },
   { id: 'founder', label: 'Founders', icon: Users },
   { id: 'business', label: 'Group Ventures', icon: Briefcase },
+  { id: 'footer', label: 'Footer', icon: Layers },
 ];
+
+const DEFAULT_FOOTER_CONFIG = {
+  description: 'Bothra Buildtech delivers infrastructure, residential, and commercial developments built for lasting quality.',
+  wordmark: 'BOTHRA',
+  copyright: 'Bothra Group. All rights reserved.',
+  navigationLinks: [
+    { label: 'About Us', to: '/about-us' },
+    { label: 'Founders', to: '/founders' },
+    { label: 'Projects', to: '/projects' },
+    { label: 'Our Infrastructure', to: '/our-infrastructure' },
+    { label: 'Contact', to: '/contact' },
+  ],
+  ventureLinks: [
+    { label: 'Bothra Buildtech', to: '/projects' },
+    { label: 'Bothra International', to: '/businesses' },
+    { label: 'Bothra Tea Co.', to: '/businesses' },
+    { label: 'Bodhi School', to: '/businesses' },
+  ],
+  companyLinks: [
+    { label: 'Home', to: '/' },
+    { label: 'Privacy Policy', to: '/privacy-policy' },
+    { label: 'Terms of Use', to: '/terms-of-use' },
+  ],
+};
 
 const WEBSITE_PAGES = [
   { id: 'Home', label: 'Home Page' },
@@ -59,6 +84,7 @@ const WEBSITE_PAGES = [
   { id: 'Insights', label: 'Insights & Blogs' },
   { id: 'Other Businesses', label: 'Other Businesses' },
   { id: 'Contact Us', label: 'Contact Us' },
+  { id: 'Footer', label: 'Footer' },
 ];
 
 export default function AssetsPage() {
@@ -75,6 +101,26 @@ export default function AssetsPage() {
   const [assets, setAssets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusMessage, setStatusMessage] = useState(null);
+  const [footerConfig, setFooterConfig] = useState(() => {
+    try {
+      const stored = localStorage.getItem('bothra_footer_config');
+      if (stored) return { ...DEFAULT_FOOTER_CONFIG, ...JSON.parse(stored) };
+    } catch {}
+    return DEFAULT_FOOTER_CONFIG;
+  });
+
+  const handleSaveFooter = (e) => {
+    e.preventDefault();
+    try {
+      localStorage.setItem('bothra_footer_config', JSON.stringify(footerConfig));
+      window.dispatchEvent(new CustomEvent('bothra_footer_update', { detail: footerConfig }));
+      window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { type: 'footer', data: footerConfig } }));
+      setStatusMessage({ type: 'success', text: 'Footer settings saved and published.' });
+      setTimeout(() => setStatusMessage(null), 3000);
+    } catch {
+      setStatusMessage({ type: 'error', text: 'Failed to save footer settings.' });
+    }
+  };
 
   // Edit / Create Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -604,7 +650,120 @@ export default function AssetsPage() {
 
       {/* Main Assets Directory List */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-        {loading ? (
+        {activeCategory === 'footer' ? (
+          <form onSubmit={handleSaveFooter} className="p-6 space-y-6">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">Footer Section Editor</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Edit the website footer description, giant wordmark, copyright, and navigation links.
+                </p>
+              </div>
+              <button
+                type="submit"
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition"
+              >
+                Save Footer
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Giant Wordmark</label>
+                <input
+                  type="text"
+                  value={footerConfig.wordmark}
+                  onChange={(e) => setFooterConfig({ ...footerConfig, wordmark: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Copyright Text</label>
+                <input
+                  type="text"
+                  value={footerConfig.copyright}
+                  onChange={(e) => setFooterConfig({ ...footerConfig, copyright: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Company Short Description</label>
+              <textarea
+                rows={2}
+                value={footerConfig.description}
+                onChange={(e) => setFooterConfig({ ...footerConfig, description: e.target.value })}
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {[
+                { key: 'navigationLinks', title: 'Navigation Links' },
+                { key: 'ventureLinks', title: 'Ventures Links' },
+                { key: 'companyLinks', title: 'Bothra Links' },
+              ].map(({ key, title }) => (
+                <div key={key} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">{title}</h3>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFooterConfig({
+                          ...footerConfig,
+                          [key]: [...footerConfig[key], { label: 'New Link', to: '/' }],
+                        })
+                      }
+                      className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                    >
+                      + Add
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {footerConfig[key].map((item, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={item.label}
+                          placeholder="Label"
+                          onChange={(e) => {
+                            const next = [...footerConfig[key]];
+                            next[idx] = { ...next[idx], label: e.target.value };
+                            setFooterConfig({ ...footerConfig, [key]: next });
+                          }}
+                          className="w-1/2 px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        />
+                        <input
+                          type="text"
+                          value={item.to}
+                          placeholder="/path"
+                          onChange={(e) => {
+                            const next = [...footerConfig[key]];
+                            next[idx] = { ...next[idx], to: e.target.value };
+                            setFooterConfig({ ...footerConfig, [key]: next });
+                          }}
+                          className="w-1/2 px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = footerConfig[key].filter((_, i) => i !== idx);
+                            setFooterConfig({ ...footerConfig, [key]: next });
+                          }}
+                          className="text-rose-500 hover:text-rose-700 text-xs px-1"
+                          title="Remove link"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </form>
+        ) : loading ? (
           <div className="py-20 text-center text-slate-400 text-xs">
             <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
             Loading assets repository...
