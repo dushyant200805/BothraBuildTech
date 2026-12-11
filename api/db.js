@@ -1,7 +1,10 @@
 import mongoose from 'mongoose';
+import pg from 'pg';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
+const { Pool } = pg;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -83,6 +86,68 @@ export function saveLocalStore(data) {
     return true;
   } catch (err) {
     console.error('Error saving local store:', err);
+    return false;
+  }
+}
+
+// Supabase Postgres Store for persistent serverless operation
+let pgPool = global.pgPool || null;
+
+export const isPostgresConfigured = () => {
+  return Boolean(process.env.POSTGRES_URL || process.env.POSTGRES_URL_NON_POOLING || process.env.DATABASE_URL);
+};
+
+function getPgPool() {
+  if (pgPool) return pgPool;
+  const connectionString = process.env.POSTGRES_URL || process.env.POSTGRES_URL_NON_POOLING || process.env.DATABASE_URL;
+  if (!connectionString) return null;
+  pgPool = global.pgPool = new Pool({
+    connectionString,
+    ssl: { rejectUnauthorized: false },
+    max: 5,
+  });
+  return pgPool;
+}
+
+export async function getPostgresStore() {
+  const pool = getPgPool();
+  if (!pool) return null;
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS cms_store (
+        id TEXT PRIMARY KEY,
+        data JSONB NOT NULL,
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+    const { rows } = await pool.query('SELECT data FROM cms_store WHERE id = $1', ['default']);
+    return rows[0]?.data || null;
+  } catch (err) {
+    console.error('Error reading Postgres store:', err.message);
+    return null;
+  }
+}
+
+export async function savePostgresStore(data) {
+  const pool = getPgPool();
+  if (!pool) return false;
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS cms_store (
+        id TEXT PRIMARY KEY,
+        data JSONB NOT NULL,
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+    await pool.query(
+      `INSERT INTO cms_store (id, data, updated_at)
+       VALUES ($1, $2::jsonb, NOW())
+       ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
+      ['default', JSON.stringify(data)]
+    );
+    return true;
+  } catch (err) {
+    console.error('Error saving Postgres store:', err.message);
     return false;
   }
 }

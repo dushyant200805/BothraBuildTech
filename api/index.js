@@ -2,7 +2,15 @@ import express from 'express';
 import cors from 'cors';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
-import { connectDB, isMongoConfigured, getLocalStore, saveLocalStore } from './db.js';
+import {
+  connectDB,
+  isMongoConfigured,
+  getLocalStore,
+  saveLocalStore,
+  isPostgresConfigured,
+  getPostgresStore,
+  savePostgresStore,
+} from './db.js';
 import { Project, Review, Blog, Media, Page, Inquiry, User, ContentVersion, Asset, AssetVersion } from './models.js';
 import { getSeedData } from './seed.js';
 
@@ -101,16 +109,20 @@ async function initData() {
     return;
   }
 
-  // Fallback Store
-  localData = getLocalStore();
+  // Fallback / Supabase Postgres Store
+  localData = isPostgresConfigured() ? await getPostgresStore() : getLocalStore();
   if (!localData || !localData.users || localData.users.length === 0) {
-    console.log('Initializing local fallback data store...');
+    console.log('Initializing data store...');
     localData = await getSeedData();
-    saveLocalStore(localData);
+    if (isPostgresConfigured()) {
+      await savePostgresStore(localData);
+    } else {
+      saveLocalStore(localData);
+    }
   } else {
     let storeUpdated = false;
     if (!localData.pages || localData.pages.length < 5) {
-      console.log('Syncing complete pages list into local data store...');
+      console.log('Syncing complete pages list into data store...');
       const seed = await getSeedData();
       if (seed && Array.isArray(seed.pages)) {
         localData.pages = seed.pages;
@@ -118,7 +130,7 @@ async function initData() {
       }
     }
     if (!localData.media || localData.media.length < 23) {
-      console.log('Syncing complete media list into local data store...');
+      console.log('Syncing complete media list into data store...');
       const seed = await getSeedData();
       if (seed && Array.isArray(seed.media)) {
         localData.media = seed.media;
@@ -126,7 +138,11 @@ async function initData() {
       }
     }
     if (storeUpdated) {
-      saveLocalStore(localData);
+      if (isPostgresConfigured()) {
+        await savePostgresStore(localData);
+      } else {
+        saveLocalStore(localData);
+      }
     }
   }
 }
@@ -150,7 +166,11 @@ function getLocalItems(key) {
 function setLocalItems(key, items) {
   if (!localData) localData = getLocalStore() || {};
   localData[key] = items;
-  saveLocalStore(localData);
+  if (isPostgresConfigured()) {
+    savePostgresStore(localData).catch((err) => console.error('Postgres save error:', err.message));
+  } else {
+    saveLocalStore(localData);
+  }
 }
 
 // System Health & MongoDB Status Endpoint
