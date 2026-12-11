@@ -101,7 +101,12 @@ function getPgPool() {
   if (pgPool) return pgPool;
   const rawUrl = process.env.POSTGRES_URL || process.env.POSTGRES_URL_NON_POOLING || process.env.DATABASE_URL;
   if (!rawUrl) return null;
-  const connectionString = rawUrl.replace(/[?&]sslmode=[^&]+/gi, '').replace(/\?$/, '');
+  let connectionString = rawUrl;
+  try {
+    const parsed = new URL(rawUrl);
+    parsed.searchParams.delete('sslmode');
+    connectionString = parsed.toString();
+  } catch {}
   pgPool = global.pgPool = new Pool({
     connectionString,
     ssl: { rejectUnauthorized: false },

@@ -164,11 +164,11 @@ function getLocalItems(key) {
   return localData[key] || [];
 }
 
-function setLocalItems(key, items) {
+async function setLocalItems(key, items) {
   if (!localData) localData = getLocalStore() || {};
   localData[key] = items;
   if (isPostgresConfigured()) {
-    savePostgresStore(localData).catch((err) => console.error('Postgres save error:', err.message));
+    await savePostgresStore(localData).catch((err) => console.error('Postgres save error:', err.message));
   } else {
     saveLocalStore(localData);
   }
@@ -1414,7 +1414,7 @@ app.put('/api/v1/admin/assets/:id', authenticateAdmin, async (req, res) => {
 
     const merged = { ...list[idx], ...payload };
     list[idx] = merged;
-    setLocalItems('assets', list);
+    await setLocalItems('assets', list);
 
     const verList = getLocalItems('asset_versions') || [];
     const prevVersions = verList.filter((v) => v.assetId === id);
@@ -1430,7 +1430,7 @@ app.put('/api/v1/admin/assets/:id', authenticateAdmin, async (req, res) => {
       author: req.user?.name || 'Administrator',
       createdAt: new Date().toISOString(),
     });
-    setLocalItems('asset_versions', verList);
+    await setLocalItems('asset_versions', verList);
 
     return res.json({ success: true, data: merged, message: 'Asset updated successfully' });
   } catch (err) {
