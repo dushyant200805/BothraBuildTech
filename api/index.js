@@ -41,10 +41,11 @@ app.use(
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-if ((process.env.NODE_ENV === 'production' || process.env.VERCEL) && !process.env.JWT_SECRET) {
+const RESOLVED_JWT_SECRET = process.env.JWT_SECRET || process.env.SUPABASE_JWT_SECRET;
+if ((process.env.NODE_ENV === 'production' || process.env.VERCEL) && !RESOLVED_JWT_SECRET) {
   throw new Error('FATAL: JWT_SECRET environment variable must be set in production.');
 }
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-local-jwt-secret-change-me';
+const JWT_SECRET = RESOLVED_JWT_SECRET || 'dev-local-jwt-secret-change-me';
 
 // Global Data Layer Abstraction: works transparently with MongoDB or Fallback Store
 async function getCollection(name) {
