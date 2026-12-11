@@ -4,15 +4,7 @@ import { X, Upload, Check, Search, Image as ImageIcon, Eye, Sparkles } from 'luc
 import { mediaService } from '../../services/contentService';
 import { SEED_MEDIA } from '../../services/fallbackData';
 import { resolveImageUrl } from '../../utils/url';
-
-function readFileAsDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
+import { readCompressedImageAsDataUrl as readFileAsDataUrl } from '../../utils/imageCompression';
 
 function getImageDimensions(dataUrl) {
   return new Promise((resolve) => {
