@@ -40,6 +40,10 @@ app.use(
 );
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use('/api/v1/public', (req, res, next) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  next();
+});
 
 const RESOLVED_JWT_SECRET = process.env.JWT_SECRET || process.env.SUPABASE_JWT_SECRET;
 if ((process.env.NODE_ENV === 'production' || process.env.VERCEL) && !RESOLVED_JWT_SECRET) {
