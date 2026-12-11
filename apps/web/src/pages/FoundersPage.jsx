@@ -78,7 +78,7 @@ export default function FoundersPage() {
   useReveal()
   const sectionRef = useRef(null)
   const [hasEntered, setHasEntered] = useState(false)
-  const [founderList, setFounderList] = useState(staticFounders)
+  const [founderList, setFounderList] = useState([])
 
   useEffect(() => {
     let isMounted = true
@@ -112,8 +112,13 @@ export default function FoundersPage() {
             image: f.image_url,
             biography: f.biography,
           })))
+          return
         }
       } catch {}
+
+      if (isMounted) {
+        setFounderList(staticFounders)
+      }
     }
 
     loadFounders()
