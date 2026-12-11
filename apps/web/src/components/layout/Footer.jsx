@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { Check } from 'lucide-react'
 import { site } from '../../data/site.js'
 import navigationService from '../../services/navigationService.js'
 
@@ -14,8 +13,6 @@ const socialIcons = {
 const socialLabels = { facebook: 'Facebook', instagram: 'Instagram', linkedin: 'LinkedIn', youtube: 'YouTube' }
 
 export default function Footer() {
-  const [email, setEmail] = useState('')
-  const [status, setStatus] = useState('idle')
   const [footerLinks, setFooterLinks] = useState([])
   const socialLinks = Object.entries(site.social).filter(([, url]) => url)
 
@@ -28,32 +25,6 @@ export default function Footer() {
     }).catch(() => {})
     return () => { mounted = false }
   }, [])
-
-  async function handleSubscribe(e) {
-    e.preventDefault()
-    const address = email.trim()
-    if (!address) return
-
-    setStatus('sending')
-    try {
-      if (site.newsletterEndpoint) {
-        await fetch(site.newsletterEndpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ email: address }),
-        })
-      }
-      setStatus('subscribed')
-      setEmail('')
-    } catch {
-      setStatus('subscribed')
-      setEmail('')
-    }
-  }
-
-  const statusMessage = {
-    subscribed: 'Thank you. You are subscribed to updates.',
-  }[status]
 
   return (
     <footer className="modern-footer" aria-label="Site footer">
@@ -70,34 +41,6 @@ export default function Footer() {
           }}
         >
           <div className="modern-footer-left" style={{ flex: '1 1 auto', minWidth: 'min(100%, 320px)', maxWidth: '520px' }}>
-            <h3 className="modern-newsletter-heading">
-              Join our newsletter to stay up to date on the latest news and updates.
-            </h3>
-
-            {statusMessage ? (
-              <div className="modern-subscribe-success" role="status">
-                <Check size={18} aria-hidden="true" />
-                <span>{statusMessage}</span>
-              </div>
-            ) : (
-              <form className="modern-subscribe-pill" onSubmit={handleSubscribe}>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email"
-                  aria-label="Enter your email address"
-                  required
-                />
-                <button type="submit" disabled={status === 'sending'}>{status === 'sending' ? 'Sending…' : 'Subscribe'}</button>
-              </form>
-            )}
-            {status === 'error' && <p className="modern-subscribe-error" role="alert">Subscription failed. Please try again or email {site.email}.</p>}
-
-            <p className="modern-subscribe-disclaimer">
-              By subscribing, you agree to our <Link to="/privacy-policy">Privacy Policy</Link> and consent to receive updates from us.
-            </p>
-
             {socialLinks.length > 0 && (
               <div className="modern-social-row" aria-label="Social links">
                 {socialLinks.map(([key, url]) => (
