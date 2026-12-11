@@ -1227,13 +1227,40 @@ app.get('/api/v1/public/assets', async (req, res) => {
     if (AssetMod) {
       const query = { isActive: true, type: { $ne: 'stat' } };
       if (type && type !== 'all') query.type = type;
-      const list = await AssetMod.find(query).sort({ order: 1, createdAt: -1 });
+      let list = await AssetMod.find(query).sort({ order: 1, createdAt: -1 });
+      if (type === 'founder' && list.length === 0) {
+        const FounderMod = await getCollection('founders');
+        const founders = FounderMod ? await FounderMod.find().sort({ order: 1 }) : [];
+        list = founders.map((f, idx) => ({
+          id: f._id?.toString() || `fnd_${idx}`,
+          type: 'founder',
+          title: f.name,
+          subtitle: f.designation,
+          imageUrl: f.image_url,
+          description: f.biography,
+          isActive: true,
+          order: idx,
+        }));
+      }
       return res.json({ success: true, data: list });
     }
 
     let list = (getLocalItems('assets') || []).filter((a) => a.type !== 'stat' && a.isActive !== false);
     if (type && type !== 'all') {
       list = list.filter((a) => a.type === type);
+    }
+    if (type === 'founder' && list.length === 0) {
+      const founders = getLocalItems('founders') || [];
+      list = founders.map((f, idx) => ({
+        id: f.id || `fnd_${idx}`,
+        type: 'founder',
+        title: f.name,
+        subtitle: f.designation,
+        imageUrl: f.image_url,
+        description: f.biography,
+        isActive: true,
+        order: idx,
+      }));
     }
     list.sort((a, b) => (a.order || 0) - (b.order || 0));
     return res.json({ success: true, data: list });
