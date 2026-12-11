@@ -34,56 +34,26 @@ export default function Footer() {
           style={{
             display: 'flex',
             flexWrap: 'wrap',
-            alignItems: 'center',
+            alignItems: 'flex-start',
             justifyContent: 'space-between',
-            gap: '24px',
-            marginBottom: '20px',
+            gap: '48px',
+            marginBottom: '36px',
           }}
         >
-          <div className="modern-footer-left" style={{ flex: '1 1 auto', minWidth: 'min(100%, 320px)', maxWidth: '520px' }}>
-            <div
-              className="modern-footer-nav"
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'flex-start',
-                gap: '32px',
-              }}
-            >
-              <div className="modern-nav-column" style={{ textAlign: 'left' }}>
-                <h4>Navigation</h4>
-                <ul style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <li><NavLink to="/about-us" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>About Us</NavLink></li>
-                  <li><NavLink to="/founders" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Founders</NavLink></li>
-                  <li><NavLink to="/projects" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Projects</NavLink></li>
-                  <li><NavLink to="/our-infrastructure" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Our Infrastructure</NavLink></li>
-                  <li><NavLink to="/contact" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Contact</NavLink></li>
-                </ul>
-              </div>
-
-              <div
-                aria-hidden="true"
-                style={{
-                  width: '1px',
-                  alignSelf: 'stretch',
-                  background: 'linear-gradient(to bottom, transparent, var(--primary-color), transparent)',
-                  opacity: 0.45,
-                }}
-              />
-
-              <div className="modern-nav-column" style={{ textAlign: 'left' }}>
-                <h4>Ventures</h4>
-                <ul style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <li><Link to="/projects" className="is-accent">Bothra Buildtech</Link></li>
-                  <li><Link to="/businesses">Bothra International</Link></li>
-                  <li><Link to="/businesses">Bothra Tea Co.</Link></li>
-                  <li><Link to="/businesses">Bodhi School</Link></li>
-                </ul>
-              </div>
+          <div className="modern-footer-left" style={{ flex: '1 1 280px', maxWidth: '340px' }}>
+            <div className="modern-footer-brand-wrap" aria-hidden="true" style={{ width: 'auto', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
+              <span className="modern-giant-wordmark" style={{ fontSize: 'clamp(2.25rem, 4vw, 3.25rem)', lineHeight: 1 }}>
+                bothra
+                <span className="modern-tm-symbol">®</span>
+              </span>
             </div>
 
+            <p style={{ margin: '0 0 20px 0', fontSize: '0.95rem', lineHeight: 1.6, opacity: 0.78 }}>
+              Bothra Buildtech delivers infrastructure, residential, and commercial developments built for lasting quality.
+            </p>
+
             {socialLinks.length > 0 && (
-              <div className="modern-social-row" aria-label="Social links" style={{ marginTop: '20px' }}>
+              <div className="modern-social-row" aria-label="Social links">
                 {socialLinks.map(([key, url]) => (
                   <a key={key} href={url} target="_blank" rel="noreferrer" aria-label={socialLabels[key]} className="modern-social-circle">
                     {socialIcons[key]}
@@ -93,11 +63,45 @@ export default function Footer() {
             )}
           </div>
 
-          <div className="modern-footer-brand-wrap" aria-hidden="true" style={{ width: 'auto', flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', margin: 0 }}>
-            <span className="modern-giant-wordmark" style={{ fontSize: 'clamp(4rem, 10vw, 8.5rem)', lineHeight: 1 }}>
-              bothra
-              <span className="modern-tm-symbol">®</span>
-            </span>
+          <div
+            className="modern-footer-nav"
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'flex-end',
+              gap: '48px',
+            }}
+          >
+            <div className="modern-nav-column" style={{ textAlign: 'left' }}>
+              <h4>Navigation</h4>
+              <ul style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <li><NavLink to="/about-us" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>About Us</NavLink></li>
+                <li><NavLink to="/founders" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Founders</NavLink></li>
+                <li><NavLink to="/projects" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Projects</NavLink></li>
+                <li><NavLink to="/our-infrastructure" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Our Infrastructure</NavLink></li>
+                <li><NavLink to="/contact" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Contact</NavLink></li>
+              </ul>
+            </div>
+
+            <div
+              aria-hidden="true"
+              style={{
+                width: '1px',
+                alignSelf: 'stretch',
+                background: 'linear-gradient(to bottom, transparent, var(--primary-color), transparent)',
+                opacity: 0.45,
+              }}
+            />
+
+            <div className="modern-nav-column" style={{ textAlign: 'left' }}>
+              <h4>Ventures</h4>
+              <ul style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <li><Link to="/projects" className="is-accent">Bothra Buildtech</Link></li>
+                <li><Link to="/businesses">Bothra International</Link></li>
+                <li><Link to="/businesses">Bothra Tea Co.</Link></li>
+                <li><Link to="/businesses">Bodhi School</Link></li>
+              </ul>
+            </div>
           </div>
         </div>
 
