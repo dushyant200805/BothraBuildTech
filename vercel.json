@@ -72,6 +72,12 @@
       "destination": {
         "service": "admin"
       }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
     }
   ]
 }
