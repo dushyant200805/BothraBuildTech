@@ -19,9 +19,9 @@ export async function apiRequest(endpoint, options = {}) {
   const baseUrl = getApiBaseUrl();
   const url = `${baseUrl}${endpoint}`;
   
-  // Safe timeout of 5s
+  // Timeout of 20s to accommodate serverless cold starts
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 5000);
+  const timeoutId = setTimeout(() => controller.abort(), 20000);
 
   const config = {
     headers: {
