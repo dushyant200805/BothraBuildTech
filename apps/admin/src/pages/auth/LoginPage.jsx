@@ -1,14 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import authService from '../../services/authService';
+import { resolveImageUrl } from '../../utils/url';
 import { Lock, Mail, AlertCircle, ArrowRight } from 'lucide-react';
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('admin@bothrabuildtech.com');
-  const [password, setPassword] = useState('Admin@12345');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const branding = useMemo(() => {
+    try {
+      const stored = localStorage.getItem('bothra_site_branding');
+      if (stored) return JSON.parse(stored);
+    } catch {}
+    return {};
+  }, []);
+
+  const logoSrc = branding?.mode === 'image' && branding?.logoImageUrl ? resolveImageUrl(branding.logoImageUrl) : '';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -46,9 +57,17 @@ export default function LoginPage() {
       <div className="w-full max-w-md relative z-10">
         {/* Logo and Header */}
         <div className="text-center mb-8">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-indigo-600 flex items-center justify-center text-white font-extrabold text-2xl tracking-wider shadow-xl shadow-indigo-600/30 mb-4">
-            B
-          </div>
+          {logoSrc ? (
+            <img
+              src={logoSrc}
+              alt={branding.altText || 'Bothra Buildtech Logo'}
+              className="h-14 w-auto mx-auto object-contain mb-4"
+            />
+          ) : (
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-indigo-600 flex items-center justify-center text-white font-extrabold text-2xl tracking-wider shadow-xl shadow-indigo-600/30 mb-4">
+              {branding.mark || 'B'}
+            </div>
+          )}
           <h1 className="text-2xl font-bold tracking-tight text-white">Bothra Buildtech</h1>
           <p className="text-xs font-semibold tracking-widest text-amber-400 uppercase mt-1">
             Content Management Console

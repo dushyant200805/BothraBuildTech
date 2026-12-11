@@ -149,7 +149,7 @@ export default function Footer() {
               display: 'flex',
               flexWrap: 'wrap',
               justifyContent: 'flex-start',
-              gap: '48px',
+              gap: 'clamp(48px, 6vw, 88px)',
             }}
           >
             <div className="modern-nav-column" style={{ textAlign: 'left' }}>

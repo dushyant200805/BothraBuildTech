@@ -525,10 +525,12 @@ export default function HomePage() {
       <div className="wrap contact-band-inner">
         <span className="eyebrow">{contactSec.subheading || 'Start a conversation'}</span>
         <h2>{contactSec.heading || 'Let’s build what’s next.'}</h2>
-        <p>{contactSec.description || 'For project or company inquiries, reach out to our team.'}</p>
-        <Button to={contactSec.buttonUrl || '/contact'} variant="light">
-          {contactSec.buttonLabel || 'Contact us'}
-        </Button>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '20px', marginTop: '12px' }}>
+          <p style={{ margin: 0 }}>{contactSec.description || 'For project or company inquiries, reach out to our team.'}</p>
+          <Button to={contactSec.buttonUrl || '/contact'} variant="light">
+            {contactSec.buttonLabel || 'Contact us'}
+          </Button>
+        </div>
       </div>
     </section>
   );
