@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { site } from '../../data/site.js'
+import { useSiteBranding } from '../../hooks/useSiteBranding.js'
 import navigationService from '../../services/navigationService.js'
 
 const socialIcons = {
@@ -14,6 +15,7 @@ const socialLabels = { facebook: 'Facebook', instagram: 'Instagram', linkedin: '
 
 export default function Footer() {
   const [footerLinks, setFooterLinks] = useState([])
+  const branding = useSiteBranding()
   const socialLinks = Object.entries(site.social).filter(([, url]) => url)
 
   useEffect(() => {
@@ -105,37 +107,70 @@ export default function Footer() {
             </ul>
           </div>
 
-          {socialLinks.length > 0 && (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, 1fr)',
-                gap: '12px',
-                minHeight: '220px',
-              }}
-              aria-label="Social links"
-            >
-              {socialLinks.map(([key, url]) => (
-                <a
-                  key={key}
-                  href={url}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={socialLabels[key]}
-                  style={{
-                    border: '1px solid rgba(15, 23, 42, 0.12)',
-                    borderRadius: '12px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    minHeight: '96px',
-                  }}
-                >
-                  {socialIcons[key]}
-                </a>
-              ))}
+          <div
+            className="modern-nav-column"
+            style={{
+              border: '1px solid rgba(15, 23, 42, 0.12)',
+              borderRadius: '12px',
+              padding: '24px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              minHeight: '220px',
+              textAlign: 'left',
+            }}
+          >
+            <div>
+              {branding.mode === 'image' && branding.logoImageUrl ? (
+                <img
+                  src={branding.logoImageUrl}
+                  alt={branding.altText || 'Bothra Buildtech Logo'}
+                  style={{ height: `${Math.min(branding.logoHeight || 38, 44)}px`, width: 'auto', objectFit: 'contain', marginBottom: '14px' }}
+                />
+              ) : (
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
+                  <span
+                    style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '8px',
+                      background: 'var(--primary-color, #0f172a)',
+                      color: '#fff',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontWeight: 800,
+                      fontSize: '0.95rem',
+                    }}
+                  >
+                    {branding.mark || 'B'}
+                  </span>
+                  <div style={{ lineHeight: 1.05 }}>
+                    <span style={{ display: 'block', fontWeight: 800, fontSize: '0.95rem', letterSpacing: '0.04em' }}>
+                      {branding.primaryText || 'BOTHRA'}
+                    </span>
+                    <span style={{ display: 'block', fontWeight: 700, fontSize: '0.65rem', letterSpacing: '0.14em', opacity: 0.7 }}>
+                      {branding.secondaryText || 'BUILDTECH'}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <p style={{ margin: 0, fontSize: '0.875rem', lineHeight: 1.55, opacity: 0.75 }}>
+                Bothra Buildtech delivers infrastructure, residential, and commercial developments built for lasting quality.
+              </p>
             </div>
-          )}
+
+            {socialLinks.length > 0 && (
+              <div className="modern-social-row" aria-label="Social links" style={{ marginTop: '16px' }}>
+                {socialLinks.map(([key, url]) => (
+                  <a key={key} href={url} target="_blank" rel="noreferrer" aria-label={socialLabels[key]} className="modern-social-circle">
+                    {socialIcons[key]}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         <div
@@ -146,25 +181,22 @@ export default function Footer() {
             overflow: 'hidden',
             display: 'flex',
             justifyContent: 'center',
-            alignItems: 'flex-end',
+            alignItems: 'center',
             margin: '8px 0 16px',
-            WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.85) 20%, transparent 95%)',
-            maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.85) 20%, transparent 95%)',
           }}
         >
           <span
             className="modern-giant-wordmark"
             style={{
-              fontSize: 'clamp(2.5rem, 8.2vw, 7.5rem)',
-              lineHeight: 0.9,
-              letterSpacing: '-0.03em',
+              fontSize: 'clamp(4.5rem, 19vw, 16rem)',
+              lineHeight: 0.85,
+              letterSpacing: '-0.04em',
               fontWeight: 900,
               textTransform: 'uppercase',
               whiteSpace: 'nowrap',
-              opacity: 0.22,
             }}
           >
-            BOTHRA BUILDTECH
+            BOTHRA
           </span>
         </div>
 
