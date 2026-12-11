@@ -84,7 +84,24 @@ async function initData() {
       await Blog.insertMany(seed.blogs);
       await Media.insertMany(seed.media);
       await Page.insertMany(seed.pages);
-      console.log('MongoDB successfully seeded with projects, blogs, reviews, and pages!');
+      if (Array.isArray(seed.assets) && seed.assets.length > 0) {
+        await Asset.insertMany(seed.assets);
+      }
+      console.log('MongoDB successfully seeded with projects, blogs, reviews, pages, and assets!');
+    }
+
+    // Auto-seed missing default assets into MongoDB if any are missing (e.g. founders)
+    try {
+      const assetCount = await Asset.countDocuments();
+      if (assetCount === 0) {
+        const seed = await getSeedData();
+        if (Array.isArray(seed.assets) && seed.assets.length > 0) {
+          await Asset.insertMany(seed.assets);
+          console.log(`Auto-seeded ${seed.assets.length} default assets into MongoDB!`);
+        }
+      }
+    } catch (e) {
+      console.warn('Could not auto-seed default assets into MongoDB:', e.message);
     }
 
     // Auto-seed missing default media items into MongoDB if any are missing
@@ -1230,10 +1247,10 @@ app.get('/api/v1/public/assets', async (req, res) => {
       if (type && type !== 'all') query.type = type;
       let list = await AssetMod.find(query).sort({ order: 1, createdAt: -1 });
       if (type === 'founder' && list.length === 0) {
-        const FounderMod = await getCollection('founders');
-        const founders = FounderMod ? await FounderMod.find().sort({ order: 1 }) : [];
+        const seed = await getSeedData();
+        const founders = seed.founders || [];
         list = founders.map((f, idx) => ({
-          id: f._id?.toString() || `fnd_${idx}`,
+          id: f.id || `fnd_${idx + 1}`,
           type: 'founder',
           title: f.name,
           subtitle: f.designation,
@@ -1384,23 +1401,29 @@ app.put('/api/v1/admin/assets/:id', authenticateAdmin, async (req, res) => {
     payload.updatedAt = new Date();
 
     if (AssetMod) {
-      const existing = await AssetMod.findOne({ id }) || await AssetMod.findById(id);
-      if (!existing) return res.status(404).json({ success: false, message: 'Asset not found' });
-
-      const updated = await AssetMod.findOneAndUpdate({ id: existing.id }, payload, { new: true });
+      let existing = await AssetMod.findOne({ id });
+      if (!existing && /^[0-9a-fA-F]{24}$/.test(id)) {
+        existing = await AssetMod.findById(id);
+      }
+      let updated;
+      if (!existing) {
+        updated = await AssetMod.create({ id, ...payload });
+      } else {
+        updated = await AssetMod.findOneAndUpdate({ id: existing.id }, payload, { new: true });
+      }
 
       // Record Version Snapshot
       if (VersionMod) {
-        const count = await VersionMod.countDocuments({ assetId: existing.id });
+        const count = await VersionMod.countDocuments({ assetId: updated.id });
         const nextVer = count + 1;
         await VersionMod.create({
-          id: `av_${existing.id}_${nextVer}`,
-          assetId: existing.id,
-          assetType: existing.type,
+          id: `av_${updated.id}_${nextVer}`,
+          assetId: updated.id,
+          assetType: updated.type,
           versionNumber: nextVer,
           snapshot: updated,
           changes: req.body.changes || [{ field: 'Content', changeType: 'modified', details: 'Updated asset parameters' }],
-          summary: req.body.summary || `Updated ${existing.type} "${updated.title}"`,
+          summary: req.body.summary || `Updated ${updated.type} "${updated.title}"`,
           author: req.user?.name || 'Administrator',
         });
       }
@@ -1410,10 +1433,14 @@ app.put('/api/v1/admin/assets/:id', authenticateAdmin, async (req, res) => {
 
     const list = getLocalItems('assets') || [];
     const idx = list.findIndex((a) => a.id === id || a._id === id);
-    if (idx === -1) return res.status(404).json({ success: false, message: 'Asset not found' });
-
-    const merged = { ...list[idx], ...payload };
-    list[idx] = merged;
+    let merged;
+    if (idx === -1) {
+      merged = { id, ...payload };
+      list.push(merged);
+    } else {
+      merged = { ...list[idx], ...payload };
+      list[idx] = merged;
+    }
     await setLocalItems('assets', list);
 
     const verList = getLocalItems('asset_versions') || [];
