@@ -65,7 +65,7 @@ export default function Footer() {
           style={{
             display: 'flex',
             flexWrap: 'wrap',
-            justifyContent: 'center',
+            justifyContent: 'flex-start',
             gap: '32px',
             marginTop: '12px',
             paddingTop: '24px',
@@ -73,9 +73,9 @@ export default function Footer() {
             borderTop: '1px solid rgba(255, 255, 255, 0.08)',
           }}
         >
-          <div className="modern-nav-column" style={{ textAlign: 'center' }}>
+          <div className="modern-nav-column" style={{ textAlign: 'left' }}>
             <h4>Navigation</h4>
-            <ul style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '14px 28px', flexDirection: 'row' }}>
+            <ul style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: '14px 28px', flexDirection: 'row' }}>
               <li><NavLink to="/about-us" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>About Us</NavLink></li>
               <li><NavLink to="/founders" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Founders</NavLink></li>
               <li><NavLink to="/projects" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Projects</NavLink></li>
@@ -94,9 +94,9 @@ export default function Footer() {
             }}
           />
 
-          <div className="modern-nav-column" style={{ textAlign: 'center' }}>
+          <div className="modern-nav-column" style={{ textAlign: 'left' }}>
             <h4>Ventures</h4>
-            <ul style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '14px 28px', flexDirection: 'row' }}>
+            <ul style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: '14px 28px', flexDirection: 'row' }}>
               <li><Link to="/projects" className="is-accent">Bothra Buildtech</Link></li>
               <li><Link to="/businesses">Bothra International</Link></li>
               <li><Link to="/businesses">Bothra Tea Co.</Link></li>
