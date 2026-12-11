@@ -6,14 +6,10 @@
       "framework": "vite",
       "routes": [
         {
-          "src": "/api/(.*)",
-          "dest": "/api/index.js"
-        },
-        {
           "handle": "filesystem"
         },
         {
-          "src": "/(.*)",
+          "src": "/((?!api/).*)",
           "dest": "/index.html"
         }
       ]
