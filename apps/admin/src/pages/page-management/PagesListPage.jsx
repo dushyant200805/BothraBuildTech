@@ -490,8 +490,8 @@ export default function PagesListPage() {
         });
         return { ...prev, sections };
       });
-      setStatusMessage({ type: 'info', text: `Removed section. Press Ctrl+Z to undo.` });
-      setTimeout(() => setStatusMessage(null), 3000);
+      setStatusMessage({ type: 'info', text: `Removed "${secName}". Click "Publish Changes" to update the live website.` });
+      setTimeout(() => setStatusMessage(null), 5000);
     }
   };
 

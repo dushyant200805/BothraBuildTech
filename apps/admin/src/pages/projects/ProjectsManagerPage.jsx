@@ -161,14 +161,22 @@ export default function ProjectsManagerPage() {
 
     try {
       if (selectedId === 'new') {
-        await projectsService.createProject(payload).catch(() => {});
+        const res = await projectsService.createProject(payload);
+        if (res && res.success === false) {
+          showToast('error', res.message || 'Server rejected project creation.');
+          return;
+        }
         const updated = [payload, ...projects];
         setProjects(updated);
         syncLocalStorage(updated);
         setSelectedId(payload.id);
         showToast('success', 'Project created successfully.');
       } else {
-        await projectsService.updateProject(selectedId, payload).catch(() => {});
+        const res = await projectsService.updateProject(selectedId, payload);
+        if (res && res.success === false) {
+          showToast('error', res.message || 'Server rejected project update.');
+          return;
+        }
         const updated = projects.map((p) =>
           (p.id || p._id || p.slug) === selectedId ? { ...p, ...payload } : p
         );
@@ -176,8 +184,8 @@ export default function ProjectsManagerPage() {
         syncLocalStorage(updated);
         showToast('success', 'Project details saved.');
       }
-    } catch {
-      showToast('error', 'Failed to save project details.');
+    } catch (err) {
+      showToast('error', err?.message || 'Failed to save project details to server.');
     } finally {
       setSaving(false);
     }
@@ -186,7 +194,11 @@ export default function ProjectsManagerPage() {
   const handleDelete = async () => {
     if (!selectedId || selectedId === 'new') return;
     try {
-      await projectsService.deleteProject(selectedId).catch(() => {});
+      const res = await projectsService.deleteProject(selectedId);
+      if (res && res.success === false) {
+        showToast('error', res.message || 'Server rejected project deletion.');
+        return;
+      }
       const updated = projects.filter((p) => (p.id || p._id || p.slug) !== selectedId);
       setProjects(updated);
       syncLocalStorage(updated);
@@ -196,8 +208,8 @@ export default function ProjectsManagerPage() {
         handleNew();
       }
       showToast('success', 'Project deleted.');
-    } catch {
-      showToast('error', 'Failed to delete project.');
+    } catch (err) {
+      showToast('error', err?.message || 'Failed to delete project from server.');
     }
   };
 

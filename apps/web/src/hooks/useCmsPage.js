@@ -353,19 +353,8 @@ export function mergePageSections(cmsSections, defaultSections = [], isSectionVi
     dedupedCmsSections.push(s);
   });
 
-  const missingDefaults = defaultSections.filter((def) => {
-    const rawId = def.id || '';
-    const norm = normalizeId(rawId);
-    if (seenNormalizedIds.has(rawId) || seenNormalizedIds.has(norm)) {
-      return false;
-    }
-    if (explicitlyDisabled.has(rawId) || explicitlyDisabled.has(norm)) {
-      return false;
-    }
-    return isSectionVisible(rawId) && def.is_enabled !== false && def.isVisible !== false;
-  });
-
-  return [...dedupedCmsSections, ...missingDefaults];
+  // Return only the enabled CMS sections so deleted default sections stay deleted.
+  return dedupedCmsSections;
 }
 
 export default useCmsPage;
