@@ -79,109 +79,30 @@ export default function Footer() {
     <footer className="modern-footer" aria-label="Site footer">
       <div className="modern-footer-wrap">
         <div
-          className="modern-footer-bento"
+          className="modern-footer-top"
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '16px',
-            marginBottom: '32px',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: '48px',
+            marginBottom: '40px',
           }}
         >
-          <div
-            className="modern-nav-column"
-            style={{
-              border: '1px solid rgba(15, 23, 42, 0.12)',
-              borderRadius: '12px',
-              padding: '24px',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              minHeight: '220px',
-              textAlign: 'left',
-            }}
-          >
-            <h4 style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '20px' }}>Navigation</h4>
-            <ul style={{ display: 'flex', flexDirection: 'column', gap: '10px', margin: 0, padding: 0, listStyle: 'none' }}>
-              {footerConfig.navigationLinks.map((item) => (
-                <li key={item.label}>
-                  <NavLink to={item.to} className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>{item.label}</NavLink>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div
-            className="modern-nav-column"
-            style={{
-              border: '1px solid rgba(15, 23, 42, 0.12)',
-              borderRadius: '12px',
-              padding: '24px',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              minHeight: '220px',
-              textAlign: 'left',
-            }}
-          >
-            <h4 style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '20px' }}>Ventures</h4>
-            <ul style={{ display: 'flex', flexDirection: 'column', gap: '10px', margin: 0, padding: 0, listStyle: 'none' }}>
-              {footerConfig.ventureLinks.map((item, idx) => (
-                <li key={item.label}>
-                  <Link to={item.to} className={idx === 0 ? 'is-accent' : undefined}>{item.label}</Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div
-            className="modern-nav-column"
-            style={{
-              border: '1px solid rgba(15, 23, 42, 0.12)',
-              borderRadius: '12px',
-              padding: '24px',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              minHeight: '220px',
-              textAlign: 'left',
-            }}
-          >
-            <h4 style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '20px' }}>Bothra</h4>
-            <ul style={{ display: 'flex', flexDirection: 'column', gap: '10px', margin: 0, padding: 0, listStyle: 'none' }}>
-              {footerConfig.companyLinks.map((item) => (
-                <li key={item.label}>
-                  <Link to={item.to}>{item.label}</Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div
-            className="modern-nav-column"
-            style={{
-              border: '1px solid rgba(15, 23, 42, 0.12)',
-              borderRadius: '12px',
-              padding: '24px',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              minHeight: '220px',
-              textAlign: 'left',
-            }}
-          >
-            <div>
+          <div className="modern-footer-left" style={{ flex: '1 1 280px', maxWidth: '340px' }}>
+            <div className="modern-footer-brand-wrap" aria-hidden="true" style={{ width: 'auto', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
               {branding.mode === 'image' && branding.logoImageUrl ? (
                 <img
                   src={branding.logoImageUrl}
                   alt={branding.altText || 'Bothra Buildtech Logo'}
-                  style={{ height: `${Math.min(Math.max(branding.logoHeight || 52, 52), 72)}px`, width: 'auto', objectFit: 'contain', marginBottom: '16px' }}
+                  style={{ height: `${Math.min(Math.max(branding.logoHeight || 44, 40), 64)}px`, width: 'auto', objectFit: 'contain' }}
                 />
               ) : (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px' }}>
                   <span
                     style={{
-                      width: '40px',
-                      height: '40px',
+                      width: '38px',
+                      height: '38px',
                       borderRadius: '10px',
                       background: 'var(--primary-color, #0f172a)',
                       color: '#fff',
@@ -189,29 +110,29 @@ export default function Footer() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       fontWeight: 800,
-                      fontSize: '1.1rem',
+                      fontSize: '1.05rem',
                     }}
                   >
                     {branding.mark || 'B'}
                   </span>
                   <div style={{ lineHeight: 1.05 }}>
-                    <span style={{ display: 'block', fontWeight: 800, fontSize: '1.1rem', letterSpacing: '0.04em' }}>
+                    <span style={{ display: 'block', fontWeight: 800, fontSize: '1.05rem', letterSpacing: '0.04em' }}>
                       {branding.primaryText || 'BOTHRA'}
                     </span>
-                    <span style={{ display: 'block', fontWeight: 700, fontSize: '0.7rem', letterSpacing: '0.14em', opacity: 0.7 }}>
+                    <span style={{ display: 'block', fontWeight: 700, fontSize: '0.68rem', letterSpacing: '0.14em', opacity: 0.7 }}>
                       {branding.secondaryText || 'BUILDTECH'}
                     </span>
                   </div>
                 </div>
               )}
-
-              <p style={{ margin: 0, fontSize: '0.875rem', lineHeight: 1.55, opacity: 0.75 }}>
-                {footerConfig.description}
-              </p>
             </div>
 
+            <p style={{ margin: '0 0 20px 0', fontSize: '0.92rem', lineHeight: 1.6, opacity: 0.78 }}>
+              {footerConfig.description}
+            </p>
+
             {socialLinks.length > 0 && (
-              <div className="modern-social-row" aria-label="Social links" style={{ marginTop: '16px' }}>
+              <div className="modern-social-row" aria-label="Social links">
                 {socialLinks.map(([key, url]) => (
                   <a key={key} href={url} target="_blank" rel="noreferrer" aria-label={socialLabels[key]} className="modern-social-circle">
                     {socialIcons[key]}
@@ -220,33 +141,49 @@ export default function Footer() {
               </div>
             )}
           </div>
-        </div>
 
-        <div
-          className="modern-footer-brand-wrap"
-          aria-hidden="true"
-          style={{
-            width: '100%',
-            overflow: 'hidden',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            margin: '8px 0 16px',
-          }}
-        >
-          <span
-            className="modern-giant-wordmark"
+          <div
+            className="modern-footer-nav"
             style={{
-              fontSize: 'clamp(5rem, 21vw, 19rem)',
-              lineHeight: 0.85,
-              letterSpacing: '-0.04em',
-              fontWeight: 900,
-              textTransform: 'uppercase',
-              whiteSpace: 'nowrap',
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'flex-end',
+              gap: '56px',
             }}
           >
-            {footerConfig.wordmark}
-          </span>
+            <div className="modern-nav-column" style={{ textAlign: 'left' }}>
+              <h4 style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '16px', opacity: 0.65 }}>Navigation</h4>
+              <ul style={{ display: 'flex', flexDirection: 'column', gap: '12px', margin: 0, padding: 0, listStyle: 'none' }}>
+                {footerConfig.navigationLinks.map((item) => (
+                  <li key={item.label}>
+                    <NavLink to={item.to} className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>{item.label}</NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="modern-nav-column" style={{ textAlign: 'left' }}>
+              <h4 style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '16px', opacity: 0.65 }}>Ventures</h4>
+              <ul style={{ display: 'flex', flexDirection: 'column', gap: '12px', margin: 0, padding: 0, listStyle: 'none' }}>
+                {footerConfig.ventureLinks.map((item, idx) => (
+                  <li key={item.label}>
+                    <Link to={item.to} className={idx === 0 ? 'is-accent' : undefined}>{item.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="modern-nav-column" style={{ textAlign: 'left' }}>
+              <h4 style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '16px', opacity: 0.65 }}>Bothra</h4>
+              <ul style={{ display: 'flex', flexDirection: 'column', gap: '12px', margin: 0, padding: 0, listStyle: 'none' }}>
+                {footerConfig.companyLinks.map((item) => (
+                  <li key={item.label}>
+                    <Link to={item.to}>{item.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </div>
 
         <div className="modern-footer-sub">
