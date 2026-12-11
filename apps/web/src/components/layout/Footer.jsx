@@ -17,6 +17,7 @@ const DEFAULT_FOOTER_CONFIG = {
   description: 'Bothra Buildtech delivers infrastructure, residential, and commercial developments built for lasting quality.',
   wordmark: 'BOTHRA',
   copyright: 'Bothra Group. All rights reserved.',
+  logoSize: 48,
   navigationLinks: [
     { label: 'About Us', to: '/about-us' },
     { label: 'Founders', to: '/founders' },
@@ -84,8 +85,8 @@ export default function Footer() {
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: '48px',
+            justifyContent: 'flex-start',
+            gap: 'clamp(40px, 6vw, 88px)',
             marginBottom: '40px',
           }}
         >
@@ -95,14 +96,14 @@ export default function Footer() {
                 <img
                   src={branding.logoImageUrl}
                   alt={branding.altText || 'Bothra Buildtech Logo'}
-                  style={{ height: `${Math.min(Math.max(branding.logoHeight || 44, 40), 64)}px`, width: 'auto', objectFit: 'contain' }}
+                  style={{ height: `${footerConfig.logoSize || 48}px`, width: 'auto', objectFit: 'contain' }}
                 />
               ) : (
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px' }}>
                   <span
                     style={{
-                      width: '38px',
-                      height: '38px',
+                      width: `${Math.round((footerConfig.logoSize || 48) * 0.8)}px`,
+                      height: `${Math.round((footerConfig.logoSize || 48) * 0.8)}px`,
                       borderRadius: '10px',
                       background: 'var(--primary-color, #0f172a)',
                       color: '#fff',
@@ -110,16 +111,16 @@ export default function Footer() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       fontWeight: 800,
-                      fontSize: '1.05rem',
+                      fontSize: `${Math.max(14, Math.round((footerConfig.logoSize || 48) * 0.35))}px`,
                     }}
                   >
                     {branding.mark || 'B'}
                   </span>
                   <div style={{ lineHeight: 1.05 }}>
-                    <span style={{ display: 'block', fontWeight: 800, fontSize: '1.05rem', letterSpacing: '0.04em' }}>
+                    <span style={{ display: 'block', fontWeight: 800, fontSize: `${Math.max(14, Math.round((footerConfig.logoSize || 48) * 0.35))}px`, letterSpacing: '0.04em' }}>
                       {branding.primaryText || 'BOTHRA'}
                     </span>
-                    <span style={{ display: 'block', fontWeight: 700, fontSize: '0.68rem', letterSpacing: '0.14em', opacity: 0.7 }}>
+                    <span style={{ display: 'block', fontWeight: 700, fontSize: `${Math.max(10, Math.round((footerConfig.logoSize || 48) * 0.22))}px`, letterSpacing: '0.14em', opacity: 0.7 }}>
                       {branding.secondaryText || 'BUILDTECH'}
                     </span>
                   </div>
@@ -147,8 +148,8 @@ export default function Footer() {
             style={{
               display: 'flex',
               flexWrap: 'wrap',
-              justifyContent: 'flex-end',
-              gap: '56px',
+              justifyContent: 'flex-start',
+              gap: '48px',
             }}
           >
             <div className="modern-nav-column" style={{ textAlign: 'left' }}>

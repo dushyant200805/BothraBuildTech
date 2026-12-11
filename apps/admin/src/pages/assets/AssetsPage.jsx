@@ -56,6 +56,7 @@ const DEFAULT_FOOTER_CONFIG = {
   description: 'Bothra Buildtech delivers infrastructure, residential, and commercial developments built for lasting quality.',
   wordmark: 'BOTHRA',
   copyright: 'Bothra Group. All rights reserved.',
+  logoSize: 48,
   navigationLinks: [
     { label: 'About Us', to: '/about-us' },
     { label: 'Founders', to: '/founders' },
@@ -667,7 +668,7 @@ export default function AssetsPage() {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Giant Wordmark</label>
                 <input
@@ -684,6 +685,21 @@ export default function AssetsPage() {
                   value={footerConfig.copyright}
                   onChange={(e) => setFooterConfig({ ...footerConfig, copyright: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Footer Logo Size</label>
+                  <span className="text-xs font-mono font-semibold text-indigo-600 dark:text-indigo-400">{footerConfig.logoSize || 48}px</span>
+                </div>
+                <input
+                  type="range"
+                  min={24}
+                  max={120}
+                  step={2}
+                  value={footerConfig.logoSize || 48}
+                  onChange={(e) => setFooterConfig({ ...footerConfig, logoSize: Number(e.target.value) })}
+                  className="w-full accent-indigo-600 cursor-pointer mt-2"
                 />
               </div>
             </div>
