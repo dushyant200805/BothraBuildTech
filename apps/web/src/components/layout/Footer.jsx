@@ -30,79 +30,142 @@ export default function Footer() {
     <footer className="modern-footer" aria-label="Site footer">
       <div className="modern-footer-wrap">
         <div
-          className="modern-footer-top"
+          className="modern-footer-bento"
           style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: '48px',
-            marginBottom: '36px',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gap: '16px',
+            marginBottom: '32px',
           }}
         >
-          <div className="modern-footer-left" style={{ flex: '1 1 280px', maxWidth: '340px' }}>
-            <div className="modern-footer-brand-wrap" aria-hidden="true" style={{ width: 'auto', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
-              <span className="modern-giant-wordmark" style={{ fontSize: 'clamp(2.25rem, 4vw, 3.25rem)', lineHeight: 1 }}>
-                bothra
-                <span className="modern-tm-symbol">®</span>
-              </span>
-            </div>
-
-            <p style={{ margin: '0 0 20px 0', fontSize: '0.95rem', lineHeight: 1.6, opacity: 0.78 }}>
-              Bothra Buildtech delivers infrastructure, residential, and commercial developments built for lasting quality.
-            </p>
-
-            {socialLinks.length > 0 && (
-              <div className="modern-social-row" aria-label="Social links">
-                {socialLinks.map(([key, url]) => (
-                  <a key={key} href={url} target="_blank" rel="noreferrer" aria-label={socialLabels[key]} className="modern-social-circle">
-                    {socialIcons[key]}
-                  </a>
-                ))}
-              </div>
-            )}
+          <div
+            className="modern-nav-column"
+            style={{
+              border: '1px solid rgba(15, 23, 42, 0.12)',
+              borderRadius: '12px',
+              padding: '24px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              minHeight: '220px',
+              textAlign: 'left',
+            }}
+          >
+            <h4 style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '20px' }}>Navigation</h4>
+            <ul style={{ display: 'flex', flexDirection: 'column', gap: '10px', margin: 0, padding: 0, listStyle: 'none' }}>
+              <li><NavLink to="/about-us" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>About Us</NavLink></li>
+              <li><NavLink to="/founders" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Founders</NavLink></li>
+              <li><NavLink to="/projects" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Projects</NavLink></li>
+              <li><NavLink to="/our-infrastructure" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Our Infrastructure</NavLink></li>
+              <li><NavLink to="/contact" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Contact</NavLink></li>
+            </ul>
           </div>
 
           <div
-            className="modern-footer-nav"
+            className="modern-nav-column"
             style={{
+              border: '1px solid rgba(15, 23, 42, 0.12)',
+              borderRadius: '12px',
+              padding: '24px',
               display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'flex-end',
-              gap: '48px',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              minHeight: '220px',
+              textAlign: 'left',
             }}
           >
-            <div className="modern-nav-column" style={{ textAlign: 'left' }}>
-              <h4>Navigation</h4>
-              <ul style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <li><NavLink to="/about-us" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>About Us</NavLink></li>
-                <li><NavLink to="/founders" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Founders</NavLink></li>
-                <li><NavLink to="/projects" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Projects</NavLink></li>
-                <li><NavLink to="/our-infrastructure" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Our Infrastructure</NavLink></li>
-                <li><NavLink to="/contact" className={({ isActive }) => (isActive ? 'is-accent' : undefined)}>Contact</NavLink></li>
-              </ul>
-            </div>
-
-            <div
-              aria-hidden="true"
-              style={{
-                width: '1px',
-                alignSelf: 'stretch',
-                background: 'linear-gradient(to bottom, transparent, var(--primary-color), transparent)',
-                opacity: 0.45,
-              }}
-            />
-
-            <div className="modern-nav-column" style={{ textAlign: 'left' }}>
-              <h4>Ventures</h4>
-              <ul style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <li><Link to="/projects" className="is-accent">Bothra Buildtech</Link></li>
-                <li><Link to="/businesses">Bothra International</Link></li>
-                <li><Link to="/businesses">Bothra Tea Co.</Link></li>
-                <li><Link to="/businesses">Bodhi School</Link></li>
-              </ul>
-            </div>
+            <h4 style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '20px' }}>Ventures</h4>
+            <ul style={{ display: 'flex', flexDirection: 'column', gap: '10px', margin: 0, padding: 0, listStyle: 'none' }}>
+              <li><Link to="/projects" className="is-accent">Bothra Buildtech</Link></li>
+              <li><Link to="/businesses">Bothra International</Link></li>
+              <li><Link to="/businesses">Bothra Tea Co.</Link></li>
+              <li><Link to="/businesses">Bodhi School</Link></li>
+            </ul>
           </div>
+
+          <div
+            className="modern-nav-column"
+            style={{
+              border: '1px solid rgba(15, 23, 42, 0.12)',
+              borderRadius: '12px',
+              padding: '24px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              minHeight: '220px',
+              textAlign: 'left',
+            }}
+          >
+            <h4 style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '20px' }}>Bothra</h4>
+            <ul style={{ display: 'flex', flexDirection: 'column', gap: '10px', margin: 0, padding: 0, listStyle: 'none' }}>
+              <li><Link to="/">Home</Link></li>
+              <li><Link to="/privacy-policy">Privacy Policy</Link></li>
+              <li><Link to="/terms-of-use">Terms of Use</Link></li>
+              <li><a href="#top">Back to top ↑</a></li>
+            </ul>
+          </div>
+
+          {socialLinks.length > 0 && (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(2, 1fr)',
+                gap: '12px',
+                minHeight: '220px',
+              }}
+              aria-label="Social links"
+            >
+              {socialLinks.map(([key, url]) => (
+                <a
+                  key={key}
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={socialLabels[key]}
+                  style={{
+                    border: '1px solid rgba(15, 23, 42, 0.12)',
+                    borderRadius: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minHeight: '96px',
+                  }}
+                >
+                  {socialIcons[key]}
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div
+          className="modern-footer-brand-wrap"
+          aria-hidden="true"
+          style={{
+            width: '100%',
+            overflow: 'hidden',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'flex-end',
+            margin: '8px 0 16px',
+            WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.85) 20%, transparent 95%)',
+            maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.85) 20%, transparent 95%)',
+          }}
+        >
+          <span
+            className="modern-giant-wordmark"
+            style={{
+              fontSize: 'clamp(2.5rem, 8.2vw, 7.5rem)',
+              lineHeight: 0.9,
+              letterSpacing: '-0.03em',
+              fontWeight: 900,
+              textTransform: 'uppercase',
+              whiteSpace: 'nowrap',
+              opacity: 0.22,
+            }}
+          >
+            BOTHRA BUILDTECH
+          </span>
         </div>
 
         <div className="modern-footer-sub">
