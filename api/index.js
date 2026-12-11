@@ -88,24 +88,7 @@ async function initData() {
       await Blog.insertMany(seed.blogs);
       await Media.insertMany(seed.media);
       await Page.insertMany(seed.pages);
-      if (Array.isArray(seed.assets) && seed.assets.length > 0) {
-        await Asset.insertMany(seed.assets);
-      }
-      console.log('MongoDB successfully seeded with projects, blogs, reviews, pages, and assets!');
-    }
-
-    // Auto-seed missing default assets into MongoDB if any are missing (e.g. founders)
-    try {
-      const assetCount = await Asset.countDocuments();
-      if (assetCount === 0) {
-        const seed = await getSeedData();
-        if (Array.isArray(seed.assets) && seed.assets.length > 0) {
-          await Asset.insertMany(seed.assets);
-          console.log(`Auto-seeded ${seed.assets.length} default assets into MongoDB!`);
-        }
-      }
-    } catch (e) {
-      console.warn('Could not auto-seed default assets into MongoDB:', e.message);
+      console.log('MongoDB successfully seeded with projects, blogs, reviews, and pages!');
     }
 
     // Auto-seed missing default media items into MongoDB if any are missing
@@ -1249,40 +1232,13 @@ app.get('/api/v1/public/assets', async (req, res) => {
     if (AssetMod) {
       const query = { isActive: true, type: { $ne: 'stat' } };
       if (type && type !== 'all') query.type = type;
-      let list = await AssetMod.find(query).sort({ order: 1, createdAt: -1 });
-      if (type === 'founder' && list.length === 0) {
-        const seed = await getSeedData();
-        const founders = seed.founders || [];
-        list = founders.map((f, idx) => ({
-          id: f.id || `fnd_${idx + 1}`,
-          type: 'founder',
-          title: f.name,
-          subtitle: f.designation,
-          imageUrl: f.image_url,
-          description: f.biography,
-          isActive: true,
-          order: idx,
-        }));
-      }
+      const list = await AssetMod.find(query).sort({ order: 1, createdAt: -1 });
       return res.json({ success: true, data: list });
     }
 
     let list = (getLocalItems('assets') || []).filter((a) => a.type !== 'stat' && a.isActive !== false);
     if (type && type !== 'all') {
       list = list.filter((a) => a.type === type);
-    }
-    if (type === 'founder' && list.length === 0) {
-      const founders = getLocalItems('founders') || [];
-      list = founders.map((f, idx) => ({
-        id: f.id || `fnd_${idx}`,
-        type: 'founder',
-        title: f.name,
-        subtitle: f.designation,
-        imageUrl: f.image_url,
-        description: f.biography,
-        isActive: true,
-        order: idx,
-      }));
     }
     list.sort((a, b) => (a.order || 0) - (b.order || 0));
     return res.json({ success: true, data: list });

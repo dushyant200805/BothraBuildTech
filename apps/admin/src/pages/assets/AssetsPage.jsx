@@ -36,7 +36,6 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import assetsService from '../../services/assetsService';
-import { SEED_FALLBACK } from '../../services/fallbackData';
 import MediaPickerModal from '../../components/ui/MediaPickerModal';
 import { resolveImageUrl } from '../../utils/url';
 
@@ -154,22 +153,12 @@ export default function AssetsPage() {
     setLoading(true);
     try {
       const res = await assetsService.getAssets();
-      let rawList = (res.success && res.data && res.data.length > 0) ? res.data : (SEED_FALLBACK.assets || []);
-      // Filter out any legacy stat assets completely
-      let cleanList = rawList.filter((a) => a.type !== 'stat');
-
-      // Ensure initial slider items exist
-      if (!cleanList.some((a) => a.type === 'slider')) {
-        const sliderSeeds = (SEED_FALLBACK.assets || []).filter((a) => a.type === 'slider');
-        if (sliderSeeds.length > 0) {
-          cleanList = [...cleanList, ...sliderSeeds];
-        }
-      }
+      const rawList = res.success && Array.isArray(res.data) ? res.data : [];
+      const cleanList = rawList.filter((a) => a.type !== 'stat');
       setAssets(cleanList);
     } catch (err) {
       console.error('Failed to load assets:', err);
-      const cleanFallback = (SEED_FALLBACK.assets || []).filter((a) => a.type !== 'stat');
-      setAssets(cleanFallback);
+      setAssets([]);
     } finally {
       setLoading(false);
     }
