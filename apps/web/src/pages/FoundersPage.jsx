@@ -86,8 +86,11 @@ export default function FoundersPage() {
     const loadFounders = async () => {
       try {
         const assetRes = await apiClient.get('/public/assets?category=founder')
-        if (isMounted && assetRes.success && Array.isArray(assetRes.data) && assetRes.data.length > 0) {
-          const active = assetRes.data.filter((f) => f.isActive !== false)
+        const rawList = Array.isArray(assetRes?.data)
+          ? assetRes.data
+          : (assetRes?.data?.items || assetRes?.data?.assets || [])
+        if (isMounted && assetRes?.success && rawList.length > 0) {
+          const active = rawList.filter((f) => f.isActive !== false && f.is_active !== false)
           if (active.length > 0) {
             setFounderList(active.map((f) => ({
               name: f.title || f.name,
