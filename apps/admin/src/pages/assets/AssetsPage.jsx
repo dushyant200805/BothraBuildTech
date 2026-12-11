@@ -382,7 +382,10 @@ export default function AssetsPage() {
         notifyUpdate('assets', nextAssets);
         setStatusMessage({ type: 'success', text: `Created new asset "${created.title}".` });
       } else {
-        await assetsService.updateAsset(toSave.id, toSave);
+        const res = await assetsService.updateAsset(toSave.id, toSave);
+        if (res && res.success === false) {
+          throw new Error(res.message || 'Failed to save asset.');
+        }
         const nextAssets = assets.map((a) => (a.id === toSave.id ? toSave : a));
         setAssets(nextAssets);
         notifyUpdate('assets', nextAssets);
@@ -391,8 +394,8 @@ export default function AssetsPage() {
 
       setIsEditModalOpen(false);
       setTimeout(() => setStatusMessage(null), 3000);
-    } catch {
-      alert('Failed to save asset.');
+    } catch (err) {
+      alert(err?.message || 'Failed to save asset.');
     }
   };
 

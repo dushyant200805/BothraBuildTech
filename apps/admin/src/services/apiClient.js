@@ -67,6 +67,16 @@ export async function apiRequest(endpoint, options = {}) {
           };
         }
       }
+    } else {
+      const errData = await res.json().catch(() => ({}));
+      if (res.status === 401 && typeof window !== 'undefined') {
+        localStorage.removeItem('bothra_admin_token');
+      }
+      return {
+        success: false,
+        status: res.status,
+        message: errData.message || `Request failed (${res.status})`,
+      };
     }
   } catch (err) {
     // Network / serverless offline - handled by resilient store fallback below
