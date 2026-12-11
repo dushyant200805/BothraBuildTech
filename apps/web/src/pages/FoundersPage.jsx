@@ -94,7 +94,7 @@ export default function FoundersPage() {
           if (active.length > 0) {
             setFounderList(active.map((f) => ({
               name: f.title || f.name,
-              role: f.subtitle || f.role || f.designation || '',
+              role: f.data?.role || f.subtitle || f.role || f.designation || '',
               image: f.imageUrl || f.image_url || f.image || '',
               biography: f.description || f.biography || '',
             })))
