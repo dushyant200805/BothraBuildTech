@@ -536,7 +536,7 @@ export default function MediaPage() {
           onClick={() => setPreviewItem(null)}
         >
           <div
-            className="w-full max-w-4xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col"
+            className="w-full max-w-2xl max-h-[85vh] bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
@@ -544,7 +544,7 @@ export default function MediaPage() {
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                   {previewItem.title || previewItem.original_name}
                 </h4>
-                <p className="text-xs text-slate-400 font-mono truncate max-w-xl">
+                <p className="text-xs text-slate-400 font-mono truncate max-w-md">
                   {previewItem.url || previewItem.file_url}
                 </p>
               </div>
@@ -558,11 +558,11 @@ export default function MediaPage() {
                 <span>Close</span>
               </button>
             </div>
-            <div className="p-4 flex items-center justify-center overflow-auto max-h-[70vh] bg-slate-950/10">
+            <div className="p-4 flex items-center justify-center overflow-auto max-h-[60vh] bg-slate-950/10">
               <img
                 src={resolveImageUrl(previewItem.url || previewItem.file_url)}
                 alt={previewItem.title}
-                className="max-h-[65vh] max-w-full object-contain rounded-lg"
+                className="max-h-[55vh] max-w-full object-contain rounded-lg"
               />
             </div>
             <div className="p-3.5 bg-slate-50 dark:bg-slate-950/50 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 flex items-center justify-between">
