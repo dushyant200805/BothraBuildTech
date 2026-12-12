@@ -15,6 +15,8 @@ const socialLabels = { facebook: 'Facebook', instagram: 'Instagram', linkedin: '
 
 const DEFAULT_FOOTER_CONFIG = {
   description: 'Bothra Buildtech delivers infrastructure, residential, and commercial developments built for lasting quality.',
+  email: 'supportbothrabuildtech@gmail.com',
+  phone: '1234567890',
   wordmark: 'BOTHRA',
   copyright: 'Bothra Group. All rights reserved.',
   logoSize: 48,
@@ -128,9 +130,24 @@ export default function Footer() {
               )}
             </div>
 
-            <p style={{ margin: '0 0 20px 0', fontSize: '0.92rem', lineHeight: 1.6, opacity: 0.78 }}>
+            <p style={{ margin: '0 0 14px 0', fontSize: '0.92rem', lineHeight: 1.6, opacity: 0.78 }}>
               {footerConfig.description}
             </p>
+
+            {(footerConfig.email || footerConfig.phone) && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '20px', fontSize: '0.9rem' }}>
+                {footerConfig.email && (
+                  <a href={`mailto:${footerConfig.email}`} style={{ opacity: 0.85 }}>
+                    {footerConfig.email}
+                  </a>
+                )}
+                {footerConfig.phone && (
+                  <a href={`tel:${footerConfig.phone.replace(/\s+/g, '')}`} style={{ opacity: 0.85 }}>
+                    {footerConfig.phone}
+                  </a>
+                )}
+              </div>
+            )}
 
             {socialLinks.length > 0 && (
               <div className="modern-social-row" aria-label="Social links">
