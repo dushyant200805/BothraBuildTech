@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero.jsx'
 import HorizontalProjects from '../components/sections/HorizontalProjects.jsx'
 import TestimonialMarquee from '../components/sections/TestimonialMarquee.jsx'
+import LocationMapSection from '../components/sections/LocationMapSection.jsx'
 import SectionRenderer from '../components/cms/SectionRenderer.jsx'
 import { projects as defaultProjects, projectStatuses, statusDescriptions } from '../data/projects.js'
 import apiClient from '../services/apiClient.js'
@@ -318,7 +319,12 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
           />
         )
       case 'sec_prj_testimonials':
-        return <TestimonialMarquee key="sec_prj_testimonials" title="Projects built on trust." />
+        return (
+          <Fragment key="sec_prj_testimonials">
+            <TestimonialMarquee title="Projects built on trust." />
+            <LocationMapSection />
+          </Fragment>
+        )
       default:
         return <SectionRenderer key={secId || `prj_sec_${index}`} section={section} index={index} />
     }
