@@ -195,30 +195,87 @@ export default function FoundersPage() {
               </div>
 
               {founderList.length ? (
-                <div className="founders-grid">
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 340px))',
+                    justifyContent: 'center',
+                    gap: '28px',
+                  }}
+                >
                   {founderList.map((founder, i) => (
                     <article
-                      className="founder-card"
-                      key={founder.name}
+                      key={founder.name || i}
                       data-aos="fade-up"
                       data-aos-duration="700"
                       data-aos-delay={(i % 4) * 120}
+                      style={{
+                        background: '#ffffff',
+                        borderRadius: '14px',
+                        overflow: 'hidden',
+                        border: '1px solid rgba(15, 23, 42, 0.08)',
+                        boxShadow: '0 10px 30px rgba(15, 23, 42, 0.06)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        textAlign: 'left',
+                      }}
                     >
-                      <div className="founder-card-head">
-                        <h3 className="founder-card-name">{founder.name}</h3>
-                        <p className="founder-card-role">{founder.role}</p>
-                      </div>
-                      <div className="founder-card-portrait-wrap">
+                      <div style={{ position: 'relative', height: '290px', width: '100%', background: '#e2e8f0', overflow: 'hidden' }}>
                         <img
                           src={resolveImageUrl(founder.image)}
                           alt={founder.name}
-                          className="founder-card-portrait"
                           loading="lazy"
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                            objectPosition: 'top center',
+                            display: 'block',
+                          }}
                           onError={(e) => {
                             e.currentTarget.onerror = null
                             e.currentTarget.src = resolveImageUrl('/owner-1.jpg')
                           }}
                         />
+                        {founder.role && (
+                          <span
+                            style={{
+                              position: 'absolute',
+                              top: '14px',
+                              left: '14px',
+                              background: '#ffffff',
+                              color: '#0f172a',
+                              padding: '6px 12px',
+                              borderRadius: '8px',
+                              fontSize: '0.78rem',
+                              fontWeight: 600,
+                              boxShadow: '0 4px 12px rgba(15, 23, 42, 0.12)',
+                            }}
+                          >
+                            {founder.role}
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ padding: '20px 22px 24px' }}>
+                        <h3 style={{ margin: '0 0 8px 0', fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>
+                          {founder.name}
+                        </h3>
+                        {founder.biography && (
+                          <p
+                            style={{
+                              margin: 0,
+                              fontSize: '0.88rem',
+                              lineHeight: 1.55,
+                              color: '#475569',
+                              display: '-webkit-box',
+                              WebkitLineClamp: 3,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            {founder.biography}
+                          </p>
+                        )}
                       </div>
                     </article>
                   ))}
