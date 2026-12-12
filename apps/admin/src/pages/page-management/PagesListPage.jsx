@@ -31,7 +31,9 @@ import {
   Split,
   ChevronRight,
   Boxes,
+  Send,
 } from 'lucide-react';
+import ImageFieldControl from '../../components/ui/ImageFieldControl';
 import pagesService from '../../services/pagesService';
 import assetsService from '../../services/assetsService';
 import { SEED_PAGES, SEED_FALLBACK } from '../../services/fallbackData';
@@ -169,7 +171,8 @@ export default function PagesListPage() {
 
   const [pages, setPages] = useState([]);
   const [selectedPageId, setSelectedPageId] = useState('pg_home');
-  const [activeTab, setActiveTab] = useState('sections'); // 'sections', 'reusable', 'seo'
+  const [activeTab, setActiveTab] = useState('content'); // 'content', 'sections', 'media', 'seo', 'settings', 'history'
+  const [showMobilePreview, setShowMobilePreview] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState(null);
@@ -633,10 +636,10 @@ export default function PagesListPage() {
     if (!activePage) return;
     setSaving(true);
 
-    const targetStatus = 'published';
+    const targetStatus = statusToSet === 'draft' ? 'draft' : 'published';
     const payload = {
       ...activePage,
-      status: 'published',
+      status: targetStatus,
       updatedAt: new Date().toISOString(),
     };
 
@@ -647,12 +650,12 @@ export default function PagesListPage() {
       // 1. Update the live page in database / storage
       const res = await pagesService.updatePage(activePage.id, payload);
 
-      if (res.success || res.data) {
+      if (res && res.success !== false && (res.success || res.data)) {
         // 2. Automatically record recoverable version snapshot
         await pagesService.createVersion(activePage.id, {
           snapshot: payload,
-          status: 'published',
-          summary: summary || 'Published content revision',
+          status: targetStatus,
+          summary: summary || (targetStatus === 'draft' ? 'Saved draft revision' : 'Published content revision'),
           changes: changes || [],
           author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
         });
@@ -675,15 +678,21 @@ export default function PagesListPage() {
 
         setStatusMessage({
           type: 'success',
-          text: 'Page published live to public website!',
+          text: targetStatus === 'draft' ? 'Draft saved successfully.' : 'Page published live to public website!',
         });
         setTimeout(() => setStatusMessage(null), 3500);
       } else {
-        alert(res.message || 'Error saving page changes');
+        setStatusMessage({
+          type: 'error',
+          text: res?.message || 'Error saving page changes.',
+        });
       }
     } catch (err) {
       console.error('Error in save/publish flow:', err);
-      alert('Failed to save page changes.');
+      setStatusMessage({
+        type: 'error',
+        text: err?.message || 'Failed to save page changes.',
+      });
     } finally {
       setSaving(false);
     }
@@ -982,140 +991,225 @@ export default function PagesListPage() {
     <div className="space-y-6 animate-fade-in">
       {/* Toast Notification */}
       {statusMessage && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between border border-emerald-200 dark:border-emerald-800/60 shadow-sm animate-fade-in">
+        <div
+          className={`p-3.5 rounded-xl text-xs font-semibold flex items-center justify-between border shadow-sm ${
+            statusMessage.type === 'error'
+              ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800/60'
+              : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
+          }`}
+        >
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            {statusMessage.type === 'error' ? (
+              <AlertTriangle className="w-4 h-4 text-rose-600" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            )}
             <span>{statusMessage.text}</span>
           </div>
-          <button type="button" onClick={() => setStatusMessage(null)} className="text-emerald-600 hover:underline">
+          <button type="button" onClick={() => setStatusMessage(null)} className="hover:underline">
             Dismiss
           </button>
         </div>
       )}
 
-      {/* Main Dedicated Page Editor (Full Width) */}
+      {/* Main Dedicated Page Editor */}
       <div className="w-full space-y-6">
         {activePage ? (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-            {/* Modern Unified Toolbar (Sticky, Compact & Cohesive) */}
-            <div className="sticky top-0 z-20 backdrop-blur-md bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-5 py-2.5 transition-all">
-              <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-                {/* Left: Page Title, Status & Integrated Tabs */}
-                <div className="flex items-center gap-3 flex-wrap">
-                  {/* Page Title & Badges */}
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight">
-                      {activePage.title}
-                    </h2>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700/80">
-                      {activePage.path || `/${activePage.slug}`}
-                    </span>
-                    <span
-                      className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                        activePage.status === 'published'
-                          ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60'
-                          : 'bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60'
-                      }`}
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full ${activePage.status === 'published' ? 'bg-emerald-500' : 'bg-amber-500'} animate-pulse`} />
-                      {activePage.status || 'published'}
-                    </span>
+          <div className="space-y-5">
+            {/* Standard Top Page Header */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-100 dark:border-blue-900 flex items-center justify-center text-blue-600 shrink-0">
+                    <FileText className="w-5 h-5" />
                   </div>
-
-                  <div className="hidden md:block w-px h-4 bg-slate-200 dark:bg-slate-800" />
-
-                  {/* Compact Segmented Tabs */}
-                  <div className="flex items-center bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-lg border border-slate-200/70 dark:border-slate-700/70">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('sections')}
-                      className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                        activeTab === 'sections'
-                          ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs font-bold'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      <Layers className="w-3.5 h-3.5" />
-                      <span>Sections ({activePage.sections ? activePage.sections.length : 0})</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('seo')}
-                      className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                        activeTab === 'seo'
-                          ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs font-bold'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      <Globe className="w-3.5 h-3.5" />
-                      <span>SEO & Metadata</span>
-                    </button>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+                        {activePage.title}
+                      </h1>
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                          activePage.status === 'published'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60'
+                            : 'bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60'
+                        }`}
+                      >
+                        {activePage.status || 'published'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Manage your {(activePage.title || 'page').toLowerCase()} content, sections, images, and SEO
+                    </p>
                   </div>
                 </div>
 
-                {/* Right: Unified Action Toolbar */}
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {/* History Controls (Undo / Redo) */}
-                  <div className="flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-0.5">
-                    <button
-                      type="button"
-                      disabled={undoStack.length === 0}
-                      onClick={handleUndo}
-                      className="p-1.5 rounded text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                      title="Undo change (Ctrl+Z)"
-                    >
-                      <Undo2 className="w-3.5 h-3.5" />
-                    </button>
-                    <div className="w-px h-3.5 bg-slate-300 dark:bg-slate-700 mx-0.5" />
-                    <button
-                      type="button"
-                      disabled={redoStack.length === 0}
-                      onClick={handleRedo}
-                      className="p-1.5 rounded text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                      title="Redo change (Ctrl+Y)"
-                    >
-                      <Redo2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                {/* Top Right Actions: Preview, Save Draft, Publish Changes */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setShowMobilePreview((p) => !p)}
+                    className="xl:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-slate-700"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>{showMobilePreview ? 'Hide Preview' : 'Preview'}</span>
+                  </button>
 
-                  <div className="hidden sm:block w-px h-4 bg-slate-200 dark:bg-slate-800 mx-0.5" />
-
-                  {/* Preview Live Page */}
                   <a
                     href={getPageLiveUrl(activePage)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold border border-slate-200 dark:border-slate-700 transition-colors"
-                    title="Open live website in new tab"
+                    className="hidden xl:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-slate-700 transition-colors"
                   >
+                    <Eye className="w-3.5 h-3.5" />
                     <span>Preview</span>
-                    <ExternalLink className="w-3 h-3 text-slate-400" />
                   </a>
 
-                  {/* Reset Changes */}
                   <button
                     type="button"
-                    onClick={handleDiscardChanges}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition-colors"
-                    title="Discard unsaved edits and reset"
+                    disabled={saving}
+                    onClick={() => handleSavePage('draft')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-slate-700 disabled:opacity-50 transition-colors"
                   >
-                    <RotateCcw className="w-3 h-3" />
-                    <span>Reset</span>
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Save Draft</span>
                   </button>
 
-                  {/* Publish Changes Button (Highlighted Primary) */}
                   <button
                     type="button"
                     disabled={saving}
                     onClick={() => handleSavePage('published')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-xs shadow-indigo-600/30 disabled:opacity-50 transition-all transform active:scale-95"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm disabled:opacity-50 transition-colors"
                   >
-                    <Save className="w-3.5 h-3.5" />
+                    <Send className="w-3.5 h-3.5" />
                     <span>{saving ? 'Publishing...' : 'Publish Changes'}</span>
                   </button>
                 </div>
               </div>
+
+              {/* 6 Standard Editor Tabs */}
+              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto">
+                {[
+                  { id: 'content', label: 'Content', icon: FileText },
+                  { id: 'sections', label: `Sections (${activePage.sections ? activePage.sections.length : 0})`, icon: Layers },
+                  { id: 'media', label: 'Images & Media', icon: ImageIcon },
+                  { id: 'seo', label: 'SEO', icon: Search },
+                  { id: 'settings', label: 'Settings', icon: Settings },
+                  { id: 'history', label: 'History', icon: History },
+                ].map((tab) => {
+                  const Icon = tab.icon;
+                  const active = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
+                        active
+                          ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800'
+                          : 'bg-transparent text-slate-600 dark:text-slate-400 border-transparent hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
+            {/* 2-Column Editor + Live Preview Grid */}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+              <div className="xl:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+
+            {/* Tab 0: Content Overview (Quick-Edit Hero & Key Content Cards) */}
+            {activeTab === 'content' && (
+              <div className="p-5 sm:p-6 space-y-6">
+                {(activePage.sections || []).length > 0 ? (
+                  (activePage.sections || []).map((section, idx) => {
+                    const data = section.data || section.section_data || {};
+                    const rawType = (section.type || section.section_type || 'section').toLowerCase();
+                    const imgField = data.backgroundImage !== undefined ? 'backgroundImage' : 'imageUrl';
+                    const currentImg = data.backgroundImage || data.imageUrl || data.image || '';
+                    const isHero = rawType === 'hero' || String(section.id || '').includes('hero');
+                    const isContact = rawType === 'contact_form' || section.id === 'sec_cnt_form';
+                    const isTestimonials = rawType === 'testimonials' || String(section.id || '').includes('testimonials');
+                    return (
+                      <div key={section.id || idx} className="p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/20 space-y-4">
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <ImageIcon className="w-4 h-4 text-blue-600" />
+                            <span>{data.heading || data.title || section.label || (isHero ? 'Hero Section' : `Section ${idx + 1}`)}</span>
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveTab('sections');
+                              setExpandedSectionIdx(idx);
+                            }}
+                            className="text-xs font-semibold text-blue-600 hover:underline"
+                          >
+                            Advanced Options →
+                          </button>
+                        </div>
+
+                        {(isHero || Boolean(currentImg)) && (
+                          <ImageFieldControl
+                            label="Section Image"
+                            value={currentImg}
+                            onChange={(url) => handleSectionFieldChange(idx, imgField, url)}
+                          />
+                        )}
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Heading</label>
+                            <input
+                              type="text"
+                              value={data.heading || data.title || ''}
+                              onChange={(e) => handleSectionFieldChange(idx, 'heading', e.target.value)}
+                              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
+                              placeholder="Enter heading..."
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Subheading</label>
+                            <input
+                              type="text"
+                              value={data.subheading || data.eyebrow || ''}
+                              onChange={(e) => handleSectionFieldChange(idx, 'subheading', e.target.value)}
+                              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
+                              placeholder="Enter subheading..."
+                            />
+                          </div>
+                        </div>
+
+                        {!isTestimonials && (
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Description</label>
+                            <textarea
+                              rows={2}
+                              value={data.description || data.content || ''}
+                              onChange={(e) => handleSectionFieldChange(idx, 'description', e.target.value)}
+                              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
+                              placeholder="Enter description..."
+                            />
+                          </div>
+                        )}
+
+                        {isContact && (
+                          <p className="text-xs text-slate-500">
+                            Manage office addresses, phone numbers, WhatsApp, and checklist in the <strong>Sections</strong> tab under <strong>Contact Form &amp; Office Locations</strong>.
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })
+                ) : (
+                  <p className="text-sm text-slate-500 text-center py-8">No sections on this page yet. Switch to the Sections tab to add one.</p>
+                )}
+              </div>
+            )}
 
             {/* Tab 1: Section-Level Content Management */}
             {activeTab === 'sections' && (
@@ -2029,7 +2123,7 @@ export default function PagesListPage() {
                       onChange={(e) => {
                         mutateActivePage({ ...activePage, is_indexable: e.target.checked });
                       }}
-                      className="w-4 h-4 text-indigo-600 rounded"
+                      className="w-4 h-4 text-blue-600 rounded"
                     />
                     <label htmlFor="indexableToggle" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Allow search engines to index this page (robots: index, follow)
@@ -2037,6 +2131,190 @@ export default function PagesListPage() {
                   </div>
                 </div>
               )}
+
+              {/* Tab 3: Images & Media */}
+              {activeTab === 'media' && (
+                <div className="p-6 space-y-5">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">Page Images &amp; Media</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Manage all images used across {activePage.title}. Upload, replace, select from library, or remove.
+                    </p>
+                  </div>
+                  <div className="space-y-4">
+                    {(activePage.sections || []).map((section, idx) => {
+                      const data = section.data || section.section_data || {};
+                      const imgField = data.backgroundImage !== undefined ? 'backgroundImage' : 'imageUrl';
+                      const currentImg = data.backgroundImage || data.imageUrl || data.image || '';
+                      return (
+                        <div key={section.id || idx} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                          <ImageFieldControl
+                            label={data.heading || data.title || section.label || `Section ${idx + 1} Image`}
+                            value={currentImg}
+                            onChange={(url) => handleSectionFieldChange(idx, imgField, url)}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Tab 5: Page Settings */}
+              {activeTab === 'settings' && (
+                <div className="p-6 space-y-5">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">Page Settings</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Page Title</label>
+                      <input
+                        type="text"
+                        value={activePage.title || ''}
+                        onChange={(e) => mutateActivePage({ ...activePage, title: e.target.value })}
+                        className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Public URL Path</label>
+                      <input
+                        type="text"
+                        readOnly
+                        value={activePage.path || `/${activePage.slug}`}
+                        className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-500"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <button
+                      type="button"
+                      disabled={undoStack.length === 0}
+                      onClick={handleUndo}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold disabled:opacity-40"
+                    >
+                      <Undo2 className="w-3.5 h-3.5" />
+                      <span>Undo</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={redoStack.length === 0}
+                      onClick={handleRedo}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold disabled:opacity-40"
+                    >
+                      <Redo2 className="w-3.5 h-3.5" />
+                      <span>Redo</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDiscardChanges}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 text-xs font-semibold"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Discard Unsaved Edits</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Tab 6: Version History & Rollback */}
+              {activeTab === 'history' && (
+                <div className="p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">Page Version History</h3>
+                      <p className="text-xs text-slate-500 mt-0.5">Restore any previously saved draft or published snapshot.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsHistoryOpen(true)}
+                      className="text-xs font-semibold text-blue-600 hover:underline"
+                    >
+                      Open Detailed Drawer
+                    </button>
+                  </div>
+                  {versionsLoading ? (
+                    <p className="text-xs text-slate-400 py-6 text-center">Loading snapshots...</p>
+                  ) : versions.length === 0 ? (
+                    <p className="text-xs text-slate-500 py-8 text-center">No version snapshots yet.</p>
+                  ) : (
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl">
+                      {versions.map((ver) => (
+                        <div key={ver.id || ver._id} className="p-3.5 flex items-center justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[11px] font-bold">v{ver.versionNumber || 1}</span>
+                              <span className="text-xs font-semibold text-slate-800 dark:text-white">{ver.summary || 'Revision'}</span>
+                            </div>
+                            <p className="text-[11px] text-slate-400 mt-0.5">
+                              {ver.createdAt ? new Date(ver.createdAt).toLocaleString() : 'Recent'}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRestoreVersion(ver)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Restore</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+              </div>
+
+              {/* Right: Live Preview Panel */}
+              <div className={`xl:col-span-4 space-y-4 ${showMobilePreview ? 'block' : 'hidden xl:block'}`}>
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm sticky top-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
+                      <Layers className="w-3.5 h-3.5 text-blue-600" />
+                      <span>Live Preview</span>
+                    </span>
+                    <a
+                      href={getPageLiveUrl(activePage)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-slate-400 hover:text-blue-600"
+                      title="Open live website"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+
+                  {(() => {
+                    const heroSec = (activePage.sections || [])[0] || {};
+                    const hd = heroSec.data || heroSec.section_data || {};
+                    const heroImg = hd.backgroundImage || hd.imageUrl || hd.image || '/city-office-skyline.jpg';
+                    return (
+                      <div className="relative rounded-xl overflow-hidden bg-slate-900 aspect-[4/3] flex items-end">
+                        <img
+                          src={resolveImageUrl(heroImg)}
+                          alt="Live preview"
+                          className="absolute inset-0 w-full h-full object-cover opacity-75"
+                        />
+                        <div className="relative z-10 p-4 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent w-full text-white">
+                          <h4 className="text-sm font-bold leading-snug">{hd.heading || hd.title || activePage.title}</h4>
+                          {(hd.subheading || hd.eyebrow) && (
+                            <p className="text-[11px] text-slate-200 mt-1 line-clamp-2">{hd.subheading || hd.eyebrow}</p>
+                          )}
+                          {(hd.buttonLabel || hd.primaryBtnLabel) && (
+                            <span className="inline-block mt-2.5 px-3 py-1 rounded-md bg-amber-400 text-slate-950 text-[10px] font-bold">
+                              {hd.buttonLabel || hd.primaryBtnLabel} →
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  <div className="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50 text-[11px] text-slate-600 dark:text-slate-300">
+                    Changes will be visible on your live website after publishing.
+                  </div>
+                </div>
+              </div>
+            </div>
             </div>
           ) : (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-400 text-sm">

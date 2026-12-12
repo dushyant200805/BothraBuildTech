@@ -14,6 +14,10 @@ import BrandLogoPage from '../pages/settings/BrandLogoPage';
 import SettingsPage from '../pages/settings/SettingsPage';
 import InquiriesPage from '../pages/inquiries/InquiriesPage';
 import ProjectsManagerPage from '../pages/projects/ProjectsManagerPage';
+import TestimonialsPage from '../pages/testimonials/TestimonialsPage';
+import FaqsPage from '../pages/faqs/FaqsPage';
+import NavigationMenusPage from '../pages/navigation/NavigationMenusPage';
+import VersionHistoryPage from '../pages/history/VersionHistoryPage';
 
 function ProtectedRoute({ children, permission }) {
   const location = useLocation();
@@ -161,12 +165,40 @@ export default function AppRoutes() {
         <Route path="businesses" element={<Navigate to="/pages/other-businesses" replace />} />
         <Route path="other-businesses" element={<Navigate to="/pages/other-businesses" replace />} />
         <Route path="contact" element={<Navigate to="/pages/contact" replace />} />
-        <Route path="testimonials" element={<Navigate to="/pages/home" replace />} />
-        <Route path="faqs" element={<Navigate to="/pages/home" replace />} />
-        <Route path="navigation" element={<Navigate to="/pages" replace />} />
-                {/* Dedicated Client Inquiries & Reach Out Desk */}
+        {/* Dedicated Testimonials, FAQs, Navigation & Version History */}
         <Route
-          path="inquiries"
+          path="testimonials"
+          element={
+            <ProtectedRoute permission="pages.view">
+              <TestimonialsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="faqs"
+          element={
+            <ProtectedRoute permission="pages.view">
+              <FaqsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="navigation"
+          element={
+            <ProtectedRoute permission="settings.manage">
+              <NavigationMenusPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="history"
+          element={
+            <ProtectedRoute permission="pages.view">
+              <VersionHistoryPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="inquiries"
           element={
             <ProtectedRoute permission="pages.view">
               <InquiriesPage />

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Building, Plus, Save, Trash2, CheckCircle2, AlertCircle, ChevronUp, ChevronDown } from 'lucide-react';
+import ImageFieldControl from '../../components/ui/ImageFieldControl';
 import apiClient from '../../services/apiClient';
 import { projectsService } from '../../services/contentService';
 import { SEED_PROJECTS } from '../../services/fallbackData';
@@ -444,14 +445,14 @@ export default function ProjectsManagerPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">Development Area</label>
               <input
                 type="text"
                 value={form.area}
                 onChange={(e) => handleChange('area', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="e.g. 420,000 sq.ft."
               />
             </div>
@@ -461,21 +462,18 @@ export default function ProjectsManagerPage() {
                 type="text"
                 value={form.year}
                 onChange={(e) => handleChange('year', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="e.g. 2025"
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Hero Image Path</label>
-              <input
-                type="text"
-                value={form.image}
-                onChange={(e) => handleChange('image', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                placeholder="/city-office-skyline.jpg"
-              />
-            </div>
           </div>
+
+          <ImageFieldControl
+            label="Project Cover Image"
+            value={form.image}
+            onChange={(url) => handleChange('image', url)}
+            category="Commercial"
+          />
 
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">Tagline</label>
