@@ -1251,13 +1251,58 @@ app.delete('/api/v1/admin/pages/:id/sections/:sectionId', authenticateAdmin, asy
 // Centralized Reusable Assets System & Asset Version History
 // =========================================================================
 
+const DEFAULT_PROJECT_STATUS_ORDER = ['Completed', 'Ongoing', 'Upcoming'];
+
+app.get('/api/v1/public/project-status-order', async (req, res) => {
+  try {
+    const AssetMod = await getCollection('assets');
+    if (AssetMod) {
+      const cfg = await AssetMod.findOne({ id: 'cfg_project_status_order' }).lean();
+      const order = Array.isArray(cfg?.data?.order) ? cfg.data.order : DEFAULT_PROJECT_STATUS_ORDER;
+      return res.json({ success: true, data: order });
+    }
+    if (isPostgresConfigured()) {
+      const fresh = await getPostgresStore();
+      if (fresh) localData = fresh;
+    }
+    const items = getLocalItems('project_status_order');
+    const order = Array.isArray(items) && items.length === 3 ? items : DEFAULT_PROJECT_STATUS_ORDER;
+    return res.json({ success: true, data: order });
+  } catch (err) {
+    return res.json({ success: true, data: DEFAULT_PROJECT_STATUS_ORDER });
+  }
+});
+
+app.put('/api/v1/admin/project-status-order', authenticateAdmin, async (req, res) => {
+  try {
+    const order = Array.isArray(req.body?.order) ? req.body.order : DEFAULT_PROJECT_STATUS_ORDER;
+    const AssetMod = await getCollection('assets');
+    if (AssetMod) {
+      await AssetMod.findOneAndUpdate(
+        { id: 'cfg_project_status_order' },
+        { id: 'cfg_project_status_order', type: 'config', title: 'Project Status Order', isActive: false, data: { order }, updatedAt: new Date() },
+        { upsert: true, new: true }
+      );
+      return res.json({ success: true, data: order });
+    }
+    if (isPostgresConfigured()) {
+      const fresh = await getPostgresStore();
+      if (fresh) localData = fresh;
+    }
+    await setLocalItems('project_status_order', order);
+    return res.json({ success: true, data: order });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // Public endpoint for active assets (used by frontend pages)
 app.get('/api/v1/public/assets', async (req, res) => {
   try {
     const type = req.query.type || req.query.category;
     const AssetMod = await getCollection('assets');
     if (AssetMod) {
-      const query = { isActive: true, type: { $ne: 'stat' } };
+      const query = { isActive: true, type: { $nin: ['stat', 'config'] } };
       if (type && type !== 'all') query.type = type;
       const list = await AssetMod.find(query).sort({ order: 1, createdAt: -1 });
       return res.json({ success: true, data: list });
@@ -1267,7 +1312,7 @@ app.get('/api/v1/public/assets', async (req, res) => {
       const fresh = await getPostgresStore();
       if (fresh) localData = fresh;
     }
-    let list = (getLocalItems('assets') || []).filter((a) => a.type !== 'stat' && a.isActive !== false);
+    let list = (getLocalItems('assets') || []).filter((a) => a.type !== 'stat' && a.type !== 'config' && a.isActive !== false);
     if (type && type !== 'all') {
       list = list.filter((a) => a.type === type);
     }
@@ -1284,7 +1329,7 @@ app.get('/api/v1/admin/assets', authenticateAdmin, async (req, res) => {
     const { type, search, status } = req.query;
     const AssetMod = await getCollection('assets');
     if (AssetMod) {
-      const filter = { type: { $ne: 'stat' } };
+      const filter = { type: { $nin: ['stat', 'config'] } };
       if (type && type !== 'all') filter.type = type;
       if (status === 'active') filter.isActive = true;
       if (status === 'inactive') filter.isActive = false;
@@ -1303,7 +1348,7 @@ app.get('/api/v1/admin/assets', authenticateAdmin, async (req, res) => {
       const fresh = await getPostgresStore();
       if (fresh) localData = fresh;
     }
-    let list = (getLocalItems('assets') || []).filter((a) => a.type !== 'stat');
+    let list = (getLocalItems('assets') || []).filter((a) => a.type !== 'stat' && a.type !== 'config');
     if (type && type !== 'all') list = list.filter((a) => a.type === type);
     if (status === 'active') list = list.filter((a) => a.isActive !== false);
     if (status === 'inactive') list = list.filter((a) => a.isActive === false);

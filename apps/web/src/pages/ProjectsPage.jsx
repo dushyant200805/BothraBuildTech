@@ -17,6 +17,8 @@ const statusRoutes = {
   Upcoming: '/projects/upcoming',
 }
 
+const DEFAULT_STATUS_ORDER = ['Completed', 'Ongoing', 'Upcoming']
+
 const DEFAULT_PROJECTS_SECTIONS = [
   { id: 'sec_prj_hero', section_type: 'hero', is_enabled: true },
   { id: 'sec_prj_overview', section_type: 'rich_text', is_enabled: true },
@@ -27,6 +29,50 @@ const DEFAULT_PROJECTS_SECTIONS = [
 export default function ProjectsPage({ initialStatus = 'All' }) {
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
+  const [statusOrder, setStatusOrder] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('bothra_project_status_order')
+        if (stored) {
+          const parsed = JSON.parse(stored)
+          if (Array.isArray(parsed) && parsed.length === 3) return parsed
+        }
+      } catch {}
+    }
+    return DEFAULT_STATUS_ORDER
+  })
+
+  useEffect(() => {
+    let mounted = true
+    apiClient.get('/public/project-status-order')
+      .then((res) => {
+        const order = res?.data?.data || res?.data
+        if (mounted && Array.isArray(order) && order.length === 3) {
+          setStatusOrder(order)
+          try {
+            localStorage.setItem('bothra_project_status_order', JSON.stringify(order))
+          } catch {}
+        }
+      })
+      .catch(() => {})
+
+    const syncOrder = () => {
+      try {
+        const stored = localStorage.getItem('bothra_project_status_order')
+        if (stored) {
+          const parsed = JSON.parse(stored)
+          if (Array.isArray(parsed) && parsed.length === 3) setStatusOrder(parsed)
+        }
+      } catch {}
+    }
+    window.addEventListener('bothra_project_status_order_update', syncOrder)
+    window.addEventListener('storage', syncOrder)
+    return () => {
+      mounted = false
+      window.removeEventListener('bothra_project_status_order_update', syncOrder)
+      window.removeEventListener('storage', syncOrder)
+    }
+  }, [])
   const [projectList, setProjectList] = useState(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -238,38 +284,27 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
           )
         ) : initialStatus === 'All' ? (
           <Fragment key="sec_prj_directory_all">
-            <HorizontalProjects
-            disableScrollAnimation
-              disableScrollAnimation
-              category="Completed"
-              eyebrow="Delivered"
-              sectionTitle="Completed Developments"
-              sectionSubtitle={statusDescriptions.Completed}
-              projects={completedProjects}
-              id="completed-projects"
-              showOutro={false}
-            />
-            <HorizontalProjects
-            disableScrollAnimation
-              disableScrollAnimation
-              category="Ongoing"
-              eyebrow="Under construction"
-              sectionTitle="Ongoing Developments"
-              sectionSubtitle={statusDescriptions.Ongoing}
-              projects={ongoingProjects}
-              id="ongoing-projects"
-              showOutro={false}
-            />
-            <HorizontalProjects
-            disableScrollAnimation
-              disableScrollAnimation
-              category="Upcoming"
-              eyebrow="In planning"
-              sectionTitle="Upcoming Developments"
-              sectionSubtitle={statusDescriptions.Upcoming}
-              projects={upcomingProjects}
-              id="upcoming-projects"
-            />
+            {statusOrder.map((statusKey, idx) => {
+              const cfg = {
+                Completed: { eyebrow: 'Delivered', sectionTitle: 'Completed Developments', projects: completedProjects, id: 'completed-projects' },
+                Ongoing: { eyebrow: 'Under construction', sectionTitle: 'Ongoing Developments', projects: ongoingProjects, id: 'ongoing-projects' },
+                Upcoming: { eyebrow: 'In planning', sectionTitle: 'Upcoming Developments', projects: upcomingProjects, id: 'upcoming-projects' },
+              }[statusKey]
+              if (!cfg) return null
+              return (
+                <HorizontalProjects
+                  disableScrollAnimation
+                  key={statusKey}
+                  category={statusKey}
+                  eyebrow={cfg.eyebrow}
+                  sectionTitle={cfg.sectionTitle}
+                  sectionSubtitle={statusDescriptions[statusKey]}
+                  projects={cfg.projects}
+                  id={cfg.id}
+                  showOutro={idx === statusOrder.length - 1}
+                />
+              )
+            })}
           </Fragment>
         ) : (
           <HorizontalProjects

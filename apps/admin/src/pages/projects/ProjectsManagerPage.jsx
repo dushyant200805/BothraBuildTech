@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Building, Plus, Save, Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Building, Plus, Save, Trash2, CheckCircle2, AlertCircle, ChevronUp, ChevronDown } from 'lucide-react';
+import apiClient from '../../services/apiClient';
 import { projectsService } from '../../services/contentService';
 import { SEED_PROJECTS } from '../../services/fallbackData';
+
+const DEFAULT_STATUS_ORDER = ['Completed', 'Ongoing', 'Upcoming'];
 
 const EMPTY_FORM = {
   id: '',
@@ -46,6 +49,46 @@ export default function ProjectsManagerPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
+  const [statusOrder, setStatusOrder] = useState(() => {
+    try {
+      const stored = localStorage.getItem('bothra_project_status_order');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length === 3) return parsed;
+      }
+    } catch {}
+    return DEFAULT_STATUS_ORDER;
+  });
+
+  useEffect(() => {
+    apiClient.get('/public/project-status-order').then((res) => {
+      if (res?.success && Array.isArray(res.data) && res.data.length === 3) {
+        setStatusOrder(res.data);
+        try {
+          localStorage.setItem('bothra_project_status_order', JSON.stringify(res.data));
+        } catch {}
+      }
+    }).catch(() => {});
+  }, []);
+
+  const moveStatusOrder = async (index, direction) => {
+    const targetIdx = index + direction;
+    if (targetIdx < 0 || targetIdx >= statusOrder.length) return;
+    const nextOrder = [...statusOrder];
+    const [moved] = nextOrder.splice(index, 1);
+    nextOrder.splice(targetIdx, 0, moved);
+    setStatusOrder(nextOrder);
+    try {
+      localStorage.setItem('bothra_project_status_order', JSON.stringify(nextOrder));
+      window.dispatchEvent(new CustomEvent('bothra_project_status_order_update', { detail: nextOrder }));
+    } catch {}
+    try {
+      await apiClient.put('/admin/project-status-order', { order: nextOrder });
+      showToast('success', `Display order updated: ${nextOrder.join(' → ')}`);
+    } catch {
+      showToast('success', `Display order updated locally: ${nextOrder.join(' → ')}`);
+    }
+  };
 
   const showToast = (type, message) => {
     setToast({ type, message });
@@ -253,8 +296,9 @@ export default function ProjectsManagerPage() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Project List */}
-        <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-4 h-fit">
+        {/* Left: Project List & Status Display Order */}
+        <div className="lg:col-span-4 space-y-6">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 h-fit">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 px-2">
             Projects ({projects.length})
           </h2>
@@ -286,6 +330,50 @@ export default function ProjectsManagerPage() {
               })}
             </div>
           )}
+        </div>
+
+        {/* Category Display Order */}
+        <div className="bg-white border border-slate-200 rounded-xl p-4 h-fit">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1 px-1">
+            Projects Display Order
+          </h2>
+          <p className="text-xs text-slate-500 mb-3 px-1">
+            Move which section appears first on the Projects page.
+          </p>
+          <div className="space-y-1.5">
+            {statusOrder.map((status, idx) => (
+              <div
+                key={status}
+                className="flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/70"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-indigo-600 w-4">{idx + 1}.</span>
+                  <span className="text-sm font-medium text-slate-800">{status}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => moveStatusOrder(idx, -1)}
+                    className="p-1 rounded hover:bg-slate-200 text-slate-600 disabled:opacity-30 disabled:cursor-not-allowed"
+                    title="Move up"
+                  >
+                    <ChevronUp className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === statusOrder.length - 1}
+                    onClick={() => moveStatusOrder(idx, 1)}
+                    className="p-1 rounded hover:bg-slate-200 text-slate-600 disabled:opacity-30 disabled:cursor-not-allowed"
+                    title="Move down"
+                  >
+                    <ChevronDown className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
         </div>
 
         {/* Right: Project Editor Form */}
