@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Splide, SplideSlide } from '@splidejs/react-splide'
+import { AutoScroll } from '@splidejs/splide-extension-auto-scroll'
 import '@splidejs/react-splide/css'
 import { testimonialSamples } from '../../data/testimonials.js'
 import apiClient from '../../services/apiClient.js'
@@ -155,16 +156,18 @@ export default function TestimonialMarquee({ items, title = 'Client perspectives
       <div className="wrap relative z-10">
         <Splide
           aria-label={title}
+          extensions={{ AutoScroll }}
           options={{
             type: 'loop',
+            drag: 'free',
             perPage: 3,
-            perMove: 1,
             gap: '1.5rem',
-            autoplay: true,
-            interval: 3500,
-            pauseOnHover: true,
-            arrows: true,
-            pagination: true,
+            arrows: false,
+            pagination: false,
+            autoScroll: {
+              speed: 1,
+              pauseOnHover: true,
+            },
             breakpoints: {
               1024: { perPage: 2 },
               640: { perPage: 1 },
