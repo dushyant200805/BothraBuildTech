@@ -1383,6 +1383,117 @@ export default function PagesListPage() {
                                   </div>
                                 )}
 
+                                {/* Contact Form Channels & Office Details */}
+                                {(section.type === 'contact_form' ||
+                                  section.section_type === 'contact_form' ||
+                                  section.id === 'sec_cnt_form' ||
+                                  (activePage?.slug === 'contact' && idx === 1)) && (
+                                  <div className="space-y-4 pt-3 border-t border-slate-100 dark:border-slate-800/60">
+                                    <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                                      Contact Channels, Offices &amp; Checklist
+                                    </h4>
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                      <div>
+                                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                          Direct Email
+                                        </label>
+                                        <input
+                                          type="email"
+                                          value={data.email ?? 'contact@bothrabuildtech.com'}
+                                          onChange={(e) => handleSectionFieldChange(idx, 'email', e.target.value)}
+                                          className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                          Phone Number
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={data.phone ?? '+91 141 237 8900'}
+                                          onChange={(e) => handleSectionFieldChange(idx, 'phone', e.target.value)}
+                                          className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                          WhatsApp Number
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={data.whatsapp ?? '+91 141 237 8900'}
+                                          onChange={(e) => handleSectionFieldChange(idx, 'whatsapp', e.target.value)}
+                                          className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                      <div className="space-y-2">
+                                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                          Office 1 Title &amp; Address
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={data.office1Title ?? 'Jaipur (HQ)'}
+                                          onChange={(e) => handleSectionFieldChange(idx, 'office1Title', e.target.value)}
+                                          className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                        />
+                                        <textarea
+                                          rows={3}
+                                          value={data.office1Address ?? 'Bothra Tower, M.I. Road,\n4th Floor, C-Scheme,\nJaipur, Rajasthan 302001'}
+                                          onChange={(e) => handleSectionFieldChange(idx, 'office1Address', e.target.value)}
+                                          className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                        />
+                                      </div>
+                                      <div className="space-y-2">
+                                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                          Office 2 Title &amp; Address
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={data.office2Title ?? 'Corporate Office'}
+                                          onChange={(e) => handleSectionFieldChange(idx, 'office2Title', e.target.value)}
+                                          className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                        />
+                                        <textarea
+                                          rows={3}
+                                          value={data.office2Address ?? 'Bothra House, Civil Lines,\nNear High Court Circle,\nJodhpur, Rajasthan 342001'}
+                                          onChange={(e) => handleSectionFieldChange(idx, 'office2Address', e.target.value)}
+                                          className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                        Checklist Heading
+                                      </label>
+                                      <input
+                                        type="text"
+                                        value={data.benefitsHeading ?? 'Working with us, you can'}
+                                        onChange={(e) => handleSectionFieldChange(idx, 'benefitsHeading', e.target.value)}
+                                        className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                        Checklist Items (one per line)
+                                      </label>
+                                      <textarea
+                                        rows={4}
+                                        value={
+                                          data.benefitsText ??
+                                          'Improve structural longevity and architectural distinction\nSustainable engineering with certified environmental standards\nAccelerate project milestone delivery with complete transparency\nComprehensive asset governance and long-term facility support'
+                                        }
+                                        onChange={(e) => handleSectionFieldChange(idx, 'benefitsText', e.target.value)}
+                                        className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                      />
+                                    </div>
+                                  </div>
+                                )}
+
                                 {/* Section Action Buttons */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800/60">
                                   <div>

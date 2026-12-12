@@ -3,6 +3,7 @@ import { CheckCircle2, Mail, MapPin, MessageSquare, Phone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero.jsx'
 import TestimonialMarquee from '../components/sections/TestimonialMarquee.jsx'
+import LocationMapSection from '../components/sections/LocationMapSection.jsx'
 import SectionRenderer from '../components/cms/SectionRenderer.jsx'
 import { site } from '../data/site.js'
 import contactService from '../services/contactService.js'
@@ -293,7 +294,12 @@ export default function ContactPage() {
           </section>
         )
       case 'sec_cnt_testimonials':
-        return <TestimonialMarquee key="sec_cnt_testimonials" title="A conversation starts here." />
+        return (
+          <Fragment key="sec_cnt_testimonials">
+            <TestimonialMarquee title="A conversation starts here." />
+            <LocationMapSection />
+          </Fragment>
+        )
       default:
         return <SectionRenderer key={secId || `cnt_sec_${index}`} section={section} index={index} />
     }
