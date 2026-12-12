@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
+import { Mail, Phone } from 'lucide-react'
 import { site } from '../../data/site.js'
 import { useSiteBranding } from '../../hooks/useSiteBranding.js'
 import navigationService from '../../services/navigationService.js'
@@ -135,15 +136,23 @@ export default function Footer() {
             </p>
 
             {(footerConfig.email || footerConfig.phone) && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '20px', fontSize: '0.9rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '20px', fontSize: '0.9rem' }}>
                 {footerConfig.email && (
-                  <a href={`mailto:${footerConfig.email}`} style={{ opacity: 0.85 }}>
-                    {footerConfig.email}
+                  <a
+                    href={`mailto:${footerConfig.email}`}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', opacity: 0.85 }}
+                  >
+                    <Mail size={15} aria-hidden="true" />
+                    <span>{footerConfig.email}</span>
                   </a>
                 )}
                 {footerConfig.phone && (
-                  <a href={`tel:${footerConfig.phone.replace(/\s+/g, '')}`} style={{ opacity: 0.85 }}>
-                    {footerConfig.phone}
+                  <a
+                    href={`tel:${footerConfig.phone.replace(/\s+/g, '')}`}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', opacity: 0.85 }}
+                  >
+                    <Phone size={15} aria-hidden="true" />
+                    <span>{footerConfig.phone}</span>
                   </a>
                 )}
               </div>
