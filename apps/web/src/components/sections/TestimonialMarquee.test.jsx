@@ -7,9 +7,8 @@ describe('TestimonialMarquee', () => {
   it('shows clearly marked demo content while approved testimonials are unavailable', () => {
     const { getByText, container } = render(<TestimonialMarquee />)
     expect(getByText(/Fictional sample content only/)).toBeInTheDocument()
-    expect(container.querySelectorAll('.testimonial-card')).toHaveLength(testimonialSamples.length * 2)
-    expect(container.querySelectorAll('.testimonial-sample-label')).toHaveLength(testimonialSamples.length * 2)
-    expect(container.querySelectorAll('.testimonial-marquee-row .testimonial-card')).toHaveLength(testimonialSamples.length * 2)
+    expect(container.querySelector('.splide')).toBeInTheDocument()
+    expect(container.querySelectorAll('.testimonial-card').length).toBeGreaterThanOrEqual(testimonialSamples.length)
   })
 
   it('does not render when there are no items', () => {
@@ -17,7 +16,7 @@ describe('TestimonialMarquee', () => {
     expect(container.firstChild).toBeNull()
   })
 
-  it('creates alternating lanes and duplicate tracks for supplied testimonials', () => {
+  it('renders a Splide slider for supplied testimonials', () => {
     const items = [
       { name: 'Client One', role: 'Project partner', quote: 'A clear and considered process.' },
       { name: 'Client Two', role: 'Resident', quote: 'A place that feels thoughtfully made.' },
@@ -25,9 +24,8 @@ describe('TestimonialMarquee', () => {
     ]
     const { container } = render(<TestimonialMarquee items={items} />)
 
-    expect(container.querySelectorAll('.testimonial-marquee-row')).toHaveLength(2)
-    expect(container.querySelector('.testimonial-marquee-row--reverse')).toBeInTheDocument()
-    expect(container.querySelectorAll('.testimonial-marquee-set[aria-hidden="true"]')).toHaveLength(2)
-    expect(container.querySelector('.testimonial-card cite')).toHaveTextContent('Client One')
+    expect(container.querySelector('.splide')).toBeInTheDocument()
+    expect(container.querySelectorAll('.splide__slide').length).toBeGreaterThanOrEqual(items.length)
+    expect(container.querySelector('.testimonial-card h3')).toHaveTextContent('Client One')
   })
 })

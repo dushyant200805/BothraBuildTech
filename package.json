@@ -17,6 +17,9 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@splidejs/react-splide": "^0.7.12",
+    "@splidejs/splide": "^4.1.4",
+    "@splidejs/splide-extension-auto-scroll": "^0.5.3",
     "aos": "^2.3.4",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",

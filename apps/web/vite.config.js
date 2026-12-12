@@ -10,6 +10,7 @@ export default defineConfig({
     port: 5173,
   },
   resolve: {
+    dedupe: ['react', 'react-dom'],
     alias: {
       '@bothra/api-contracts': path.resolve(import.meta.dirname, '../../packages/shared/api-contracts/index.js'),
     },
