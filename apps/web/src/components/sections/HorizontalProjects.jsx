@@ -159,7 +159,14 @@ export default function HorizontalProjects({
               const projectNumber = String(index + 1).padStart(2, '0')
               const imageSrc = project.image || project.heroImage
               const hasExternalLink = Boolean(project.website)
-              const isProject = Boolean(project.year || project.area)
+              const isProject = Boolean(
+                project.year ||
+                  project.area ||
+                  project.specs?.year ||
+                  project.specs?.area ||
+                  project.specs?.Completion ||
+                  project.specs?.['Total Area']
+              )
               const statusClass = project.status ? project.status.toLowerCase().replace(/[^a-z0-9]+/g, '-') : 'active'
 
               return (

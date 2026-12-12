@@ -101,6 +101,8 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
             location: item.location || 'Rajasthan, India',
             description: item.description || item.excerpt || '',
             image: item.image || item.featured_image || '/architecture-white-tower.jpg',
+            year: item.year || item.specs?.year || item.specs?.Completion || '2026',
+            area: item.area || item.specs?.area || item.specs?.['Total Area'] || '50,000 sq ft',
             specs: item.specs || item.meta?.specs || {
               area: item.area || '50,000 sq ft',
               year: item.year || '2026',
