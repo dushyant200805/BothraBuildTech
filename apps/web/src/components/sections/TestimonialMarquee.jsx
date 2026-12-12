@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Splide, SplideSlide } from '@splidejs/react-splide'
+import '@splidejs/react-splide/css'
 import { testimonialSamples } from '../../data/testimonials.js'
 import apiClient from '../../services/apiClient.js'
 import { resolveImageUrl } from '../../utils/url.js'
@@ -125,10 +127,6 @@ export default function TestimonialMarquee({ items, title = 'Client perspectives
 
   if (!list || list.length === 0) return null
 
-  const lanes = [
-    list.filter((_, index) => index % 2 === 0),
-    list.filter((_, index) => index % 2 === 1),
-  ].filter((lane) => lane.length > 0)
   const showingSamples = list.some((testimonial) => testimonial.sample !== false)
 
   return (
@@ -153,34 +151,32 @@ export default function TestimonialMarquee({ items, title = 'Client perspectives
         </p>
       </div>
 
-      {/* Dual Horizontal Marquee Lanes with Continuous Opposite Direction Animation */}
-      <div className="testimonial-lanes relative z-10 w-full overflow-hidden">
-        {lanes.map((lane, laneIndex) => (
-          <div
-            className={`testimonial-marquee-row group relative w-full overflow-hidden ${
-              laneIndex % 2 ? 'testimonial-marquee-row--reverse' : ''
-            }`}
-            key={`lane-${laneIndex}`}
-          >
-            <div className="testimonial-marquee-track flex w-max will-change-transform group-hover:[animation-play-state:paused]">
-              {[false, true].map((isCopy) => (
-                <div
-                  className="testimonial-marquee-set flex flex-shrink-0 items-stretch gap-6"
-                  aria-hidden={isCopy || undefined}
-                  key={String(isCopy)}
-                >
-                  {lane.map((testimonial, itemIdx) => (
-                    <TestimonialCard
-                      testimonial={testimonial}
-                      index={laneIndex * lane.length + itemIdx}
-                      key={`${isCopy ? 'copy-' : ''}${testimonial.id || testimonial.name || itemIdx}`}
-                    />
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
+      {/* Splide Slider */}
+      <div className="wrap relative z-10">
+        <Splide
+          aria-label={title}
+          options={{
+            type: 'loop',
+            perPage: 3,
+            perMove: 1,
+            gap: '1.5rem',
+            autoplay: true,
+            interval: 3500,
+            pauseOnHover: true,
+            arrows: true,
+            pagination: true,
+            breakpoints: {
+              1024: { perPage: 2 },
+              640: { perPage: 1 },
+            },
+          }}
+        >
+          {list.map((testimonial, itemIdx) => (
+            <SplideSlide key={testimonial.id || testimonial.name || itemIdx}>
+              <TestimonialCard testimonial={testimonial} index={itemIdx} />
+            </SplideSlide>
+          ))}
+        </Splide>
       </div>
     </section>
   )
