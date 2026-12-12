@@ -1149,6 +1149,83 @@ export default function PagesListPage() {
                         const isEnabled = section.is_enabled !== false;
                         const currentImg = data.backgroundImage || data.imageUrl || data.image || '';
                         const imgField = data.backgroundImage !== undefined ? 'backgroundImage' : 'imageUrl';
+                        const sectionTitlesById = {
+                          sec_hero: 'Hero Banner',
+                          sec_intro: 'Company Introduction',
+                          sec_approach: 'Our Approach',
+                          sec_featured: 'Featured Projects',
+                          sec_process: 'Execution Process',
+                          sec_group: 'Group Ventures',
+                          sec_faq: 'Frequently Asked Questions',
+                          sec_testimonials: 'Client Perspectives (Testimonials)',
+                          sec_cta: "Let's Build What's Next (CTA)",
+                          sec_about_hero: 'About Hero Banner',
+                          sec_about_story: 'Our Story',
+                          sec_about_vision: 'Vision & Mission',
+                          sec_about_values: 'Core Values',
+                          sec_about_founders_link: 'Founders Link CTA',
+                          sec_founders_hero: 'Founders Hero Banner',
+                          sec_fnd_hero: 'Founders Hero Banner',
+                          sec_fnd_talent: 'Leadership Intro CTA',
+                          sec_fnd_grid: 'Founders Grid',
+                          sec_fnd_showcase: 'Architectural Governance Showcase',
+                          sec_fnd_metrics: 'Skills & Metrics',
+                          sec_projects_hero: 'Projects Hero Banner',
+                          sec_prj_hero: 'Projects Hero Banner',
+                          sec_prj_overview: 'Portfolio Overview & Filters',
+                          sec_prj_directory: 'Projects Directory',
+                          sec_prj_testimonials: 'Client Perspectives (Testimonials)',
+                          sec_businesses_hero: 'Businesses Hero Banner',
+                          sec_biz_overview: 'Businesses Overview',
+                          sec_biz_showcase: 'Ventures Showcase',
+                          sec_biz_vision: 'Group Vision',
+                          sec_biz_gallery: 'Ventures Gallery',
+                          sec_blogs_hero: 'Insights Hero Banner',
+                          sec_blg_feed: 'Insights & Blogs Feed',
+                          sec_contact_hero: 'Contact Hero Banner',
+                          sec_cnt_hero: 'Contact Hero Banner',
+                          sec_cnt_form: 'Contact Form & Office Locations',
+                          sec_cnt_testimonials: 'Client Perspectives (Testimonials)',
+                        };
+                        const sectionTitlesByType = {
+                          hero: 'Hero Banner',
+                          contact_form: 'Contact Form & Office Locations',
+                          testimonials: 'Client Perspectives (Testimonials)',
+                          featured_projects: 'Featured Projects',
+                          projects_grid: 'Projects Directory',
+                          founders: 'Founders Grid',
+                          faq: 'Frequently Asked Questions',
+                          services: 'Services & Approach',
+                          businesses: 'Group Ventures',
+                          cta: 'Call to Action Banner',
+                          rich_text: 'Content Section',
+                          text_image: 'Text & Image Section',
+                          full_image: 'Full-Width Image Showcase',
+                          statistics: 'Key Metrics & Statistics',
+                          gallery: 'Image Gallery',
+                        };
+                        const resolvedSectionTitle =
+                          data.heading ||
+                          data.title ||
+                          section.label ||
+                          sectionTitlesById[section.id] ||
+                          sectionTitlesByType[rawType] ||
+                          `${rawType.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} Section`;
+                        const isContactFormSec =
+                          rawType === 'contact_form' ||
+                          section.id === 'sec_cnt_form' ||
+                          (activePage?.slug === 'contact' && idx === 1);
+                        const isTestimonialsSec =
+                          rawType === 'testimonials' || String(section.id || '').includes('testimonials');
+                        const showImageField =
+                          !isContactFormSec &&
+                          !isTestimonialsSec &&
+                          (['hero', 'text_image', 'cta', 'full_image', 'gallery'].includes(rawType) || Boolean(currentImg));
+                        const showButtonFields =
+                          !isContactFormSec &&
+                          !isTestimonialsSec &&
+                          (['hero', 'cta', 'text_image'].includes(rawType) || Boolean(data.buttonLabel || data.primaryBtnLabel));
+                        const showDescriptionField = !isTestimonialsSec;
 
                         return (
                           <div
@@ -1200,7 +1277,7 @@ export default function PagesListPage() {
                                     )}
                                   </div>
                                   <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate mt-0.5">
-                                    {data.heading || data.title || section.label || 'Untitled Section'}
+                                    {resolvedSectionTitle}
                                   </h4>
                                 </div>
                               </div>
@@ -1285,60 +1362,64 @@ export default function PagesListPage() {
                                 </div>
 
                                 {/* Description / Copy */}
-                                <div>
-                                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
-                                    Description Copy / Paragraph
-                                  </label>
-                                  <textarea
-                                    rows={3}
-                                    value={data.description || data.content || ''}
-                                    onChange={(e) => handleSectionFieldChange(idx, 'description', e.target.value)}
-                                    className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500 resize-none leading-relaxed"
-                                    placeholder="Section descriptive body copy..."
-                                  />
-                                </div>
+                                {showDescriptionField && (
+                                  <div>
+                                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                      Description Copy / Paragraph
+                                    </label>
+                                    <textarea
+                                      rows={3}
+                                      value={data.description || data.content || ''}
+                                      onChange={(e) => handleSectionFieldChange(idx, 'description', e.target.value)}
+                                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500 resize-none leading-relaxed"
+                                      placeholder="Section descriptive body copy..."
+                                    />
+                                  </div>
+                                )}
 
                                 {/* Primary Image with Media Library & Image History */}
-                                <div>
-                                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
-                                    Primary Image Asset / Background Photography
-                                  </label>
-                                  <div className="flex gap-2 items-center flex-wrap sm:flex-nowrap">
-                                    <input
-                                      type="text"
-                                      value={currentImg}
-                                      onChange={(e) => handleSectionFieldChange(idx, imgField, e.target.value)}
-                                      className="flex-1 min-w-[200px] text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white font-mono outline-none focus:border-indigo-500"
-                                      placeholder="/city-office-skyline.jpg or https://..."
-                                    />
-                                    <button
-                                      type="button"
-                                      onClick={() => openMediaPickerFor(idx, imgField)}
-                                      className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs shrink-0"
-                                    >
-                                      <ImageIcon className="w-3.5 h-3.5" />
-                                      <span>Media Library</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => openImageHistoryFor(section, imgField, currentImg)}
-                                      className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 shrink-0"
-                                      title="View previously used images for this section and restore"
-                                    >
-                                      <History className="w-3.5 h-3.5 text-indigo-500" />
-                                      <span>Image History</span>
-                                    </button>
-                                  </div>
-                                  {currentImg && (
-                                    <div className="mt-2 w-28 h-16 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100">
-                                      <img
-                                        src={resolveImageUrl(currentImg)}
-                                        alt="Section preview"
-                                        className="w-full h-full object-cover"
+                                {showImageField && (
+                                  <div>
+                                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                      Primary Image Asset / Background Photography
+                                    </label>
+                                    <div className="flex gap-2 items-center flex-wrap sm:flex-nowrap">
+                                      <input
+                                        type="text"
+                                        value={currentImg}
+                                        onChange={(e) => handleSectionFieldChange(idx, imgField, e.target.value)}
+                                        className="flex-1 min-w-[200px] text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white font-mono outline-none focus:border-indigo-500"
+                                        placeholder="/city-office-skyline.jpg or https://..."
                                       />
+                                      <button
+                                        type="button"
+                                        onClick={() => openMediaPickerFor(idx, imgField)}
+                                        className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs shrink-0"
+                                      >
+                                        <ImageIcon className="w-3.5 h-3.5" />
+                                        <span>Media Library</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => openImageHistoryFor(section, imgField, currentImg)}
+                                        className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 shrink-0"
+                                        title="View previously used images for this section and restore"
+                                      >
+                                        <History className="w-3.5 h-3.5 text-indigo-500" />
+                                        <span>Image History</span>
+                                      </button>
                                     </div>
-                                  )}
-                                </div>
+                                    {currentImg && (
+                                      <div className="mt-2 w-28 h-16 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100">
+                                        <img
+                                          src={resolveImageUrl(currentImg)}
+                                          alt="Section preview"
+                                          className="w-full h-full object-cover"
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
 
                                 {/* Secondary Image (if present or supported) */}
                                 {data.secondaryImageUrl !== undefined && (
@@ -1495,38 +1576,40 @@ export default function PagesListPage() {
                                 )}
 
                                 {/* Section Action Buttons */}
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800/60">
-                                  <div>
-                                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
-                                      Primary Button Text
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={data.buttonLabel || data.primaryBtnLabel || ''}
-                                      onChange={(e) => {
-                                        handleSectionFieldChange(idx, 'buttonLabel', e.target.value);
-                                        handleSectionFieldChange(idx, 'primaryBtnLabel', e.target.value);
-                                      }}
-                                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
-                                      placeholder="e.g. Explore projects"
-                                    />
+                                {showButtonFields && (
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800/60">
+                                    <div>
+                                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                        Primary Button Text
+                                      </label>
+                                      <input
+                                        type="text"
+                                        value={data.buttonLabel || data.primaryBtnLabel || ''}
+                                        onChange={(e) => {
+                                          handleSectionFieldChange(idx, 'buttonLabel', e.target.value);
+                                          handleSectionFieldChange(idx, 'primaryBtnLabel', e.target.value);
+                                        }}
+                                        className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                        placeholder="e.g. Explore projects"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                        Destination URL
+                                      </label>
+                                      <input
+                                        type="text"
+                                        value={data.buttonUrl || data.primaryBtnUrl || ''}
+                                        onChange={(e) => {
+                                          handleSectionFieldChange(idx, 'buttonUrl', e.target.value);
+                                          handleSectionFieldChange(idx, 'primaryBtnUrl', e.target.value);
+                                        }}
+                                        className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-mono"
+                                        placeholder="/projects or https://..."
+                                      />
+                                    </div>
                                   </div>
-                                  <div>
-                                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
-                                      Destination URL
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={data.buttonUrl || data.primaryBtnUrl || ''}
-                                      onChange={(e) => {
-                                        handleSectionFieldChange(idx, 'buttonUrl', e.target.value);
-                                        handleSectionFieldChange(idx, 'primaryBtnUrl', e.target.value);
-                                      }}
-                                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-mono"
-                                      placeholder="/projects or https://..."
-                                    />
-                                  </div>
-                                </div>
+                                )}
 
                                 {/* Secondary Button (For Hero & CTA sections) */}
                                 {(rawType === 'hero' || rawType === 'cta' || data.secondaryBtnLabel !== undefined) && (
