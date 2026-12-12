@@ -839,16 +839,23 @@ app.put('/api/v1/admin/media/:id', authenticateAdmin, async (req, res) => {
     const body = req.body || {};
     const MediaMod = await getCollection('media');
     if (MediaMod) {
+      const query = /^[0-9a-fA-F]{24}$/.test(id) ? { $or: [{ _id: id }, { id }] } : { id };
       const updated = await MediaMod.findOneAndUpdate(
-        { $or: [{ _id: id }, { id: id }] },
+        query,
         { $set: body },
         { new: true }
       );
+      if (!updated) return res.status(404).json({ success: false, message: 'Media asset not found' });
       return res.json({ success: true, data: updated, message: 'Media asset updated' });
     }
-    const list = getLocalItems('media').map((m) => (m.id === id || m._id === id ? { ...m, ...body } : m));
-    setLocalItems('media', list);
-    return res.json({ success: true, data: body, message: 'Media asset updated' });
+    if (isPostgresConfigured()) {
+      const fresh = await getPostgresStore();
+      if (fresh) localData = fresh;
+    }
+    const list = (getLocalItems('media') || []).map((m) => (m.id === id || m._id === id ? { ...m, ...body } : m));
+    await setLocalItems('media', list);
+    const updatedItem = list.find((m) => m.id === id || m._id === id) || body;
+    return res.json({ success: true, data: updatedItem, message: 'Media asset updated' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -858,12 +865,32 @@ app.delete('/api/v1/admin/media/:id', authenticateAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const MediaMod = await getCollection('media');
+    let deletedUrl = '';
     if (MediaMod) {
-      const deleted = await MediaMod.findOneAndDelete({ $or: [{ _id: id }, { id: id }] });
-      return res.json({ success: true, data: deleted, message: 'Media asset deleted' });
+      const query = /^[0-9a-fA-F]{24}$/.test(id) ? { $or: [{ _id: id }, { id }] } : { id };
+      const deleted = await MediaMod.findOneAndDelete(query);
+      deletedUrl = deleted?.url || deleted?.file_url || '';
+    } else {
+      if (isPostgresConfigured()) {
+        const fresh = await getPostgresStore();
+        if (fresh) localData = fresh;
+      }
+      const existingList = getLocalItems('media') || [];
+      const target = existingList.find((m) => m.id === id || m._id === id);
+      deletedUrl = target?.url || target?.file_url || '';
+      const list = existingList.filter((m) => m.id !== id && m._id !== id);
+      await setLocalItems('media', list);
     }
-    const list = getLocalItems('media').filter((m) => m.id !== id && m._id !== id);
-    setLocalItems('media', list);
+
+    // Best-effort cleanup of local public file when running locally (non-serverless)
+    if (!process.env.VERCEL && deletedUrl && deletedUrl.startsWith('/') && !deletedUrl.startsWith('//')) {
+      try {
+        const rel = deletedUrl.replace(/^\/+/, '');
+        const webFile = path.resolve(process.cwd(), 'apps/web/public', rel);
+        if (fs.existsSync(webFile)) fs.unlinkSync(webFile);
+      } catch {}
+    }
+
     return res.json({ success: true, message: 'Media asset deleted' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Upload,
   Trash2,
@@ -7,6 +8,8 @@ import {
   Search,
   RefreshCw,
   Eye,
+  Edit3,
+  X,
   Filter,
   CheckCircle2,
   AlertTriangle,
@@ -65,8 +68,21 @@ export default function MediaPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [copiedUrl, setCopiedUrl] = useState(null);
   const [previewItem, setPreviewItem] = useState(null);
+  const [editingItem, setEditingItem] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
   const [statusMessage, setStatusMessage] = useState(null);
   const replaceFileInputRef = useRef(null);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setPreviewItem(null);
+        setEditingItem(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useEffect(() => {
     loadMedia();
@@ -199,10 +215,55 @@ export default function MediaPage() {
     }
 
     if (window.confirm(confirmPrompt)) {
-      await mediaService.deleteMedia(item.id);
-      setStatusMessage({ type: 'info', text: `Deleted asset "${item.title}".` });
+      try {
+        const targetId = item.id || item._id;
+        const res = await mediaService.deleteMedia(targetId);
+        if (res && res.success === false) {
+          throw new Error(res.message || 'Failed to delete media asset.');
+        }
+        const nextList = mediaList.filter((m) => (m.id || m._id) !== targetId);
+        setMediaList(nextList);
+        try {
+          localStorage.setItem('bothra_admin_media', JSON.stringify(nextList));
+          window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key: 'media', items: nextList } }));
+        } catch {}
+        setStatusMessage({ type: 'info', text: `Deleted asset "${item.title || item.original_name}".` });
+        setTimeout(() => setStatusMessage(null), 3000);
+      } catch (err) {
+        alert(err?.message || 'Failed to delete media asset.');
+      }
+    }
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingItem) return;
+    setSavingEdit(true);
+    try {
+      const targetId = editingItem.id || editingItem._id;
+      const payload = {
+        title: (editingItem.title || '').trim() || 'Untitled Media',
+        category: editingItem.category || 'Commercial',
+      };
+      const res = await mediaService.updateMedia(targetId, payload);
+      if (res && res.success === false) {
+        throw new Error(res.message || 'Failed to update media asset.');
+      }
+      const nextList = mediaList.map((m) =>
+        (m.id || m._id) === targetId ? { ...m, ...payload } : m
+      );
+      setMediaList(nextList);
+      try {
+        localStorage.setItem('bothra_admin_media', JSON.stringify(nextList));
+        window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key: 'media', items: nextList } }));
+      } catch {}
+      setEditingItem(null);
+      setStatusMessage({ type: 'success', text: `Updated media "${payload.title}".` });
       setTimeout(() => setStatusMessage(null), 3000);
-      loadMedia();
+    } catch (err) {
+      alert(err?.message || 'Failed to rename media asset.');
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -429,6 +490,21 @@ export default function MediaPage() {
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
+                        onClick={() =>
+                          setEditingItem({
+                            id: item.id || item._id,
+                            title: item.title || item.original_name || '',
+                            category: item.category || 'Commercial',
+                          })
+                        }
+                        className="p-1 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition-colors"
+                        title="Rename / edit media details"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => handleTriggerReplace(item.id)}
                         className="px-2 py-1 rounded text-[11px] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium"
                         title="Replace this image with a new file"
@@ -454,33 +530,39 @@ export default function MediaPage() {
       </div>
 
       {/* Full Image Preview Modal */}
-      {previewItem && (
+      {previewItem && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
           onClick={() => setPreviewItem(null)}
         >
           <div
-            className="max-w-4xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col"
+            className="w-full max-w-4xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-              <div>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white">{previewItem.title}</h4>
-                <p className="text-xs text-slate-400 font-mono">{previewItem.url || previewItem.file_url}</p>
+            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                  {previewItem.title || previewItem.original_name}
+                </h4>
+                <p className="text-xs text-slate-400 font-mono truncate max-w-xl">
+                  {previewItem.url || previewItem.file_url}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewItem(null)}
-                className="px-3 py-1 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 shrink-0"
+                aria-label="Close preview"
               >
-                Close
+                <X className="w-4 h-4" />
+                <span>Close</span>
               </button>
             </div>
             <div className="p-4 flex items-center justify-center overflow-auto max-h-[70vh] bg-slate-950/10">
               <img
                 src={resolveImageUrl(previewItem.url || previewItem.file_url)}
                 alt={previewItem.title}
-                className="max-h-[65vh] object-contain rounded-lg"
+                className="max-h-[65vh] max-w-full object-contain rounded-lg"
               />
             </div>
             <div className="p-3.5 bg-slate-50 dark:bg-slate-950/50 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 flex items-center justify-between">
@@ -488,7 +570,78 @@ export default function MediaPage() {
               <span>Used in: {previewItem.usedIn || 'Unassigned'}</span>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Rename / Edit Media Modal */}
+      {editingItem && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm"
+          onClick={() => setEditingItem(null)}
+        >
+          <form
+            onSubmit={handleSaveEdit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden"
+          >
+            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white">Edit Media Details</h4>
+              <button
+                type="button"
+                onClick={() => setEditingItem(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Image Name / Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editingItem.title}
+                  onChange={(e) => setEditingItem({ ...editingItem, title: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Category
+                </label>
+                <select
+                  value={editingItem.category}
+                  onChange={(e) => setEditingItem({ ...editingItem, category: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                >
+                  {categories.filter((c) => c !== 'all').map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="p-4 bg-slate-50 dark:bg-slate-950/50 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingItem(null)}
+                className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingEdit}
+                className="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg disabled:opacity-60"
+              >
+                {savingEdit ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+        </div>,
+        document.body
       )}
     </div>
   );

@@ -11,6 +11,7 @@ export const projectsService = {
 export const mediaService = {
   getMedia: (params) => apiClient.get(`/admin/media?${new URLSearchParams(params)}`),
   uploadMedia: (formData) => apiClient.post('/admin/media', formData),
+  updateMedia: (id, data) => apiClient.put(`/admin/media/${id}`, data),
   deleteMedia: (id) => apiClient.delete(`/admin/media/${id}`),
 };
 
