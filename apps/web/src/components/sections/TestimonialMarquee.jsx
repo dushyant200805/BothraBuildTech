@@ -57,12 +57,29 @@ function TestimonialCard({ testimonial, index = 0 }) {
   return (
     <article
       className="testimonial-card project-card"
-      style={{ minHeight: 'auto', height: 'auto', justifyContent: 'flex-start', gap: '14px' }}
+      style={{
+        height: '410px',
+        minHeight: '410px',
+        maxHeight: '410px',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        gap: '14px',
+      }}
     >
       <div className="project-card-head">
         <span className="project-num">{number}</span>
         <h3>{name}</h3>
-        <p>“{quote}”</p>
+        <p
+          style={{
+            display: '-webkit-box',
+            WebkitLineClamp: 4,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+          }}
+        >
+          “{quote}”
+        </p>
       </div>
       <div
         className="project-thumb image-frame"
