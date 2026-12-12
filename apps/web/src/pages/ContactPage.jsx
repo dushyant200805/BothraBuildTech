@@ -77,6 +77,33 @@ export default function ContactPage() {
     description: 'Fill out the inquiry form below to connect with our architectural and development leadership.',
     imageUrl: '/architecture-curved-white-facade.jpg',
   }))
+  const formSec = getSectionData('sec_cnt_form', {})
+  const directEmail = formSec.email || site.email
+  const directPhone = formSec.phone || site.phone.display
+  const directWhatsapp = formSec.whatsapp || site.phone.display
+  const whatsappDigits = directWhatsapp.replace(/[^\d]/g, '') || '911412378900'
+  const benefitsList = formSec.benefitsText
+    ? formSec.benefitsText.split('\n').map((s) => s.trim()).filter(Boolean)
+    : [
+        'Improve structural longevity and architectural distinction',
+        'Sustainable engineering with certified environmental standards',
+        'Accelerate project milestone delivery with complete transparency',
+        'Comprehensive asset governance and long-term facility support',
+      ]
+  const officesList = [
+    formSec.office1Title || formSec.office1Address
+      ? {
+          title: formSec.office1Title || site.offices[0]?.title || 'Jaipur (HQ)',
+          lines: (formSec.office1Address || site.offices[0]?.lines?.join('\n') || '').split('\n').filter(Boolean),
+        }
+      : site.offices[0],
+    formSec.office2Title || formSec.office2Address
+      ? {
+          title: formSec.office2Title || site.offices[1]?.title || 'Corporate Office',
+          lines: (formSec.office2Address || site.offices[1]?.lines?.join('\n') || '').split('\n').filter(Boolean),
+        }
+      : site.offices[1],
+  ].filter(Boolean)
 
   const renderSectionItem = (section, index) => {
     const secId = section.id || section._id || ''
@@ -104,9 +131,9 @@ export default function ContactPage() {
             <div className="wrap contact-container">
               {/* Centered Heading Block */}
               <div className="contact-header-center">
-                <span className="contact-eyebrow">Contact us</span>
-                <h2 id="contact-heading">Get in touch with us</h2>
-                <p>Fill out the form below to connect directly with our architectural and development leadership. Inquiries are routed immediately to our relationship desk.</p>
+                <span className="contact-eyebrow">{formSec.subheading || 'Contact us'}</span>
+                <h2 id="contact-heading">{formSec.heading || 'Get in touch with us'}</h2>
+                <p>{formSec.description || 'Fill out the form below to connect directly with our architectural and development leadership. Inquiries are routed immediately to our relationship desk.'}</p>
               </div>
 
               {/* Main 2-Column Grid */}
@@ -203,29 +230,19 @@ export default function ContactPage() {
                 {/* Right Column: Value Checklist & Offices */}
                 <div className="contact-side-info">
                   <div className="contact-services-block">
-                    <h3>Working with us, you can</h3>
+                    <h3>{formSec.benefitsHeading || 'Working with us, you can'}</h3>
                     <ul className="contact-benefits-list">
-                      <li>
-                        <CheckCircle2 size={20} className="benefit-check-icon" aria-hidden="true" />
-                        <span>Improve structural longevity and architectural distinction</span>
-                      </li>
-                      <li>
-                        <CheckCircle2 size={20} className="benefit-check-icon" aria-hidden="true" />
-                        <span>Sustainable engineering with certified environmental standards</span>
-                      </li>
-                      <li>
-                        <CheckCircle2 size={20} className="benefit-check-icon" aria-hidden="true" />
-                        <span>Accelerate project milestone delivery with complete transparency</span>
-                      </li>
-                      <li>
-                        <CheckCircle2 size={20} className="benefit-check-icon" aria-hidden="true" />
-                        <span>Comprehensive asset governance and long-term facility support</span>
-                      </li>
+                      {benefitsList.map((benefit) => (
+                        <li key={benefit}>
+                          <CheckCircle2 size={20} className="benefit-check-icon" aria-hidden="true" />
+                          <span>{benefit}</span>
+                        </li>
+                      ))}
                     </ul>
                   </div>
 
                   <div className="contact-offices-row">
-                    {site.offices.map((office) => (
+                    {officesList.map((office) => (
                       <div className="contact-office-col" key={office.title}>
                         <div className="office-title-row">
                           <MapPin size={18} className="office-pin-icon" aria-hidden="true" />
@@ -244,22 +261,22 @@ export default function ContactPage() {
               <div className="contact-bottom-channels">
                 <h3>Or reach us directly</h3>
                 <div className="contact-channel-pills">
-                  <a href={`mailto:${site.email}`} className="contact-pill-item" aria-label="Send email to Bothra Buildtech">
+                  <a href={`mailto:${directEmail}`} className="contact-pill-item" aria-label="Send email to Bothra Buildtech">
                     <span className="channel-icon-circle">
                       <Mail size={16} aria-hidden="true" />
                     </span>
-                    <span>{site.email}</span>
+                    <span>{directEmail}</span>
                   </a>
 
-                  <a href={site.phone.href} className="contact-pill-item" aria-label="Call Bothra Buildtech">
+                  <a href={`tel:${directPhone.replace(/\s+/g, '')}`} className="contact-pill-item" aria-label="Call Bothra Buildtech">
                     <span className="channel-icon-circle">
                       <Phone size={16} aria-hidden="true" />
                     </span>
-                    <span>{site.phone.display}</span>
+                    <span>{directPhone}</span>
                   </a>
 
                   <a
-                    href="https://wa.me/911412378900?text=Hello%20Bothra%20Buildtech%2C%20I%20would%20like%20to%20inquire%20about%20a%20project"
+                    href={`https://wa.me/${whatsappDigits}?text=Hello%20Bothra%20Buildtech%2C%20I%20would%20like%20to%20inquire%20about%20a%20project`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="contact-pill-item"
@@ -268,7 +285,7 @@ export default function ContactPage() {
                     <span className="channel-icon-circle">
                       <MessageSquare size={16} aria-hidden="true" />
                     </span>
-                    <span>WhatsApp: {site.phone.display}</span>
+                    <span>WhatsApp: {directWhatsapp}</span>
                   </a>
                 </div>
               </div>

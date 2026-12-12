@@ -182,6 +182,118 @@ export default function SectionConfigModal({ isOpen, onClose, section, onSave })
           </div>
         )}
 
+        {/* Contact Form & Office Details */}
+        {(rawType === 'contact_form' || section?.id === 'sec_cnt_form') && (
+          <div className="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              Contact Channels &amp; Office Locations
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                  Direct Email
+                </label>
+                <input
+                  type="email"
+                  value={formData.email ?? 'contact@bothrabuildtech.com'}
+                  onChange={(e) => handleChange('email', e.target.value)}
+                  className="admin-input"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                  Phone Number
+                </label>
+                <input
+                  type="text"
+                  value={formData.phone ?? '+91 141 237 8900'}
+                  onChange={(e) => handleChange('phone', e.target.value)}
+                  className="admin-input"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                  WhatsApp Number
+                </label>
+                <input
+                  type="text"
+                  value={formData.whatsapp ?? '+91 141 237 8900'}
+                  onChange={(e) => handleChange('whatsapp', e.target.value)}
+                  className="admin-input"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  Office 1 Title &amp; Address
+                </label>
+                <input
+                  type="text"
+                  value={formData.office1Title ?? 'Jaipur (HQ)'}
+                  onChange={(e) => handleChange('office1Title', e.target.value)}
+                  className="admin-input"
+                  placeholder="Office Title"
+                />
+                <textarea
+                  rows={3}
+                  value={formData.office1Address ?? 'Bothra Tower, M.I. Road,\n4th Floor, C-Scheme,\nJaipur, Rajasthan 302001'}
+                  onChange={(e) => handleChange('office1Address', e.target.value)}
+                  className="admin-input"
+                  placeholder="One line per address line"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  Office 2 Title &amp; Address
+                </label>
+                <input
+                  type="text"
+                  value={formData.office2Title ?? 'Corporate Office'}
+                  onChange={(e) => handleChange('office2Title', e.target.value)}
+                  className="admin-input"
+                  placeholder="Office Title"
+                />
+                <textarea
+                  rows={3}
+                  value={formData.office2Address ?? 'Bothra House, Civil Lines,\nNear High Court Circle,\nJodhpur, Rajasthan 342001'}
+                  onChange={(e) => handleChange('office2Address', e.target.value)}
+                  className="admin-input"
+                  placeholder="One line per address line"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                Checklist Heading
+              </label>
+              <input
+                type="text"
+                value={formData.benefitsHeading ?? 'Working with us, you can'}
+                onChange={(e) => handleChange('benefitsHeading', e.target.value)}
+                className="admin-input"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                Checklist Items (one per line)
+              </label>
+              <textarea
+                rows={4}
+                value={
+                  formData.benefitsText ??
+                  'Improve structural longevity and architectural distinction\nSustainable engineering with certified environmental standards\nAccelerate project milestone delivery with complete transparency\nComprehensive asset governance and long-term facility support'
+                }
+                onChange={(e) => handleChange('benefitsText', e.target.value)}
+                className="admin-input"
+              />
+            </div>
+          </div>
+        )}
+
         {/* Section specific layouts (Image placement, alignment, themes) */}
         {('imagePlacement' in formData || rawType === 'text_image') && (
           <div>
