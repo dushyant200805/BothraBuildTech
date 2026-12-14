@@ -103,7 +103,16 @@ export default function AssetSelectorModal({
     };
 
     loadItems();
-    return () => { active = false; };
+
+    const handleCmsUpdate = (e) => {
+      if (e.detail?.key === 'projects') loadItems();
+    };
+    window.addEventListener('bothra_cms_update', handleCmsUpdate);
+
+    return () => {
+      active = false;
+      window.removeEventListener('bothra_cms_update', handleCmsUpdate);
+    };
   }, [isOpen]);
 
   const categoryAssets = useMemo(() => {

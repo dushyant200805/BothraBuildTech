@@ -221,6 +221,15 @@ export default function PagesListPage() {
     loadAllData();
   }, []);
 
+  // Re-fetch when projects are updated elsewhere (e.g. ProjectsManagerPage)
+  useEffect(() => {
+    const handler = (e) => {
+      if (e.detail?.key === 'projects') loadAllData();
+    };
+    window.addEventListener('bothra_cms_update', handler);
+    return () => window.removeEventListener('bothra_cms_update', handler);
+  }, []);
+
   // Determine current slug from route params or pathname
   const currentRouteSlug = useMemo(() => {
     if (pageSlug) return pageSlug.toLowerCase();

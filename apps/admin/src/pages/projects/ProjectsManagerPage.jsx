@@ -167,6 +167,7 @@ export default function ProjectsManagerPage() {
   const syncLocalStorage = (updatedList) => {
     try {
       localStorage.setItem('bothra_admin_projects', JSON.stringify(updatedList));
+      window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key: 'projects', items: updatedList } }));
     } catch {}
   };
 
