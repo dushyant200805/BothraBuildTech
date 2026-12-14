@@ -183,6 +183,15 @@ export default function PagesListPage() {
 
   // Centralized Reusable Assets Cache & Section Assignment State
   const [allAssets, setAllAssets] = useState([]);
+  const [founderForm, setFounderForm] = useState({
+    open: false,
+    id: null,
+    name: '',
+    role: '',
+    biography: '',
+    image: '/owner-1.jpg',
+    saving: false,
+  });
   const [assetSelectorConfig, setAssetSelectorConfig] = useState({
     isOpen: false,
     sectionIdx: null,
@@ -908,6 +917,53 @@ export default function PagesListPage() {
     });
   };
 
+  const handleSaveFounder = async (e) => {
+    e.preventDefault();
+    if (!founderForm.name.trim()) return;
+    setFounderForm((prev) => ({ ...prev, saving: true }));
+    const payload = {
+      type: 'founder',
+      title: founderForm.name.trim(),
+      subtitle: founderForm.role.trim(),
+      description: founderForm.biography.trim(),
+      image: founderForm.image.trim() || '/owner-1.jpg',
+      isActive: true,
+      data: {
+        role: founderForm.role.trim(),
+        designation: founderForm.role.trim(),
+        biography: founderForm.biography.trim(),
+      },
+    };
+    try {
+      if (founderForm.id) {
+        const res = await assetsService.updateAsset(founderForm.id, payload);
+        const saved = res?.data || { ...payload, id: founderForm.id };
+        setAllAssets((prev) => prev.map((a) => (a.id === founderForm.id ? { ...a, ...saved } : a)));
+      } else {
+        const res = await assetsService.createAsset(payload);
+        const created = res?.data || { ...payload, id: `asset_fnd_${Date.now()}` };
+        setAllAssets((prev) => [...prev, created]);
+      }
+      setFounderForm({ open: false, id: null, name: '', role: '', biography: '', image: '/owner-1.jpg', saving: false });
+      setStatusMessage({ type: 'success', text: 'Founder profile saved.' });
+      setTimeout(() => setStatusMessage(null), 3000);
+    } catch {
+      setFounderForm((prev) => ({ ...prev, saving: false }));
+      setStatusMessage({ type: 'error', text: 'Failed to save founder profile.' });
+    }
+  };
+
+  const handleDeleteFounder = async (founderId) => {
+    try {
+      await assetsService.deleteAsset(founderId);
+      setAllAssets((prev) => prev.filter((a) => a.id !== founderId));
+      setStatusMessage({ type: 'info', text: 'Founder removed.' });
+      setTimeout(() => setStatusMessage(null), 3000);
+    } catch {
+      setStatusMessage({ type: 'error', text: 'Failed to delete founder.' });
+    }
+  };
+
   const handleSaveSectionAssets = (newAssignedIds) => {
     if (assetSelectorConfig.sectionIdx === null || !activePage) return;
     mutateActivePage((prev) => {
@@ -1170,6 +1226,128 @@ export default function PagesListPage() {
             {/* Tab 0: Content Overview (Quick-Edit Hero & Key Content Cards) */}
             {activeTab === 'content' && (
               <div className="p-5 sm:p-6 space-y-6">
+                {(activePage.slug === 'founders' || activePage.id === 'pg_founders') && (
+                  <div className="p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 space-y-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <h3 className="text-sm font-bold text-slate-900 dark:text-white">Founders &amp; Leadership Profiles</h3>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">Add or edit founder cards (photo, role badge, name, and bio).</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setFounderForm({ open: true, id: null, name: '', role: '', biography: '', image: '/owner-1.jpg', saving: false })}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add Founder</span>
+                      </button>
+                    </div>
+
+                    {founderForm.open && (
+                      <form onSubmit={handleSaveFounder} className="p-4 rounded-xl border border-blue-200 dark:border-blue-900/50 bg-blue-50/40 dark:bg-blue-950/20 space-y-3">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Founder Name *</label>
+                            <input
+                              type="text"
+                              required
+                              value={founderForm.name}
+                              onChange={(e) => setFounderForm((p) => ({ ...p, name: e.target.value }))}
+                              placeholder="e.g. Rajesh Bothra"
+                              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Role / Designation</label>
+                            <input
+                              type="text"
+                              value={founderForm.role}
+                              onChange={(e) => setFounderForm((p) => ({ ...p, role: e.target.value }))}
+                              placeholder="e.g. Managing Director"
+                              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Biography / Description</label>
+                          <textarea
+                            rows={2}
+                            value={founderForm.biography}
+                            onChange={(e) => setFounderForm((p) => ({ ...p, biography: e.target.value }))}
+                            placeholder="Short executive bio..."
+                            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                          />
+                        </div>
+                        <ImageFieldControl
+                          label="Portrait Image"
+                          value={founderForm.image}
+                          onChange={(url) => setFounderForm((p) => ({ ...p, image: url }))}
+                        />
+                        <div className="flex items-center justify-end gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setFounderForm((p) => ({ ...p, open: false }))}
+                            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={founderForm.saving}
+                            className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold disabled:opacity-50"
+                          >
+                            {founderForm.saving ? 'Saving...' : founderForm.id ? 'Update Founder' : 'Save Founder'}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {allAssets.filter((a) => a.type === 'founder').map((f) => (
+                        <div key={f.id} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col">
+                          <div className="relative h-44 bg-slate-100 dark:bg-slate-800">
+                            <img src={resolveImageUrl(f.image || '/owner-1.jpg')} alt={f.title} className="w-full h-full object-cover object-top" />
+                            {(f.subtitle || f.data?.role || f.data?.designation) && (
+                              <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md bg-white text-slate-900 text-[11px] font-semibold shadow">
+                                {f.subtitle || f.data?.role || f.data?.designation}
+                              </span>
+                            )}
+                          </div>
+                          <div className="p-3.5 flex-1 flex flex-col justify-between gap-2">
+                            <div>
+                              <div className="text-sm font-bold text-slate-900 dark:text-white">{f.title}</div>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-1">{f.description || f.data?.biography || ''}</p>
+                            </div>
+                            <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                              <button
+                                type="button"
+                                onClick={() => setFounderForm({
+                                  open: true,
+                                  id: f.id,
+                                  name: f.title || '',
+                                  role: f.subtitle || f.data?.role || f.data?.designation || '',
+                                  biography: f.description || f.data?.biography || '',
+                                  image: f.image || '/owner-1.jpg',
+                                  saving: false,
+                                })}
+                                className="text-xs font-semibold text-blue-600 hover:underline"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteFounder(f.id)}
+                                className="text-xs font-semibold text-rose-600 hover:underline ml-auto"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {(activePage.sections || []).length > 0 ? (
                   (activePage.sections || []).map((section, idx) => {
                     const data = section.data || section.section_data || {};
