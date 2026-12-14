@@ -305,8 +305,9 @@ export default function PagesListPage() {
         (assetsRes.success && assetsRes.data && assetsRes.data.length > 0
           ? assetsRes.data
           : (SEED_FALLBACK.assets || [])).filter((a) => a.type !== 'stat');
-      const rawProjects =
-        projectsRes?.success && Array.isArray(projectsRes.data)
+      const rawProjects = Array.isArray(projectsRes?.data?.data)
+        ? projectsRes.data.data
+        : Array.isArray(projectsRes?.data)
           ? projectsRes.data
           : (projectsRes?.data?.projects || []);
       const normalizedProjects = rawProjects.map((p) => ({

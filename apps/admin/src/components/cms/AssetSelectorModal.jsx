@@ -63,7 +63,11 @@ export default function AssetSelectorModal({
           projectsService.getProjects().catch(() => null),
         ]);
         const apiAssets = assetsRes?.success && Array.isArray(assetsRes.data) ? assetsRes.data : [];
-        const apiProjects = projectsRes?.success && Array.isArray(projectsRes.data) ? projectsRes.data : [];
+        const apiProjects = Array.isArray(projectsRes?.data?.data)
+          ? projectsRes.data.data
+          : Array.isArray(projectsRes?.data)
+            ? projectsRes.data
+            : (projectsRes?.data?.projects || []);
 
         const normalizedProjects = apiProjects.map((p) => ({
           id: p.id || p._id || p.slug,
