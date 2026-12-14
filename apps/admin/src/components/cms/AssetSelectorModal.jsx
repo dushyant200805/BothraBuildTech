@@ -82,9 +82,20 @@ export default function AssetSelectorModal({
         const nonProjectAssets = apiAssets.filter((a) => a.type !== 'stat' && a.type !== 'config' && a.type !== 'project');
         const projectAssetsFromAssets = apiAssets.filter((a) => a.type === 'project');
         const seenIds = new Set(normalizedProjects.map((p) => p.id));
+        const projectByTitle = new Map(
+          normalizedProjects.map((p) => [(p.title || '').toLowerCase().trim(), p])
+        );
+        const mergedProjectAssets = projectAssetsFromAssets
+          .filter((p) => !seenIds.has(p.id))
+          .map((a) => {
+            const liveProj = projectByTitle.get((a.title || '').toLowerCase().trim());
+            return liveProj
+              ? { ...a, title: liveProj.title, image: liveProj.image, description: liveProj.description || a.description }
+              : a;
+          });
         const merged = [
           ...normalizedProjects,
-          ...projectAssetsFromAssets.filter((p) => !seenIds.has(p.id)),
+          ...mergedProjectAssets,
           ...nonProjectAssets,
         ];
 
