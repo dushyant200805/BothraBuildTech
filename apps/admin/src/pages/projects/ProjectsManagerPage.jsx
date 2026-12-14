@@ -221,8 +221,9 @@ export default function ProjectsManagerPage() {
           showToast('error', res.message || 'Server rejected project update.');
           return;
         }
+        const saved = res?.data?.data || res?.data || payload;
         const updated = projects.map((p) =>
-          (p.id || p._id || p.slug) === selectedId ? { ...p, ...payload } : p
+          (p.id || p._id || p.slug) === selectedId ? { ...p, ...saved } : p
         );
         setProjects(updated);
         syncLocalStorage(updated);

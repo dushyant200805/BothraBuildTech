@@ -8,7 +8,7 @@ import SectionRenderer from '../components/cms/SectionRenderer.jsx'
 import { projects as defaultProjects, projectStatuses, statusDescriptions } from '../data/projects.js'
 import apiClient from '../services/apiClient.js'
 import useCmsPage, { mergePageSections } from '../hooks/useCmsPage.js'
-import { resolveImageUrl } from '../utils/url.js'
+import { resolveImageUrl, normalizeImageField } from '../utils/url.js'
 
 const statusRoutes = {
   All: '/projects',
@@ -100,7 +100,7 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
             status: item.status || 'Ongoing',
             location: item.location || 'Rajasthan, India',
             description: item.description || item.excerpt || '',
-            image: item.image || item.featured_image || '/architecture-white-tower.jpg',
+            image: normalizeImageField(item),
             year: item.year || item.specs?.year || item.specs?.Completion || '2026',
             area: item.area || item.specs?.area || item.specs?.['Total Area'] || '50,000 sq ft',
             specs: item.specs || item.meta?.specs || {

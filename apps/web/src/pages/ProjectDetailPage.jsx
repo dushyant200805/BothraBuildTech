@@ -5,6 +5,7 @@ import PageHero from '../components/ui/PageHero.jsx'
 import Button from '../components/ui/Button.jsx'
 import { projects } from '../data/projects.js'
 import apiClient from '../services/apiClient.js'
+import { normalizeImageField } from '../utils/url.js'
 
 export default function ProjectDetailPage() {
   const { slug } = useParams()
@@ -38,7 +39,7 @@ export default function ProjectDetailPage() {
             area: item.area || item.specs?.area || item.meta?.specs?.area || '50,000 sq ft',
             year: item.year || item.specs?.year || item.meta?.specs?.year || '2026',
             description: item.description || item.excerpt || '',
-            image: item.image || item.featured_image || '/architecture-white-tower.jpg',
+            image: normalizeImageField(item),
             specs: item.specs || item.meta?.specs || {
               area: item.area || '50,000 sq ft',
               year: item.year || '2026',

@@ -382,7 +382,7 @@ const normalizeProjectRecord = (p) => {
   if (!p) return p;
   const obj = typeof p.toObject === 'function' ? p.toObject() : { ...p };
   const image = obj.image || obj.featured_image || obj.featuredImage || obj.coverImage || '';
-  return { ...obj, image };
+  return { ...obj, image, featured_image: image, featuredImage: image, coverImage: image };
 };
 
 app.get(['/api/v1/public/projects', '/api/v1/projects'], async (req, res) => {
