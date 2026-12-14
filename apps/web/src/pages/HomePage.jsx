@@ -151,7 +151,8 @@ export default function HomePage() {
   // Reusable active projects
   const activeProjects = useMemo(() => {
     // Check if section explicitly assigned projects/assets from the CMS
-    if (projectsSec.assignedAssetIds && Array.isArray(projectsSec.assignedAssetIds) && projectsSec.assignedAssetIds.length > 0) {
+    if (Array.isArray(projectsSec.assignedAssetIds)) {
+      if (projectsSec.assignedAssetIds.length === 0) return [];
       const assigned = projectsSec.assignedAssetIds
         .map((id) => {
           const proj = Array.isArray(dynamicProjects)
