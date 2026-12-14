@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, MapPin } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, MapPin } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero.jsx'
 import Button from '../components/ui/Button.jsx'
