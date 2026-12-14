@@ -198,7 +198,7 @@ export default function ProjectDetailPage() {
             <span className="eyebrow">ABOUT THE PROJECT</span>
             <h2>{project.aboutHeading || project.name}</h2>
             <p className="project-detail-desc">{project.aboutDescription || project.description}</p>
-            {project.features && project.features.length > 0 && (
+            {Array.isArray(project.features) && project.features.length > 0 && (
               <div className="project-features-block" style={{ marginTop: '20px' }}>
                 <ul className="project-features-list">
                   {project.features.map((feature) => (
@@ -294,7 +294,7 @@ export default function ProjectDetailPage() {
       <section className="section" style={{ paddingTop: 0 }}>
         <div className="wrap detail-layout">
           <div>
-            {(project.details || project.content) && (
+            {typeof (project.details || project.content) === 'string' && (project.details || project.content).trim() && (
               <div style={{ marginTop: '48px' }}>
                 <span className="eyebrow">Project Details</span>
                 <div
