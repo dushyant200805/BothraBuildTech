@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, CheckCircle2 } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, MapPin } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero.jsx'
 import Button from '../components/ui/Button.jsx'
+import ParallaxRevealImage from '../components/ui/ParallaxRevealImage.jsx'
+import TestimonialMarquee from '../components/sections/TestimonialMarquee.jsx'
 import { projects } from '../data/projects.js'
 import apiClient from '../services/apiClient.js'
 import { normalizeImageField } from '../utils/url.js'
@@ -55,6 +57,19 @@ export default function ProjectDetailPage() {
     return () => { mounted = false }
   }, [slug])
 
+  const [slideIndex, setSlideIndex] = useState(0)
+  const slides = Array.isArray(project?.gallery) && project.gallery.length > 0
+    ? project.gallery.map((img) => normalizeImageField(img)).filter(Boolean)
+    : project?.image
+      ? [project.image]
+      : []
+  const activeSlide = slides[slideIndex % Math.max(slides.length, 1)] || project?.image || ''
+  const hasCoordinates = project?.latitude !== null && project?.latitude !== undefined && project?.longitude !== null && project?.longitude !== undefined && String(project.latitude).trim() !== '' && String(project.longitude).trim() !== ''
+  const mapAddress = project?.locationAddress || project?.location || ''
+  const mapQuery = hasCoordinates
+    ? `${project.latitude},${project.longitude}`
+    : mapAddress
+
   if (!project) {
     return (
       <>
@@ -79,22 +94,112 @@ export default function ProjectDetailPage() {
 
   return (
     <>
-      <PageHero
-        eyebrow={`${project.status} Development · ${project.category}`}
-        title={project.name}
-        description={project.tagline || project.description}
-        image={project.image}
-      />
-      <section className="section">
-        <div className="wrap detail-layout">
-          <div>
-            <span className="eyebrow">Project overview</span>
-            <h2>{project.name}</h2>
-            <p className="project-detail-desc">{project.description}</p>
+      <div style={{ position: 'relative' }}>
+        <PageHero
+          eyebrow={`${project.status} Development · ${project.category}`}
+          title={project.name}
+          description={project.tagline || project.description}
+          image={activeSlide}
+        />
+        {slides.length > 1 && (
+          <>
+            <button
+              type="button"
+              aria-label="Previous slide"
+              onClick={() => setSlideIndex((prev) => (prev - 1 + slides.length) % slides.length)}
+              style={{
+                position: 'absolute',
+                left: '20px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                zIndex: 10,
+                width: '40px',
+                height: '40px',
+                borderRadius: '999px',
+                border: '1px solid rgba(255,255,255,0.35)',
+                background: 'rgba(15,23,42,0.55)',
+                color: '#ffffff',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <button
+              type="button"
+              aria-label="Next slide"
+              onClick={() => setSlideIndex((prev) => (prev + 1) % slides.length)}
+              style={{
+                position: 'absolute',
+                right: '20px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                zIndex: 10,
+                width: '40px',
+                height: '40px',
+                borderRadius: '999px',
+                border: '1px solid rgba(255,255,255,0.35)',
+                background: 'rgba(15,23,42,0.55)',
+                color: '#ffffff',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <ChevronRight size={20} />
+            </button>
+            <div
+              style={{
+                position: 'absolute',
+                bottom: '20px',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                zIndex: 10,
+                display: 'flex',
+                gap: '8px',
+              }}
+            >
+              {slides.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  aria-label={`Go to slide ${idx + 1}`}
+                  onClick={() => setSlideIndex(idx)}
+                  style={{
+                    width: idx === slideIndex ? '20px' : '8px',
+                    height: '8px',
+                    borderRadius: '999px',
+                    border: 'none',
+                    background: idx === slideIndex ? '#ffffff' : 'rgba(255,255,255,0.45)',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                  }}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
 
-            {project.features && (
-              <div className="project-features-block">
-                <h3>Key Highlights & Features</h3>
+      {/* Section 2: About the Project */}
+      <section className="section">
+        <div className="wrap" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '40px', alignItems: 'center' }}>
+          <div>
+            <ParallaxRevealImage
+              src={normalizeImageField(project.aboutImage) || project.image}
+              alt={project.aboutHeading || project.name}
+              aspectRatio="16 / 10"
+            />
+          </div>
+          <div>
+            <span className="eyebrow">ABOUT THE PROJECT</span>
+            <h2>{project.aboutHeading || project.name}</h2>
+            <p className="project-detail-desc">{project.aboutDescription || project.description}</p>
+            {project.features && project.features.length > 0 && (
+              <div className="project-features-block" style={{ marginTop: '20px' }}>
                 <ul className="project-features-list">
                   {project.features.map((feature) => (
                     <li key={feature}>
@@ -105,14 +210,90 @@ export default function ProjectDetailPage() {
                 </ul>
               </div>
             )}
-
-            <div className="project-detail-actions">
+            <div className="project-detail-actions" style={{ marginTop: '24px' }}>
               <Button to="/contact">Inquire about this project</Button>
               <Link className="text-link" to="/projects">
                 <ArrowLeft size={16} /> Back to all projects
               </Link>
             </div>
+          </div>
+        </div>
+      </section>
 
+      {/* Section 3: Infrastructure */}
+      {(project.infrastructureImage || project.infrastructureDescription || slides[1]) && (
+        <section className="section" style={{ paddingTop: 0 }}>
+          <div className="wrap">
+            <ParallaxRevealImage
+              src={normalizeImageField(project.infrastructureImage) || slides[1] || project.image}
+              alt={project.infrastructureHeading || 'World-Class Infrastructure'}
+              aspectRatio="21 / 9"
+            />
+            <div style={{ marginTop: '28px', maxWidth: '720px' }}>
+              <span className="eyebrow">INFRASTRUCTURE</span>
+              <h2>{project.infrastructureHeading || 'World-Class Infrastructure'}</h2>
+              <p className="project-detail-desc">
+                {project.infrastructureDescription || project.tagline || project.description}
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Section 4: Project Location Map */}
+      <section className="section" style={{ paddingTop: 0 }}>
+        <div className="wrap">
+          {mapQuery ? (
+            <div style={{ position: 'relative', borderRadius: '16px', overflow: 'hidden', border: '1px solid var(--border-subtle, rgba(15,23,42,0.1))' }}>
+              <iframe
+                title={`${project.name} Location Map`}
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&t=&z=14&ie=UTF8&iwloc=&output=embed`}
+                style={{ width: '100%', height: '380px', border: 0, display: 'block' }}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  left: '20px',
+                  bottom: '20px',
+                  maxWidth: '320px',
+                  background: 'rgba(255,255,255,0.96)',
+                  color: '#0f172a',
+                  padding: '16px 20px',
+                  borderRadius: '12px',
+                  boxShadow: '0 10px 30px rgba(15,23,42,0.12)',
+                }}
+              >
+                <span className="eyebrow" style={{ display: 'block', marginBottom: '4px' }}>LOCATION</span>
+                <h3 style={{ margin: '0 0 6px 0', fontSize: '1.05rem', fontWeight: 700 }}>Prime Location</h3>
+                <p style={{ margin: 0, fontSize: '0.88rem', color: '#475569', display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
+                  <MapPin size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
+                  <span>{mapAddress || `${project.latitude}, ${project.longitude}`}</span>
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div style={{ padding: '24px', borderRadius: '12px', border: '1px solid var(--border-subtle, rgba(15,23,42,0.1))' }}>
+              <span className="eyebrow">LOCATION</span>
+              <p style={{ margin: '8px 0 0 0', color: 'var(--text-secondary)' }}>Location details are not available for this project yet.</p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Section 5: Testimonials */}
+      {Array.isArray(project.testimonials) && project.testimonials.length > 0 && (
+        <TestimonialMarquee
+          eyebrow="TESTIMONIALS"
+          heading="What Our Clients Say"
+          testimonials={project.testimonials}
+        />
+      )}
+
+      <section className="section" style={{ paddingTop: 0 }}>
+        <div className="wrap detail-layout">
+          <div>
             {(project.details || project.content) && (
               <div style={{ marginTop: '48px' }}>
                 <span className="eyebrow">Project Details</span>

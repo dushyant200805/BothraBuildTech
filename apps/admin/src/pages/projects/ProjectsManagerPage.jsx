@@ -22,6 +22,16 @@ const EMPTY_FORM = {
   featuresText: '',
   tagsText: '',
   details: '',
+  galleryText: '',
+  aboutHeading: '',
+  aboutDescription: '',
+  aboutImage: '',
+  infrastructureHeading: 'World-Class Infrastructure',
+  infrastructureDescription: '',
+  infrastructureImage: '',
+  locationAddress: '',
+  latitude: '',
+  longitude: '',
 };
 
 function normalizeProject(p) {
@@ -40,6 +50,16 @@ function normalizeProject(p) {
     featuresText: Array.isArray(p.features) ? p.features.join('\n') : '',
     tagsText: Array.isArray(p.tags) ? p.tags.join(', ') : '',
     details: p.details || p.content || '',
+    galleryText: Array.isArray(p.gallery) ? p.gallery.join('\n') : '',
+    aboutHeading: p.aboutHeading || '',
+    aboutDescription: p.aboutDescription || '',
+    aboutImage: p.aboutImage || '',
+    infrastructureHeading: p.infrastructureHeading || 'World-Class Infrastructure',
+    infrastructureDescription: p.infrastructureDescription || '',
+    infrastructureImage: p.infrastructureImage || '',
+    locationAddress: p.locationAddress || p.location || '',
+    latitude: p.latitude !== undefined && p.latitude !== null ? String(p.latitude) : '',
+    longitude: p.longitude !== undefined && p.longitude !== null ? String(p.longitude) : '',
   };
 }
 
@@ -202,6 +222,19 @@ export default function ProjectsManagerPage() {
         .filter(Boolean),
       details: form.details,
       content: form.details,
+      gallery: form.galleryText
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      aboutHeading: form.aboutHeading.trim(),
+      aboutDescription: form.aboutDescription.trim(),
+      aboutImage: form.aboutImage.trim(),
+      infrastructureHeading: form.infrastructureHeading.trim() || 'World-Class Infrastructure',
+      infrastructureDescription: form.infrastructureDescription.trim(),
+      infrastructureImage: form.infrastructureImage.trim(),
+      locationAddress: form.locationAddress.trim() || form.location.trim(),
+      latitude: form.latitude.trim() ? Number(form.latitude.trim()) : null,
+      longitude: form.longitude.trim() ? Number(form.longitude.trim()) : null,
     };
 
     try {
@@ -537,6 +570,120 @@ export default function ProjectsManagerPage() {
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
               placeholder="Write detailed project engineering, architecture, and sustainability notes..."
             />
+          </div>
+
+          <div className="pt-4 border-t border-slate-200 space-y-4">
+            <h3 className="text-sm font-bold text-slate-900">Project Details Page Sections</h3>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Hero Gallery Image URLs (one per line)</label>
+              <textarea
+                rows={3}
+                value={form.galleryText}
+                onChange={(e) => handleChange('galleryText', e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="/architecture-white-tower.jpg"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">About Section Heading</label>
+                <input
+                  type="text"
+                  value={form.aboutHeading}
+                  onChange={(e) => handleChange('aboutHeading', e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  placeholder="Modern Living, Greater Tomorrow"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">About Section Image URL</label>
+                <input
+                  type="text"
+                  value={form.aboutImage}
+                  onChange={(e) => handleChange('aboutImage', e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  placeholder="/architecture-curved-white-facade.jpg"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">About Section Description</label>
+              <textarea
+                rows={2}
+                value={form.aboutDescription}
+                onChange={(e) => handleChange('aboutDescription', e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                placeholder="Project introduction copy..."
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Infrastructure Heading</label>
+                <input
+                  type="text"
+                  value={form.infrastructureHeading}
+                  onChange={(e) => handleChange('infrastructureHeading', e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  placeholder="World-Class Infrastructure"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Infrastructure Image URL</label>
+                <input
+                  type="text"
+                  value={form.infrastructureImage}
+                  onChange={(e) => handleChange('infrastructureImage', e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  placeholder="/office-glass-facade-amber.jpg"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Infrastructure Description</label>
+              <textarea
+                rows={2}
+                value={form.infrastructureDescription}
+                onChange={(e) => handleChange('infrastructureDescription', e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                placeholder="Describe infrastructure and amenities..."
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Map Location Address</label>
+                <input
+                  type="text"
+                  value={form.locationAddress}
+                  onChange={(e) => handleChange('locationAddress', e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  placeholder="Full project address"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Latitude</label>
+                <input
+                  type="text"
+                  value={form.latitude}
+                  onChange={(e) => handleChange('latitude', e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  placeholder="e.g. 26.2389"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Longitude</label>
+                <input
+                  type="text"
+                  value={form.longitude}
+                  onChange={(e) => handleChange('longitude', e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  placeholder="e.g. 73.0243"
+                />
+              </div>
+            </div>
           </div>
 
           <div className="flex items-center justify-between pt-4 border-t border-slate-200">
