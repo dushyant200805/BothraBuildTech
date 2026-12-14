@@ -12,3 +12,19 @@ export function resolveImageUrl(url) {
   }
   return url;
 }
+
+export function normalizeImageField(item, fallback = '') {
+  if (!item) return fallback ? resolveImageUrl(fallback) : '';
+  if (typeof item === 'string') return resolveImageUrl(item);
+  const raw =
+    item.image ||
+    item.featuredImage ||
+    item.featured_image ||
+    item.coverImage ||
+    item.data?.image ||
+    item.data?.featuredImage ||
+    item.data?.featured_image ||
+    fallback ||
+    '';
+  return raw ? resolveImageUrl(raw) : '';
+}

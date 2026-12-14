@@ -372,34 +372,59 @@ app.put('/api/v1/admin/profile', authenticateAdmin, async (req, res) => {
 // ==========================================
 
 // Projects
+const isProjectPublished = (p) => {
+  if (!p) return false;
+  if (p.publicationStatus) return p.publicationStatus === 'published';
+  return p.published === true;
+};
+
+const normalizeProjectRecord = (p) => {
+  if (!p) return p;
+  const obj = typeof p.toObject === 'function' ? p.toObject() : { ...p };
+  const image = obj.image || obj.featured_image || obj.featuredImage || obj.coverImage || '';
+  return { ...obj, image };
+};
+
 app.get(['/api/v1/public/projects', '/api/v1/projects'], async (req, res) => {
   try {
-    const { category, status, search } = req.query;
+    const { category, status, search, featured } = req.query;
     const ProjectMod = await getCollection('projects');
 
     if (ProjectMod) {
-      let query = { published: true };
+      let query = {
+        $or: [
+          { publicationStatus: 'published' },
+          { publicationStatus: { $exists: false }, published: true },
+        ],
+      };
+      if (featured === 'true') query.featured = true;
       if (category && category !== 'All') query.category = category;
       if (status && status !== 'All') query.status = status;
       if (search) {
-        query.$or = [
-          { name: { $regex: search, $options: 'i' } },
-          { location: { $regex: search, $options: 'i' } },
-          { tagline: { $regex: search, $options: 'i' } },
+        query.$and = [
+          {
+            $or: [
+              { name: { $regex: search, $options: 'i' } },
+              { location: { $regex: search, $options: 'i' } },
+              { tagline: { $regex: search, $options: 'i' } },
+            ],
+          },
         ];
       }
       const list = await ProjectMod.find(query).sort({ order: 1, createdAt: -1 });
-      return res.json({ success: true, data: list });
+      return res.json({ success: true, data: list.map(normalizeProjectRecord) });
     }
 
-    let list = getLocalItems('projects').filter((p) => p.published !== false);
+    let list = getLocalItems('projects').filter(isProjectPublished);
+    if (featured === 'true') list = list.filter((p) => p.featured === true);
     if (category && category !== 'All') list = list.filter((p) => p.category === category);
-    if (status && status !== 'All') list = list.filter((p) => p.status.toLowerCase() === status.toLowerCase());
+    if (status && status !== 'All') list = list.filter((p) => (p.status || '').toLowerCase() === status.toLowerCase());
     if (search) {
       const q = search.toLowerCase();
-      list = list.filter((p) => p.name.toLowerCase().includes(q) || p.location.toLowerCase().includes(q));
+      list = list.filter((p) => (p.name || '').toLowerCase().includes(q) || (p.location || '').toLowerCase().includes(q));
     }
-    return res.json({ success: true, data: list });
+    list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    return res.json({ success: true, data: list.map(normalizeProjectRecord) });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -410,14 +435,20 @@ app.get(['/api/v1/public/projects/:slug', '/api/v1/projects/:slug'], async (req,
     const { slug } = req.params;
     const ProjectMod = await getCollection('projects');
     if (ProjectMod) {
-      const project = await ProjectMod.findOne({ slug });
+      const project = await ProjectMod.findOne({
+        slug,
+        $or: [
+          { publicationStatus: 'published' },
+          { publicationStatus: { $exists: false }, published: true },
+        ],
+      });
       if (!project) return res.status(404).json({ success: false, message: 'Project not found' });
-      return res.json({ success: true, data: project });
+      return res.json({ success: true, data: normalizeProjectRecord(project) });
     }
 
-    const project = getLocalItems('projects').find((p) => p.slug === slug);
+    const project = getLocalItems('projects').find((p) => p.slug === slug && isProjectPublished(p));
     if (!project) return res.status(404).json({ success: false, message: 'Project not found' });
-    return res.json({ success: true, data: project });
+    return res.json({ success: true, data: normalizeProjectRecord(project) });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -624,7 +655,9 @@ app.post('/api/v1/admin/projects', authenticateAdmin, async (req, res) => {
       return res.status(422).json({ success: false, message: 'Project name and image are required.' });
     }
     const slug = body.slug || body.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    const newProject = { ...body, slug, id: 'prj_' + Date.now(), createdAt: new Date() };
+    const publicationStatus = body.publicationStatus || (body.published === true ? 'published' : 'draft');
+    const published = publicationStatus === 'published';
+    const newProject = { ...body, slug, publicationStatus, published, id: 'prj_' + Date.now(), createdAt: new Date() };
 
     const ProjectMod = await getCollection('projects');
     if (ProjectMod) {
@@ -647,17 +680,25 @@ app.put('/api/v1/admin/projects/:id', authenticateAdmin, async (req, res) => {
     const body = req.body;
     const ProjectMod = await getCollection('projects');
 
+    const updatePayload = { ...body };
+    if (body.publicationStatus !== undefined) {
+      updatePayload.published = body.publicationStatus === 'published';
+    } else if (body.published !== undefined) {
+      updatePayload.publicationStatus = body.published ? 'published' : 'draft';
+    }
+
     if (ProjectMod) {
-      const updated = await ProjectMod.findByIdAndUpdate(id, body, { new: true });
-      return res.json({ success: true, data: updated, message: 'Project updated successfully' });
+      const updated = await ProjectMod.findByIdAndUpdate(id, updatePayload, { new: true });
+      if (!updated) return res.status(404).json({ success: false, message: 'Project not found' });
+      return res.json({ success: true, data: normalizeProjectRecord(updated), message: 'Project updated successfully' });
     }
 
     const list = getLocalItems('projects');
     const index = list.findIndex((p) => p.id === id || p._id === id || p.slug === id);
     if (index === -1) return res.status(404).json({ success: false, message: 'Project not found' });
-    list[index] = { ...list[index], ...body, updatedAt: new Date() };
+    list[index] = { ...list[index], ...updatePayload, updatedAt: new Date() };
     setLocalItems('projects', list);
-    return res.json({ success: true, data: list[index], message: 'Project updated successfully' });
+    return res.json({ success: true, data: normalizeProjectRecord(list[index]), message: 'Project updated successfully' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

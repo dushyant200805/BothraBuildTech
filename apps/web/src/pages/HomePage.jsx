@@ -11,7 +11,7 @@ import useTypewriter from '../animations/useTypewriter.js'
 import { groupBusinesses } from '../data/groupBusinesses.js'
 import { faqItems as defaultFaqItems } from '../data/faq.js'
 import { projects as defaultProjects } from '../data/projects.js'
-import { resolveImageUrl } from '../utils/url.js'
+import { resolveImageUrl, normalizeImageField } from '../utils/url.js'
 import useCmsPage, { mergePageSections } from '../hooks/useCmsPage.js'
 
 const cinematicEase = cubicBezier(0.25, 0.1, 0.25, 1)
@@ -164,11 +164,11 @@ export default function HomePage() {
               id: proj.id || proj._id || proj.slug,
               slug: proj.slug || proj.id || proj._id,
               name: proj.name || proj.title,
-              image: proj.image || proj.featured_image || '/city-office-skyline.jpg',
+              image: normalizeImageField(proj),
             };
           }
           const asset = Array.isArray(dynamicAssets)
-            ? dynamicAssets.find((a) => a.id === id && a.isActive !== false)
+            ? dynamicAssets.find((a) => (a.id === id || a._id === id || a.slug === id) && a.isActive !== false)
             : null;
           if (asset) {
             return {
@@ -178,7 +178,7 @@ export default function HomePage() {
               category: asset.category || asset.data?.category || 'Commercial',
               location: asset.location || asset.data?.location || 'Rajasthan, India',
               status: asset.data?.status || 'Completed',
-              image: asset.image || asset.featuredImage || '/city-office-skyline.jpg',
+              image: normalizeImageField(asset),
               href: asset.url || asset.data?.url || '/projects',
               scope: asset.data?.scope || asset.description || 'Architectural Execution',
               year: asset.data?.year || '2025',
@@ -190,11 +190,10 @@ export default function HomePage() {
       if (assigned.length > 0) return assigned;
     }
     if (dynamicProjects && Array.isArray(dynamicProjects) && dynamicProjects.length > 0) {
-      return dynamicProjects.slice(0, 3);
+      const featured = dynamicProjects.filter((p) => p.featured === true);
+      return (featured.length > 0 ? featured : dynamicProjects).slice(0, 3);
     }
-    return ['Completed', 'Ongoing', 'Upcoming']
-      .map((status) => defaultProjects.find((project) => project.status === status))
-      .filter(Boolean);
+    return [];
   }, [projectsSec.assignedAssetIds, dynamicAssets, dynamicProjects]);
 
   // Active FAQs
