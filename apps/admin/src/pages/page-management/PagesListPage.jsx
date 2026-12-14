@@ -316,7 +316,7 @@ export default function PagesListPage() {
         title: p.name || p.title || 'Untitled Project',
         subtitle: p.category || p.location || p.status || '',
         description: p.description || p.scope || '',
-        image: p.image || p.featured_image || '/architecture-white-tower.jpg',
+        image: p.image || p.featured_image || p.featuredImage || p.coverImage || '/architecture-white-tower.jpg',
         isActive: p.isActive !== false && p.status !== 'archived',
       }));
       const seenIds = new Set(normalizedProjects.map((p) => p.id));
@@ -1005,7 +1005,8 @@ export default function PagesListPage() {
     else if (t.includes('service') || t.includes('feature') || t.includes('discipline')) mappedType = 'service';
     else if (t.includes('slider') || t.includes('carousel') || t.includes('slide')) mappedType = 'slider';
 
-    return allAssets.filter((a) => a.type === mappedType && a.isActive !== false).map((a) => a.id);
+    const matching = allAssets.filter((a) => a.type === mappedType && a.isActive !== false).map((a) => a.id);
+    return mappedType === 'project' ? matching.slice(0, 3) : matching;
   };
 
   const getAssignedAssetsForSection = (data, rawType) => {
