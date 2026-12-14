@@ -943,7 +943,7 @@ By implementing strict BIM coordination, anti-corrosive epoxy rebar coatings, an
           "heading": "Insights, research & perspective.",
           "subheading": "The journal",
           "description": "Critical thinking on architecture, engineering standards, urban density, and sustainable construction.",
-          "backgroundImage": "/courtyard-walkway-perspective.jpg"
+          "backgroundImage": "/garden-pavilion-reflection.jpg"
         }
       },
       {
@@ -981,7 +981,7 @@ By implementing strict BIM coordination, anti-corrosive epoxy rebar coatings, an
           "heading": "Start the conversation.",
           "subheading": "Get in touch",
           "description": "Whether you are inquiring about a project, partnership, or general information, we welcome your inquiry.",
-          "backgroundImage": "/reception-lounge-interior.jpg"
+          "backgroundImage": "/architecture-curved-white-facade.jpg"
         }
       },
       {

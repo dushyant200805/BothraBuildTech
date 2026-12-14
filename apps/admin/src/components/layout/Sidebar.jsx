@@ -5,9 +5,7 @@ import {
   Home,
   Building2,
   Briefcase,
-  Newspaper,
   MessageSquareQuote,
-  HelpCircle,
   Mail,
   Menu as MenuIcon,
   Search,
@@ -47,7 +45,6 @@ export default function Sidebar({
       if (selected === 'pg_about') return 'about-us';
       if (selected === 'pg_founders') return 'founders';
       if (selected === 'pg_projects') return 'projects';
-      if (selected === 'pg_blogs') return 'blogs';
       if (selected === 'pg_businesses') return 'other-businesses';
       if (selected === 'pg_contact') return 'contact';
       return selected;
@@ -78,8 +75,8 @@ export default function Sidebar({
     if (p === '/pages/founders') return curr === '/pages/founders' || (curr === '/pages' && currentSlugOrId === 'founders');
     if (p === '/projects') return curr === '/projects' || curr === '/pages/projects';
     if (p === '/pages/other-businesses') return curr === '/pages/other-businesses' || curr === '/pages/businesses';
-    if (p === '/pages/blogs') return curr === '/pages/blogs' || curr === '/pages/insights';
     if (p === '/pages/contact') return curr === '/pages/contact';
+    if (p === '/testimonials') return curr === '/testimonials' || curr === '/faqs';
     return curr === p || curr.startsWith(`${p}/`);
   };
 
@@ -275,33 +272,13 @@ export default function Sidebar({
           </NavLink>
 
           <NavLink
-            to="/pages/blogs"
-            onClick={() => onClose && onClose()}
-            className={() => getNavItemClass(isPageActive('/pages/blogs'))}
-            title="Blogs / Insights"
-          >
-            <Newspaper className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} shrink-0`} />
-            {!isCollapsed && <span className="truncate">Blogs / Insights</span>}
-          </NavLink>
-
-          <NavLink
             to="/testimonials"
             onClick={() => onClose && onClose()}
             className={() => getNavItemClass(isPageActive('/testimonials'))}
-            title="Testimonials"
+            title="Testimonials & FAQs"
           >
             <MessageSquareQuote className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} shrink-0`} />
-            {!isCollapsed && <span className="truncate">Testimonials</span>}
-          </NavLink>
-
-          <NavLink
-            to="/faqs"
-            onClick={() => onClose && onClose()}
-            className={() => getNavItemClass(isPageActive('/faqs'))}
-            title="FAQs"
-          >
-            <HelpCircle className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} shrink-0`} />
-            {!isCollapsed && <span className="truncate">FAQs</span>}
+            {!isCollapsed && <span className="truncate">Testimonials &amp; FAQs</span>}
           </NavLink>
 
           <NavLink

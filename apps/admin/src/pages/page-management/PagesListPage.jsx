@@ -36,6 +36,7 @@ import {
 import ImageFieldControl from '../../components/ui/ImageFieldControl';
 import pagesService from '../../services/pagesService';
 import assetsService from '../../services/assetsService';
+import { projectsService } from '../../services/contentService';
 import { SEED_PAGES, SEED_FALLBACK } from '../../services/fallbackData';
 import MediaPickerModal from '../../components/ui/MediaPickerModal';
 import SectionSelectorModal from '../../components/cms/SectionSelectorModal';
@@ -268,9 +269,10 @@ export default function PagesListPage() {
   const loadAllData = async () => {
     setLoading(true);
     try {
-      const [pagesRes, assetsRes] = await Promise.all([
+      const [pagesRes, assetsRes, projectsRes] = await Promise.all([
         pagesService.getPages({ per_page: 50 }),
         assetsService.getAssets(),
+        projectsService.getProjects().catch(() => ({ success: false, data: [] })),
       ]);
 
       const rawPages =
@@ -299,10 +301,29 @@ export default function PagesListPage() {
         } catch {}
       }
 
-      const loadedAssets =
+      const baseAssets =
         (assetsRes.success && assetsRes.data && assetsRes.data.length > 0
           ? assetsRes.data
           : (SEED_FALLBACK.assets || [])).filter((a) => a.type !== 'stat');
+      const rawProjects =
+        projectsRes?.success && Array.isArray(projectsRes.data)
+          ? projectsRes.data
+          : (projectsRes?.data?.projects || []);
+      const normalizedProjects = rawProjects.map((p) => ({
+        ...p,
+        id: p.id || p._id || p.slug,
+        type: 'project',
+        title: p.name || p.title || 'Untitled Project',
+        subtitle: p.category || p.location || p.status || '',
+        description: p.description || p.scope || '',
+        image: p.image || p.featured_image || '/architecture-white-tower.jpg',
+        isActive: p.isActive !== false && p.status !== 'archived',
+      }));
+      const seenIds = new Set(normalizedProjects.map((p) => p.id));
+      const loadedAssets = [
+        ...normalizedProjects,
+        ...baseAssets.filter((a) => !seenIds.has(a.id)),
+      ];
       setAllAssets(loadedAssets);
 
       const matched = findMatchingPage(currentRouteSlug, loadedPages);
@@ -860,7 +881,8 @@ export default function PagesListPage() {
   const openAssetSelectorForSection = (sectionIdx, rawType, sectionLabel, currentAssignedIds) => {
     let mappedType = 'project';
     const t = (rawType || '').toLowerCase();
-    if (t.includes('testimonial')) mappedType = 'testimonial';
+    if (t.includes('project')) mappedType = 'project';
+    else if (t.includes('testimonial')) mappedType = 'testimonial';
     else if (t.includes('faq')) mappedType = 'faq';
     else if (t.includes('founder')) mappedType = 'founder';
     else if (t.includes('business') || t.includes('group')) mappedType = 'business';
@@ -884,6 +906,8 @@ export default function PagesListPage() {
       if (sec) {
         if (!sec.section_data) sec.section_data = {};
         sec.section_data.assignedAssetIds = newAssignedIds;
+        if (!sec.data) sec.data = { ...sec.section_data };
+        sec.data.assignedAssetIds = newAssignedIds;
       }
       return updated;
     });
@@ -899,11 +923,15 @@ export default function PagesListPage() {
       const updated = JSON.parse(JSON.stringify(prev));
       const sec = updated.sections[sectionIdx];
       if (sec) {
+        const existingData = sec.data || sec.section_data || {};
+        const currentIds = Array.isArray(existingData.assignedAssetIds)
+          ? existingData.assignedAssetIds
+          : getSectionAssignedIds(existingData, sec.section_type);
+        const nextIds = currentIds.filter((id) => id !== assetId);
         if (!sec.section_data) sec.section_data = {};
-        const currentIds = Array.isArray(sec.section_data.assignedAssetIds)
-          ? sec.section_data.assignedAssetIds
-          : getSectionAssignedIds(sec.section_data, sec.section_type);
-        sec.section_data.assignedAssetIds = currentIds.filter((id) => id !== assetId);
+        sec.section_data.assignedAssetIds = nextIds;
+        if (!sec.data) sec.data = { ...sec.section_data };
+        sec.data.assignedAssetIds = nextIds;
       }
       return updated;
     });
@@ -919,16 +947,19 @@ export default function PagesListPage() {
       const updated = JSON.parse(JSON.stringify(prev));
       const sec = updated.sections[sectionIdx];
       if (sec) {
-        if (!sec.section_data) sec.section_data = {};
-        const currentIds = Array.isArray(sec.section_data.assignedAssetIds)
-          ? [...sec.section_data.assignedAssetIds]
-          : [...getSectionAssignedIds(sec.section_data, sec.section_type)];
+        const existingData = sec.data || sec.section_data || {};
+        const currentIds = Array.isArray(existingData.assignedAssetIds)
+          ? [...existingData.assignedAssetIds]
+          : [...getSectionAssignedIds(existingData, sec.section_type)];
         const targetIdx = direction === 'up' ? assetIdx - 1 : assetIdx + 1;
         if (targetIdx >= 0 && targetIdx < currentIds.length) {
           const temp = currentIds[assetIdx];
           currentIds[assetIdx] = currentIds[targetIdx];
           currentIds[targetIdx] = temp;
+          if (!sec.section_data) sec.section_data = {};
           sec.section_data.assignedAssetIds = currentIds;
+          if (!sec.data) sec.data = { ...sec.section_data };
+          sec.data.assignedAssetIds = currentIds;
         }
       }
       return updated;
@@ -966,7 +997,8 @@ export default function PagesListPage() {
     }
     let mappedType = 'project';
     const t = (rawType || '').toLowerCase();
-    if (t.includes('testimonial')) mappedType = 'testimonial';
+    if (t.includes('project')) mappedType = 'project';
+    else if (t.includes('testimonial')) mappedType = 'testimonial';
     else if (t.includes('faq')) mappedType = 'faq';
     else if (t.includes('founder')) mappedType = 'founder';
     else if (t.includes('business') || t.includes('group')) mappedType = 'business';
@@ -978,7 +1010,9 @@ export default function PagesListPage() {
 
   const getAssignedAssetsForSection = (data, rawType) => {
     const ids = getSectionAssignedIds(data, rawType);
-    return ids.map((id) => allAssets.find((a) => a.id === id)).filter(Boolean);
+    return ids
+      .map((id) => allAssets.find((a) => a.id === id || a._id === id || a.slug === id) || { id, title: id, type: rawType })
+      .filter(Boolean);
   };
 
   const getPageLiveUrl = (page) => {
@@ -1669,6 +1703,94 @@ export default function PagesListPage() {
                                   </div>
                                 )}
 
+                                {/* Timeline / Process Steps (Plan, Build, Deliver) */}
+                                {(rawType === 'timeline' ||
+                                  section.id === 'sec_process' ||
+                                  section.id === 'sec_home_process') && (() => {
+                                  const defaultSteps = [
+                                    { number: '01', title: 'Plan', description: 'Start with place, people and purpose.' },
+                                    { number: '02', title: 'Build', description: 'Bring the vision into physical form.' },
+                                    { number: '03', title: 'Deliver', description: 'Create a lasting sense of place.' },
+                                  ];
+                                  const stepsList = Array.isArray(data.steps) && data.steps.length > 0 ? data.steps : defaultSteps;
+                                  return (
+                                    <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800/60">
+                                      <div className="flex items-center justify-between">
+                                        <h4 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                                          Process Steps (Plan, Build, Deliver)
+                                        </h4>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            handleSectionFieldChange(idx, 'steps', [
+                                              ...stepsList,
+                                              { number: String(stepsList.length + 1).padStart(2, '0'), title: '', description: '' },
+                                            ])
+                                          }
+                                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] font-semibold"
+                                        >
+                                          <Plus className="w-3 h-3" />
+                                          <span>Add Step</span>
+                                        </button>
+                                      </div>
+
+                                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                        {stepsList.map((step, sIdx) => (
+                                          <div key={sIdx} className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/30 space-y-2">
+                                            <div className="flex items-center justify-between gap-2">
+                                              <input
+                                                type="text"
+                                                value={step.number || ''}
+                                                onChange={(e) => {
+                                                  const next = stepsList.map((s, i) => (i === sIdx ? { ...s, number: e.target.value } : s));
+                                                  handleSectionFieldChange(idx, 'steps', next);
+                                                }}
+                                                className="w-14 text-xs font-mono font-bold px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                                                placeholder="01"
+                                              />
+                                              {stepsList.length > 1 && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    const next = stepsList.filter((_, i) => i !== sIdx);
+                                                    handleSectionFieldChange(idx, 'steps', next);
+                                                  }}
+                                                  className="p-1 text-slate-400 hover:text-rose-600"
+                                                  title="Remove step"
+                                                >
+                                                  <Trash2 className="w-3.5 h-3.5" />
+                                                </button>
+                                              )}
+                                            </div>
+                                            <input
+                                              type="text"
+                                              value={step.title || ''}
+                                              onChange={(e) => {
+                                                const next = stepsList.map((s, i) => (i === sIdx ? { ...s, title: e.target.value } : s));
+                                                handleSectionFieldChange(idx, 'steps', next);
+                                              }}
+                                              className="w-full text-xs font-semibold px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                                              placeholder="Step title (e.g. Plan)"
+                                            />
+                                            <textarea
+                                              rows={2}
+                                              value={step.description || step.copy || ''}
+                                              onChange={(e) => {
+                                                const next = stepsList.map((s, i) =>
+                                                  i === sIdx ? { ...s, description: e.target.value, copy: e.target.value } : s
+                                                );
+                                                handleSectionFieldChange(idx, 'steps', next);
+                                              }}
+                                              className="w-full text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white resize-none"
+                                              placeholder="Step description..."
+                                            />
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
+
                                 {/* Section Action Buttons */}
                                 {showButtonFields && (
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800/60">
@@ -2293,6 +2415,10 @@ export default function PagesListPage() {
                           src={resolveImageUrl(heroImg)}
                           alt="Live preview"
                           className="absolute inset-0 w-full h-full object-cover opacity-75"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = resolveImageUrl('/city-office-skyline.jpg');
+                          }}
                         />
                         <div className="relative z-10 p-4 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent w-full text-white">
                           <h4 className="text-sm font-bold leading-snug">{hd.heading || hd.title || activePage.title}</h4>

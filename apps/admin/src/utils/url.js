@@ -12,10 +12,16 @@ export function getPublicWebsiteUrl(subPath = '') {
   return subPath || '/';
 }
 
+const MISSING_IMAGE_ALIASES = {
+  '/reception-lounge-interior.jpg': '/architecture-curved-white-facade.jpg',
+  '/courtyard-walkway-perspective.jpg': '/garden-pavilion-reflection.jpg',
+};
+
 export function resolveImageUrl(url) {
   if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
-    return url;
+  const normalized = MISSING_IMAGE_ALIASES[url] || url;
+  if (normalized.startsWith('http://') || normalized.startsWith('https://') || normalized.startsWith('data:')) {
+    return normalized;
   }
-  return getPublicWebsiteUrl(url);
+  return getPublicWebsiteUrl(normalized);
 }

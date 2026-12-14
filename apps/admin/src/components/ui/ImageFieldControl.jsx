@@ -74,7 +74,15 @@ export default function ImageFieldControl({
         >
           {previewUrl ? (
             <>
-              <img src={previewUrl} alt={label || 'Image preview'} className="w-full h-full object-cover" />
+              <img
+                src={previewUrl}
+                alt={label || 'Image preview'}
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = resolveImageUrl('/city-office-skyline.jpg');
+                }}
+              />
               <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-semibold gap-1">
                 <Eye className="w-3.5 h-3.5" />
                 <span>Preview</span>
@@ -172,7 +180,15 @@ export default function ImageFieldControl({
               </button>
             </div>
             <div className="p-4 flex items-center justify-center bg-slate-950/10 max-h-[65vh] overflow-auto">
-              <img src={previewUrl} alt={label || 'Preview'} className="max-h-[55vh] max-w-full object-contain rounded-lg" />
+              <img
+                src={previewUrl}
+                alt={label || 'Preview'}
+                className="max-h-[55vh] max-w-full object-contain rounded-lg"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = resolveImageUrl('/city-office-skyline.jpg');
+                }}
+              />
             </div>
           </div>
         </div>,

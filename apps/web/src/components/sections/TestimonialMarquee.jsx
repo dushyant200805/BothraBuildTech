@@ -14,7 +14,7 @@ const defaultImages = [
   '/architecture-curved-white-facade.jpg',
   '/office-glass-facade-amber.jpg',
   '/dark-office-tower.jpg',
-  '/courtyard-walkway-perspective.jpg',
+  '/garden-pavilion-reflection.jpg',
 ]
 
 const defaultProjects = [

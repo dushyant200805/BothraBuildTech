@@ -18,6 +18,8 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { resolveImageUrl } from '../../utils/url';
+import assetsService from '../../services/assetsService';
+import { projectsService } from '../../services/contentService';
 import { SEED_FALLBACK } from '../../services/fallbackData';
 
 const TYPE_ICONS = {
@@ -52,17 +54,52 @@ export default function AssetSelectorModal({
 
   useEffect(() => {
     if (!isOpen || typeof window === 'undefined') return;
-    try {
-      const raw = localStorage.getItem('bothra_admin_assets') || localStorage.getItem('bothra_cms_assets');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        setAllAssets(Array.isArray(parsed) ? parsed.filter((a) => a.type !== 'stat') : (SEED_FALLBACK.assets || []));
-      } else {
-        setAllAssets((SEED_FALLBACK.assets || []).filter((a) => a.type !== 'stat'));
+    let active = true;
+
+    const loadItems = async () => {
+      try {
+        const [assetsRes, projectsRes] = await Promise.all([
+          assetsService.getAssets().catch(() => null),
+          projectsService.getProjects().catch(() => null),
+        ]);
+        const apiAssets = assetsRes?.success && Array.isArray(assetsRes.data) ? assetsRes.data : [];
+        const apiProjects = projectsRes?.success && Array.isArray(projectsRes.data) ? projectsRes.data : [];
+
+        const normalizedProjects = apiProjects.map((p) => ({
+          id: p.id || p._id || p.slug,
+          type: 'project',
+          title: p.name || p.title || 'Untitled Project',
+          category: p.category || 'Commercial',
+          description: p.description || p.tagline || '',
+          image: p.image || p.featured_image || '/architecture-white-tower.jpg',
+          isActive: true,
+        }));
+
+        const nonProjectAssets = apiAssets.filter((a) => a.type !== 'stat' && a.type !== 'config' && a.type !== 'project');
+        const projectAssetsFromAssets = apiAssets.filter((a) => a.type === 'project');
+        const seenIds = new Set(normalizedProjects.map((p) => p.id));
+        const merged = [
+          ...normalizedProjects,
+          ...projectAssetsFromAssets.filter((p) => !seenIds.has(p.id)),
+          ...nonProjectAssets,
+        ];
+
+        if (active) {
+          if (merged.length > 0) {
+            setAllAssets(merged);
+          } else {
+            const raw = localStorage.getItem('bothra_admin_assets') || localStorage.getItem('bothra_cms_assets');
+            const parsed = raw ? JSON.parse(raw) : [];
+            setAllAssets(Array.isArray(parsed) && parsed.length > 0 ? parsed.filter((a) => a.type !== 'stat') : (SEED_FALLBACK.assets || []));
+          }
+        }
+      } catch {
+        if (active) setAllAssets((SEED_FALLBACK.assets || []).filter((a) => a.type !== 'stat'));
       }
-    } catch {
-      setAllAssets((SEED_FALLBACK.assets || []).filter((a) => a.type !== 'stat'));
-    }
+    };
+
+    loadItems();
+    return () => { active = false; };
   }, [isOpen]);
 
   const categoryAssets = useMemo(() => {

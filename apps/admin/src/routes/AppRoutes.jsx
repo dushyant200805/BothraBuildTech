@@ -14,8 +14,7 @@ import BrandLogoPage from '../pages/settings/BrandLogoPage';
 import SettingsPage from '../pages/settings/SettingsPage';
 import InquiriesPage from '../pages/inquiries/InquiriesPage';
 import ProjectsManagerPage from '../pages/projects/ProjectsManagerPage';
-import TestimonialsPage from '../pages/testimonials/TestimonialsPage';
-import FaqsPage from '../pages/faqs/FaqsPage';
+import TestimonialsAndFaqsPage from '../pages/testimonials/TestimonialsAndFaqsPage';
 import NavigationMenusPage from '../pages/navigation/NavigationMenusPage';
 import VersionHistoryPage from '../pages/history/VersionHistoryPage';
 
@@ -69,6 +68,8 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }
         />
+        <Route path="pages/blogs" element={<Navigate to="/dashboard" replace />} />
+        <Route path="pages/insights" element={<Navigate to="/dashboard" replace />} />
         <Route
           path="pages/:pageSlug"
           element={
@@ -158,19 +159,17 @@ export default function AppRoutes() {
         <Route path="services" element={<Navigate to="/pages/home" replace />} />
         <Route path="pages/services" element={<Navigate to="/pages/home" replace />} />
         <Route path="projects" element={<Navigate to="/pages/projects" replace />} />
-        <Route path="insights" element={<Navigate to="/pages/blogs" replace />} />
-        <Route path="blogs" element={<Navigate to="/pages/blogs" replace />} />
         <Route path="companies" element={<Navigate to="/pages/other-businesses" replace />} />
         <Route path="founders" element={<Navigate to="/pages/founders" replace />} />
         <Route path="businesses" element={<Navigate to="/pages/other-businesses" replace />} />
         <Route path="other-businesses" element={<Navigate to="/pages/other-businesses" replace />} />
         <Route path="contact" element={<Navigate to="/pages/contact" replace />} />
-        {/* Dedicated Testimonials, FAQs, Navigation & Version History */}
+        {/* Dedicated Testimonials & FAQs, Navigation & Version History */}
         <Route
           path="testimonials"
           element={
             <ProtectedRoute permission="pages.view">
-              <TestimonialsPage />
+              <TestimonialsAndFaqsPage initialTab="testimonials" />
             </ProtectedRoute>
           }
         />
@@ -178,7 +177,7 @@ export default function AppRoutes() {
           path="faqs"
           element={
             <ProtectedRoute permission="pages.view">
-              <FaqsPage />
+              <TestimonialsAndFaqsPage initialTab="faqs" />
             </ProtectedRoute>
           }
         />

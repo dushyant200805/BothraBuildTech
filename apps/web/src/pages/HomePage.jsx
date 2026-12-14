@@ -85,11 +85,11 @@ export default function HomePage() {
   })
 
   // Section 5: Process
-  const processSec = getSectionData('sec_home_process', {
+  const processSec = getSectionData('sec_home_process', getSectionData('sec_process', {
     heading: 'Thoughtful at every step.',
     subheading: 'From idea to place',
     description: 'A clear framework helps every decision feel connected. Company-specific processes are pending approval.',
-  })
+  }))
 
   // Section 6: Group Businesses
   const groupSec = getSectionData('sec_home_group', {
@@ -150,22 +150,42 @@ export default function HomePage() {
 
   // Reusable active projects
   const activeProjects = useMemo(() => {
-    // Check if section explicitly assigned assets from Central Library
-    if (projectsSec.assignedAssetIds && Array.isArray(projectsSec.assignedAssetIds) && dynamicAssets) {
+    // Check if section explicitly assigned projects/assets from the CMS
+    if (projectsSec.assignedAssetIds && Array.isArray(projectsSec.assignedAssetIds) && projectsSec.assignedAssetIds.length > 0) {
       const assigned = projectsSec.assignedAssetIds
-        .map((id) => dynamicAssets.find((a) => a.id === id && a.isActive !== false))
-        .filter(Boolean)
-        .map((a) => ({
-          id: a.id,
-          name: a.title,
-          category: a.category || a.data?.category || 'Commercial',
-          location: a.location || a.data?.location || 'Rajasthan, India',
-          status: a.data?.status || 'Completed',
-          image: a.image || a.featuredImage || '/city-office-skyline.jpg',
-          href: a.url || a.data?.url || '/projects',
-          scope: a.data?.scope || a.description || 'Architectural Execution',
-          year: a.data?.year || '2025',
-        }));
+        .map((id) => {
+          const proj = Array.isArray(dynamicProjects)
+            ? dynamicProjects.find((p) => p.id === id || p._id === id || p.slug === id)
+            : null;
+          if (proj) {
+            return {
+              ...proj,
+              id: proj.id || proj._id || proj.slug,
+              slug: proj.slug || proj.id || proj._id,
+              name: proj.name || proj.title,
+              image: proj.image || proj.featured_image || '/city-office-skyline.jpg',
+            };
+          }
+          const asset = Array.isArray(dynamicAssets)
+            ? dynamicAssets.find((a) => a.id === id && a.isActive !== false)
+            : null;
+          if (asset) {
+            return {
+              id: asset.id,
+              slug: asset.slug || asset.data?.slug || asset.id,
+              name: asset.title,
+              category: asset.category || asset.data?.category || 'Commercial',
+              location: asset.location || asset.data?.location || 'Rajasthan, India',
+              status: asset.data?.status || 'Completed',
+              image: asset.image || asset.featuredImage || '/city-office-skyline.jpg',
+              href: asset.url || asset.data?.url || '/projects',
+              scope: asset.data?.scope || asset.description || 'Architectural Execution',
+              year: asset.data?.year || '2025',
+            };
+          }
+          return null;
+        })
+        .filter(Boolean);
       if (assigned.length > 0) return assigned;
     }
     if (dynamicProjects && Array.isArray(dynamicProjects) && dynamicProjects.length > 0) {
@@ -436,11 +456,18 @@ export default function HomePage() {
           <p>{processSec.description}</p>
         </div>
         <div className="process-grid">
-          {[
-            ['01', 'Plan', 'Start with place, people and purpose.'],
-            ['02', 'Build', 'Bring the vision into physical form.'],
-            ['03', 'Deliver', 'Create a lasting sense of place.'],
-          ].map(([number, title, copy]) => (
+          {(Array.isArray(processSec.steps) && processSec.steps.length > 0
+            ? processSec.steps.map((s, idx) => [
+                s.number || String(idx + 1).padStart(2, '0'),
+                s.title || '',
+                s.description || s.copy || '',
+              ])
+            : [
+                ['01', 'Plan', 'Start with place, people and purpose.'],
+                ['02', 'Build', 'Bring the vision into physical form.'],
+                ['03', 'Deliver', 'Create a lasting sense of place.'],
+              ]
+          ).map(([number, title, copy]) => (
             <article className="process-item" key={number} data-reveal>
               <span>{number}</span>
               <h3>{title}</h3>
