@@ -321,27 +321,10 @@ export default function PagesListPage() {
         isActive: p.isActive !== false && p.status !== 'archived',
       }));
       const seenIds = new Set(normalizedProjects.map((p) => p.id));
-      const projectByTitle = new Map(
-        normalizedProjects.map((p) => [(p.title || '').toLowerCase().trim(), p])
-      );
-      const mergedBaseAssets = baseAssets
-        .filter((a) => !seenIds.has(a.id))
-        .map((a) => {
-          if (a.type === 'project') {
-            const liveProj = projectByTitle.get((a.title || '').toLowerCase().trim());
-            if (liveProj) {
-              return {
-                ...a,
-                title: liveProj.title,
-                image: liveProj.image,
-                description: liveProj.description || a.description,
-                subtitle: liveProj.subtitle || a.subtitle,
-              };
-            }
-          }
-          return a;
-        });
-      const loadedAssets = [...normalizedProjects, ...mergedBaseAssets];
+      const loadedAssets = [
+        ...normalizedProjects,
+        ...baseAssets.filter((a) => !seenIds.has(a.id)),
+      ];
       setAllAssets(loadedAssets);
 
       const matched = findMatchingPage(currentRouteSlug, loadedPages);
