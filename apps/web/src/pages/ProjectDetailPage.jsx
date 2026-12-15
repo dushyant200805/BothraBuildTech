@@ -75,10 +75,11 @@ export default function ProjectDetailPage() {
       : []
   const mapAddress = project?.locationAddress || project?.location || ''
   const rawGoogleMap = (project?.googleMapUrl || '').trim()
+  const coordsMatch = rawGoogleMap.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)
   const mapEmbedSrc = rawGoogleMap.includes('/maps/embed')
     ? rawGoogleMap
-    : rawGoogleMap
-      ? `https://maps.google.com/maps?q=${encodeURIComponent(rawGoogleMap)}&t=&z=14&ie=UTF8&iwloc=&output=embed`
+    : coordsMatch
+      ? `https://maps.google.com/maps?q=${coordsMatch[1]},${coordsMatch[2]}&t=&z=15&ie=UTF8&iwloc=&output=embed`
       : mapAddress
         ? `https://maps.google.com/maps?q=${encodeURIComponent(mapAddress)}&t=&z=14&ie=UTF8&iwloc=&output=embed`
         : ''
