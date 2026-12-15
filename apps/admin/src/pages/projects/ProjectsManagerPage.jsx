@@ -581,8 +581,17 @@ export default function ProjectsManagerPage() {
                 rows={3}
                 value={form.galleryText}
                 onChange={(e) => handleChange('galleryText', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-2"
                 placeholder="/architecture-white-tower.jpg"
+              />
+              <ImageFieldControl
+                label="Upload / Select Image to Add to Hero Gallery"
+                value=""
+                onChange={(url) => {
+                  if (url) {
+                    handleChange('galleryText', form.galleryText ? `${form.galleryText.trim()}\n${url}` : url);
+                  }
+                }}
               />
             </div>
 
@@ -597,16 +606,11 @@ export default function ProjectsManagerPage() {
                   placeholder="Modern Living, Greater Tomorrow"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">About Section Image URL</label>
-                <input
-                  type="text"
-                  value={form.aboutImage}
-                  onChange={(e) => handleChange('aboutImage', e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                  placeholder="/architecture-curved-white-facade.jpg"
-                />
-              </div>
+              <ImageFieldControl
+                label="About Section Image"
+                value={form.aboutImage}
+                onChange={(url) => handleChange('aboutImage', url)}
+              />
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">About Section Description</label>
@@ -630,16 +634,11 @@ export default function ProjectsManagerPage() {
                   placeholder="World-Class Infrastructure"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Infrastructure Image URL</label>
-                <input
-                  type="text"
-                  value={form.infrastructureImage}
-                  onChange={(e) => handleChange('infrastructureImage', e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                  placeholder="/office-glass-facade-amber.jpg"
-                />
-              </div>
+              <ImageFieldControl
+                label="Infrastructure Image"
+                value={form.infrastructureImage}
+                onChange={(url) => handleChange('infrastructureImage', url)}
+              />
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Infrastructure Description</label>
