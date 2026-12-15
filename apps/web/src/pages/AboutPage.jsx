@@ -161,12 +161,12 @@ export default function AboutPage() {
 
   return (
     <>
+      <FoundersPage embedded />
       {sectionsToRender.map((section, idx) => (
         <Fragment key={section.id || `about_sec_${idx}`}>
           {renderSectionItem(section, idx)}
         </Fragment>
       ))}
-      <FoundersPage embedded />
     </>
   )
 }
