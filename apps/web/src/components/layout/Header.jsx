@@ -71,6 +71,7 @@ export default function Header({ onMenuOpen }) {
         </Link>
         <nav className="desktop-nav" aria-label="Main navigation">
           <NavLink to="/" end onClick={closeMegaMenu} onMouseEnter={closeMegaMenu} onFocus={closeMegaMenu}>Home</NavLink>
+          <NavLink to="/about-us" className={({ isActive }) => `${isActive || pathname.startsWith('/about-us') ? 'is-current' : ''}`.trim()} onClick={closeMegaMenu} onMouseEnter={closeMegaMenu} onFocus={closeMegaMenu}>About Us</NavLink>
           {Object.keys(menus).map((label) => (
             <button key={label} className={`${openMenu === label ? 'active' : ''} ${isCurrentSection(label) ? 'is-current' : ''}`.trim()} type="button" aria-current={isCurrentSection(label) ? 'page' : undefined} aria-expanded={openMenu === label} aria-haspopup="true" onClick={() => setOpenMenu(label)} onMouseEnter={() => setOpenMenu(label)}>
               {label}
