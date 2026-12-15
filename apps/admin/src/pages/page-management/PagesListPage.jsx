@@ -1219,6 +1219,50 @@ export default function PagesListPage() {
               </div>
             </div>
 
+            {/* About Us Combined Page Switcher */}
+            {(activePage.slug === 'founders' || activePage.id === 'pg_founders' || activePage.slug === 'about-us' || activePage.id === 'pg_about') && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = pages.find((p) => p.slug === 'founders' || p.id === 'pg_founders');
+                    if (target) {
+                      setSelectedPageId(target.id);
+                      const clone = JSON.parse(JSON.stringify(target));
+                      setActivePage(clone);
+                      setLastSavedSnapshot(JSON.parse(JSON.stringify(clone)));
+                    }
+                  }}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                    activePage.slug === 'founders' || activePage.id === 'pg_founders'
+                      ? 'bg-blue-600 text-white border-blue-600'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  Founders &amp; Achievements
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = pages.find((p) => p.slug === 'about-us' || p.id === 'pg_about');
+                    if (target) {
+                      setSelectedPageId(target.id);
+                      const clone = JSON.parse(JSON.stringify(target));
+                      setActivePage(clone);
+                      setLastSavedSnapshot(JSON.parse(JSON.stringify(clone)));
+                    }
+                  }}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                    activePage.slug === 'about-us' || activePage.id === 'pg_about'
+                      ? 'bg-blue-600 text-white border-blue-600'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  Our Story &amp; Core Values
+                </button>
+              </div>
+            )}
+
             {/* 2-Column Editor + Live Preview Grid */}
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
               <div className="xl:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
