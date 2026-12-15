@@ -683,6 +683,7 @@ export default function ProjectsManagerPage() {
                 label="About Section Image"
                 value={form.aboutImage}
                 onChange={(url) => handleChange('aboutImage', url)}
+                hideLibrary
               />
             </div>
             <div>
@@ -711,6 +712,7 @@ export default function ProjectsManagerPage() {
                 label="Infrastructure Image"
                 value={form.infrastructureImage}
                 onChange={(url) => handleChange('infrastructureImage', url)}
+                hideLibrary
               />
             </div>
             <div>

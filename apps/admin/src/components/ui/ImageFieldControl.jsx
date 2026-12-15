@@ -17,6 +17,7 @@ export default function ImageFieldControl({
   category = 'Commercial',
   placeholder = '/city-office-skyline.jpg or https://...',
   compact = false,
+  hideLibrary = false,
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -106,14 +107,16 @@ export default function ImageFieldControl({
             className="w-full px-3 py-1.5 text-xs font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500"
           />
           <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setPickerOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/60 transition-colors"
-            >
-              <ImageIcon className="w-3.5 h-3.5" />
-              <span>Select Image</span>
-            </button>
+            {!hideLibrary && (
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/60 transition-colors"
+              >
+                <ImageIcon className="w-3.5 h-3.5" />
+                <span>Select Image</span>
+              </button>
+            )}
 
             <button
               type="button"
