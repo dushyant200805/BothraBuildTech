@@ -151,7 +151,7 @@ export default function AboutPage() {
 
   return (
     <>
-      <FoundersPage embedded />
+      <FoundersPage embedded hideSkills />
       {sectionsToRender
         .filter((s) => !['sec_about_hero', 'sec_about_vision', 'sec_about_next'].includes(s.id))
         .map((section, idx) => (
@@ -159,6 +159,7 @@ export default function AboutPage() {
             {renderSectionItem(section, idx)}
           </Fragment>
         ))}
+      <FoundersPage embedded onlySkills />
     </>
   )
 }
