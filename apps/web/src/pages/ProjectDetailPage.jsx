@@ -139,10 +139,10 @@ export default function ProjectDetailPage() {
       <section className="section">
         <div className="wrap" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '40px', alignItems: 'center' }}>
           <div>
-            <ParallaxRevealImage
+            <img
               src={normalizeImageField(project.aboutImage) || project.image}
               alt={project.aboutHeading || project.name}
-              style={{ aspectRatio: '16 / 10', width: '100%' }}
+              style={{ width: '100%', height: 'auto', maxHeight: '460px', objectFit: 'cover', borderRadius: '14px', display: 'block' }}
             />
           </div>
           <div>
@@ -175,10 +175,10 @@ export default function ProjectDetailPage() {
       {(project.infrastructureImage || project.infrastructureDescription || slides[1]?.image) && (
         <section className="section" style={{ paddingTop: 0 }}>
           <div className="wrap">
-            <ParallaxRevealImage
+            <img
               src={normalizeImageField(project.infrastructureImage) || slides[1]?.image || project.image}
               alt={project.infrastructureHeading || 'World-Class Infrastructure'}
-              style={{ aspectRatio: '21 / 9', width: '100%' }}
+              style={{ width: '100%', height: 'auto', maxHeight: '520px', objectFit: 'cover', borderRadius: '16px', display: 'block' }}
             />
             <div style={{ marginTop: '28px', maxWidth: '720px' }}>
               <span className="eyebrow">INFRASTRUCTURE</span>
