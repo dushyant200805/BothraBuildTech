@@ -193,63 +193,16 @@ export default function Sidebar({
             {!isCollapsed && <span className="truncate">Home</span>}
           </NavLink>
 
-          {/* About Us (with Our Story & Founders) */}
-          {!isCollapsed ? (
-            <div>
-              <button
-                type="button"
-                onClick={() => setAboutUsExpanded(!aboutUsExpanded)}
-                className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-all ${
-                  isPageActive('/pages/about-us') || isPageActive('/pages/founders')
-                    ? 'bg-blue-600/20 text-white font-semibold'
-                    : 'text-slate-300 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                <span className="flex items-center gap-3 min-w-0">
-                  <Users className="w-4 h-4 shrink-0" />
-                  <span className="truncate">About Us</span>
-                </span>
-                {aboutUsExpanded ? <ChevronDown className="w-3.5 h-3.5 text-slate-400" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-400" />}
-              </button>
-              {aboutUsExpanded && (
-                <div className="ml-5 mt-0.5 pl-3 border-l border-slate-700/70 space-y-0.5">
-                  <NavLink
-                    to="/pages/about-us"
-                    onClick={() => onClose && onClose()}
-                    className={() =>
-                      `flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                        isPageActive('/pages/about-us') ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white hover:bg-white/10'
-                      }`
-                    }
-                  >
-                    <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                    <span>Our Story</span>
-                  </NavLink>
-                  <NavLink
-                    to="/pages/founders"
-                    onClick={() => onClose && onClose()}
-                    className={() =>
-                      `flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                        isPageActive('/pages/founders') ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white hover:bg-white/10'
-                      }`
-                    }
-                  >
-                    <Users className="w-3.5 h-3.5 shrink-0" />
-                    <span>Founders</span>
-                  </NavLink>
-                </div>
-              )}
-            </div>
-          ) : (
-            <NavLink
-              to="/pages/about-us"
-              onClick={() => onClose && onClose()}
-              className={() => getNavItemClass(isPageActive('/pages/about-us') || isPageActive('/pages/founders'))}
-              title="About Us"
-            >
-              <Users className="w-5 h-5 shrink-0" />
-            </NavLink>
-          )}
+          {/* About Us (combined Our Story & Founders) */}
+          <NavLink
+            to="/pages/founders"
+            onClick={() => onClose && onClose()}
+            className={() => getNavItemClass(isPageActive('/pages/about-us') || isPageActive('/pages/founders'))}
+            title="About Us"
+          >
+            <Users className={isCollapsed ? 'w-5 h-5 shrink-0' : 'w-4 h-4 shrink-0'} />
+            {!isCollapsed && <span className="truncate">About Us</span>}
+          </NavLink>
 
           <NavLink
             to="/projects"
