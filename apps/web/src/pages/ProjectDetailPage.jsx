@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, MapPin } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, CheckCircle2, MapPin } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
+import { Splide, SplideSlide } from '@splidejs/react-splide'
+import '@splidejs/react-splide/css'
 import PageHero from '../components/ui/PageHero.jsx'
 import Button from '../components/ui/Button.jsx'
 import ParallaxRevealImage from '../components/ui/ParallaxRevealImage.jsx'
@@ -58,7 +60,6 @@ export default function ProjectDetailPage() {
     return () => { mounted = false }
   }, [slug])
 
-  const [slideIndex, setSlideIndex] = useState(0)
   const slides = Array.isArray(project?.gallery) && project.gallery.length > 0
     ? project.gallery
         .map((item, idx) => {
@@ -72,9 +73,6 @@ export default function ProjectDetailPage() {
     : project?.image
       ? [{ image: project.image, heading: project.name }]
       : []
-  const activeSlideObj = slides[slideIndex % Math.max(slides.length, 1)] || { image: project?.image || '', heading: project?.name || '' }
-  const activeSlide = activeSlideObj.image
-  const activeSlideHeading = activeSlideObj.heading || project?.name || ''
   const mapAddress = project?.locationAddress || project?.location || ''
   const rawGoogleMap = (project?.googleMapUrl || '').trim()
   const mapEmbedSrc = rawGoogleMap.includes('/maps/embed')
@@ -109,96 +107,32 @@ export default function ProjectDetailPage() {
 
   return (
     <>
-      <div className="project-detail-hero-wrap" style={{ position: 'relative', minHeight: '500px' }}>
-        <PageHero
-          className="project-detail-hero"
-          eyebrow={`${project.status} Development · ${project.category}`}
-          title={activeSlideHeading}
-          description={project.tagline || project.description}
-          image={activeSlide}
-          style={{ minHeight: '500px' }}
-        />
-        {slides.length > 1 && (
-          <>
-            <button
-              type="button"
-              aria-label="Previous slide"
-              onClick={() => setSlideIndex((prev) => (prev - 1 + slides.length) % slides.length)}
-              style={{
-                position: 'absolute',
-                left: '20px',
-                top: '50%',
-                transform: 'translateY(-50%)',
-                zIndex: 10,
-                width: '40px',
-                height: '40px',
-                borderRadius: '999px',
-                border: '1px solid rgba(255,255,255,0.35)',
-                background: 'rgba(15,23,42,0.55)',
-                color: '#ffffff',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-              }}
-            >
-              <ChevronLeft size={20} />
-            </button>
-            <button
-              type="button"
-              aria-label="Next slide"
-              onClick={() => setSlideIndex((prev) => (prev + 1) % slides.length)}
-              style={{
-                position: 'absolute',
-                right: '20px',
-                top: '50%',
-                transform: 'translateY(-50%)',
-                zIndex: 10,
-                width: '40px',
-                height: '40px',
-                borderRadius: '999px',
-                border: '1px solid rgba(255,255,255,0.35)',
-                background: 'rgba(15,23,42,0.55)',
-                color: '#ffffff',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-              }}
-            >
-              <ChevronRight size={20} />
-            </button>
-            <div
-              style={{
-                position: 'absolute',
-                bottom: '20px',
-                left: '50%',
-                transform: 'translateX(-50%)',
-                zIndex: 10,
-                display: 'flex',
-                gap: '8px',
-              }}
-            >
-              {slides.map((_, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  aria-label={`Go to slide ${idx + 1}`}
-                  onClick={() => setSlideIndex(idx)}
-                  style={{
-                    width: idx === slideIndex ? '20px' : '8px',
-                    height: '8px',
-                    borderRadius: '999px',
-                    border: 'none',
-                    background: idx === slideIndex ? '#ffffff' : 'rgba(255,255,255,0.45)',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                  }}
-                />
-              ))}
-            </div>
-          </>
-        )}
+      <div className="project-detail-hero-wrap" style={{ position: 'relative', minHeight: '620px' }}>
+        <Splide
+          options={{
+            type: slides.length > 1 ? 'loop' : 'slide',
+            perPage: 1,
+            arrows: slides.length > 1,
+            pagination: slides.length > 1,
+            autoplay: slides.length > 1,
+            interval: 5000,
+            pauseOnHover: true,
+          }}
+          aria-label={`${project.name} gallery`}
+        >
+          {slides.map((slide, idx) => (
+            <SplideSlide key={idx}>
+              <PageHero
+                className="project-detail-hero"
+                eyebrow={`${project.status} Development · ${project.category}`}
+                title={slide.heading || project.name}
+                description={project.tagline || project.description}
+                image={slide.image}
+                style={{ minHeight: '620px' }}
+              />
+            </SplideSlide>
+          ))}
+        </Splide>
       </div>
 
       {/* Section 2: About the Project */}
