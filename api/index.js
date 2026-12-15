@@ -654,9 +654,33 @@ app.get('/api/v1/admin/projects', authenticateAdmin, async (req, res) => {
   return res.json({ success: true, data: getLocalItems('projects') });
 });
 
+const resolveGoogleMapUrl = async (rawUrl) => {
+  const url = String(rawUrl || '').trim();
+  if (!url) return '';
+  if (url.includes('/maps/embed')) return url;
+  const directCoords = url.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+  if (directCoords) {
+    return `https://maps.google.com/maps?q=${directCoords[1]},${directCoords[2]}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+  }
+  if (url.includes('maps.app.goo.gl') || url.includes('goo.gl/maps')) {
+    try {
+      const resp = await fetch(url, { method: 'GET', redirect: 'follow' });
+      const finalUrl = resp.url || '';
+      const coords = finalUrl.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+      if (coords) {
+        return `https://maps.google.com/maps?q=${coords[1]},${coords[2]}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+      }
+    } catch {}
+  }
+  return url;
+};
+
 app.post('/api/v1/admin/projects', authenticateAdmin, async (req, res) => {
   try {
-    const body = req.body;
+    const body = { ...req.body };
+    if (body.googleMapUrl) {
+      body.googleMapUrl = await resolveGoogleMapUrl(body.googleMapUrl);
+    }
     if (!body.name || !body.image) {
       return res.status(422).json({ success: false, message: 'Project name and image are required.' });
     }
@@ -687,6 +711,9 @@ app.put('/api/v1/admin/projects/:id', authenticateAdmin, async (req, res) => {
     const ProjectMod = await getCollection('projects');
 
     const updatePayload = { ...body };
+    if (body.googleMapUrl) {
+      updatePayload.googleMapUrl = await resolveGoogleMapUrl(body.googleMapUrl);
+    }
     if (body.publicationStatus !== undefined) {
       updatePayload.published = body.publicationStatus === 'published';
     } else if (body.published !== undefined) {
