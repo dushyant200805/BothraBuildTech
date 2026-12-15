@@ -174,18 +174,20 @@ export default function ProjectDetailPage() {
       {/* Section 3: Infrastructure */}
       {(project.infrastructureImage || project.infrastructureDescription || slides[1]?.image) && (
         <section className="section" style={{ paddingTop: 0 }}>
-          <div className="wrap">
-            <img
-              src={normalizeImageField(project.infrastructureImage) || slides[1]?.image || project.image}
-              alt={project.infrastructureHeading || 'World-Class Infrastructure'}
-              style={{ width: '100%', height: 'auto', maxHeight: '520px', objectFit: 'cover', borderRadius: '16px', display: 'block' }}
-            />
-            <div style={{ marginTop: '28px', maxWidth: '720px' }}>
+          <div className="wrap" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '40px', alignItems: 'center' }}>
+            <div>
               <span className="eyebrow">INFRASTRUCTURE</span>
               <h2>{project.infrastructureHeading || 'World-Class Infrastructure'}</h2>
               <p className="project-detail-desc">
                 {project.infrastructureDescription || project.tagline || project.description}
               </p>
+            </div>
+            <div>
+              <img
+                src={normalizeImageField(project.infrastructureImage) || slides[1]?.image || project.image}
+                alt={project.infrastructureHeading || 'World-Class Infrastructure'}
+                style={{ width: '100%', height: 'auto', maxHeight: '520px', objectFit: 'cover', borderRadius: '16px', display: 'block' }}
+              />
             </div>
           </div>
         </section>
