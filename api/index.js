@@ -645,6 +645,12 @@ app.get('/api/v1/admin/projects', authenticateAdmin, async (req, res) => {
     const list = await ProjectMod.find().sort({ order: 1, createdAt: -1 });
     return res.json({ success: true, data: list });
   }
+  if (isPostgresConfigured()) {
+    const fresh = await getPostgresStore();
+    if (fresh && Array.isArray(fresh.projects)) {
+      return res.json({ success: true, data: fresh.projects });
+    }
+  }
   return res.json({ success: true, data: getLocalItems('projects') });
 });
 
@@ -698,6 +704,9 @@ app.put('/api/v1/admin/projects/:id', authenticateAdmin, async (req, res) => {
     if (index === -1) return res.status(404).json({ success: false, message: 'Project not found' });
     list[index] = { ...list[index], ...updatePayload, updatedAt: new Date() };
     setLocalItems('projects', list);
+    if (isPostgresConfigured()) {
+      await savePostgresStore(getLocalStore());
+    }
     return res.json({ success: true, data: normalizeProjectRecord(list[index]), message: 'Project updated successfully' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
