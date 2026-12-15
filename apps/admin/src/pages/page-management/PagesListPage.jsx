@@ -1224,15 +1224,7 @@ export default function PagesListPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    const target = pages.find((p) => p.slug === 'founders' || p.id === 'pg_founders');
-                    if (target) {
-                      setSelectedPageId(target.id);
-                      const clone = JSON.parse(JSON.stringify(target));
-                      setActivePage(clone);
-                      setLastSavedSnapshot(JSON.parse(JSON.stringify(clone)));
-                    }
-                  }}
+                  onClick={() => navigate('/pages/founders')}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                     activePage.slug === 'founders' || activePage.id === 'pg_founders'
                       ? 'bg-blue-600 text-white border-blue-600'
@@ -1243,15 +1235,7 @@ export default function PagesListPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    const target = pages.find((p) => p.slug === 'about-us' || p.id === 'pg_about');
-                    if (target) {
-                      setSelectedPageId(target.id);
-                      const clone = JSON.parse(JSON.stringify(target));
-                      setActivePage(clone);
-                      setLastSavedSnapshot(JSON.parse(JSON.stringify(clone)));
-                    }
-                  }}
+                  onClick={() => navigate('/pages/about-us')}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                     activePage.slug === 'about-us' || activePage.id === 'pg_about'
                       ? 'bg-blue-600 text-white border-blue-600'
