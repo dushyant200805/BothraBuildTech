@@ -593,6 +593,34 @@ export default function ProjectsManagerPage() {
                   }
                 }}
               />
+              {form.galleryText && form.galleryText.trim() && (
+                <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {form.galleryText
+                    .split('\n')
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                    .map((imgUrl, idx) => (
+                      <div key={idx} className="relative group rounded-lg overflow-hidden border border-slate-200 bg-slate-50 h-24">
+                        <img src={imgUrl} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = form.galleryText
+                              .split('\n')
+                              .map((s) => s.trim())
+                              .filter(Boolean)
+                              .filter((_, i) => i !== idx)
+                              .join('\n');
+                            handleChange('galleryText', next);
+                          }}
+                          className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-semibold opacity-90 hover:opacity-100"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
