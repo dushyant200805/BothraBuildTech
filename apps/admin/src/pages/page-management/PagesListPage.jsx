@@ -2269,7 +2269,9 @@ export default function PagesListPage() {
                                 )}
 
                                 {/* Assigned Reusable Assets (for Reusable Content Sections) */}
-                                {isReusableSection(rawType, section.id) && (
+                                {isReusableSection(rawType, section.id) &&
+                                  !['founders', 'about-us'].includes(activePage?.slug) &&
+                                  !['pg_founders', 'pg_about'].includes(activePage?.id) && (
                                   <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80">
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                                       <div className="flex items-center gap-2">
