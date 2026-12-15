@@ -585,14 +585,28 @@ export default function ProjectsManagerPage() {
                     onChange={async (e) => {
                       const files = Array.from(e.target.files || []);
                       if (files.length === 0) return;
-                      const readAsDataUrl = (file) =>
+                      const compressImageFile = (file) =>
                         new Promise((resolve) => {
                           const reader = new FileReader();
-                          reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+                          reader.onload = () => {
+                            const img = new Image();
+                            img.onload = () => {
+                              const maxW = 1600;
+                              const scale = img.width > maxW ? maxW / img.width : 1;
+                              const canvas = document.createElement('canvas');
+                              canvas.width = Math.round(img.width * scale);
+                              canvas.height = Math.round(img.height * scale);
+                              const ctx = canvas.getContext('2d');
+                              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                              resolve(canvas.toDataURL('image/webp', 0.8));
+                            };
+                            img.onerror = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+                            img.src = reader.result;
+                          };
                           reader.onerror = () => resolve('');
                           reader.readAsDataURL(file);
                         });
-                      const urls = (await Promise.all(files.map(readAsDataUrl))).filter(Boolean);
+                      const urls = (await Promise.all(files.map(compressImageFile))).filter(Boolean);
                       if (urls.length > 0) {
                         handleChange(
                           'galleryText',
