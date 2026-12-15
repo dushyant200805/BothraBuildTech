@@ -60,11 +60,21 @@ export default function ProjectDetailPage() {
 
   const [slideIndex, setSlideIndex] = useState(0)
   const slides = Array.isArray(project?.gallery) && project.gallery.length > 0
-    ? project.gallery.map((img) => normalizeImageField(img)).filter(Boolean)
+    ? project.gallery
+        .map((item, idx) => {
+          const img = typeof item === 'string' ? normalizeImageField(item) : normalizeImageField(item?.image || item?.url || '');
+          const heading = typeof item === 'object' && item?.heading
+            ? item.heading
+            : (Array.isArray(project?.galleryHeadings) ? project.galleryHeadings[idx] : '') || project?.name || '';
+          return img ? { image: img, heading } : null;
+        })
+        .filter(Boolean)
     : project?.image
-      ? [project.image]
+      ? [{ image: project.image, heading: project.name }]
       : []
-  const activeSlide = slides[slideIndex % Math.max(slides.length, 1)] || project?.image || ''
+  const activeSlideObj = slides[slideIndex % Math.max(slides.length, 1)] || { image: project?.image || '', heading: project?.name || '' }
+  const activeSlide = activeSlideObj.image
+  const activeSlideHeading = activeSlideObj.heading || project?.name || ''
   const mapAddress = project?.locationAddress || project?.location || ''
   const rawGoogleMap = (project?.googleMapUrl || '').trim()
   const mapEmbedSrc = rawGoogleMap.includes('/maps/embed')
@@ -99,12 +109,13 @@ export default function ProjectDetailPage() {
 
   return (
     <>
-      <div style={{ position: 'relative' }}>
+      <div style={{ position: 'relative', minHeight: '500px' }}>
         <PageHero
           eyebrow={`${project.status} Development · ${project.category}`}
-          title={project.name}
+          title={activeSlideHeading}
           description={project.tagline || project.description}
           image={activeSlide}
+          style={{ minHeight: '500px' }}
         />
         {slides.length > 1 && (
           <>
@@ -226,11 +237,11 @@ export default function ProjectDetailPage() {
       </section>
 
       {/* Section 3: Infrastructure */}
-      {(project.infrastructureImage || project.infrastructureDescription || slides[1]) && (
+      {(project.infrastructureImage || project.infrastructureDescription || slides[1]?.image) && (
         <section className="section" style={{ paddingTop: 0 }}>
           <div className="wrap">
             <ParallaxRevealImage
-              src={normalizeImageField(project.infrastructureImage) || slides[1] || project.image}
+              src={normalizeImageField(project.infrastructureImage) || slides[1]?.image || project.image}
               alt={project.infrastructureHeading || 'World-Class Infrastructure'}
               style={{ aspectRatio: '21 / 9', width: '100%' }}
             />
