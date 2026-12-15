@@ -5,12 +5,7 @@ import { useTheme } from '../../context/useTheme.js'
 import { useSiteBranding } from '../../hooks/useSiteBranding.js'
 import { resolveImageUrl } from '../../utils/url.js'
 
-const menus = {
-  'About Us': [
-    ['/about-us', 'Our story', 'An introduction to Bothra Buildtech'],
-    ['/about-us/founders', 'Founders', 'Leadership information pending verification'],
-  ],
-}
+const menus = {}
 
 export default function Header({ onMenuOpen }) {
   const [openMenu, setOpenMenu] = useState('')
