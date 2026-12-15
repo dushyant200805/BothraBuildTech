@@ -621,15 +621,6 @@ export default function ProjectsManagerPage() {
                   />
                 </label>
               </div>
-              <ImageFieldControl
-                label="Or Select / Upload Single Image"
-                value=""
-                onChange={(url) => {
-                  if (url) {
-                    handleChange('galleryText', form.galleryText ? `${form.galleryText.trim()}\n${url}` : url);
-                  }
-                }}
-              />
               {form.galleryText && form.galleryText.trim() && (
                 <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {form.galleryText
