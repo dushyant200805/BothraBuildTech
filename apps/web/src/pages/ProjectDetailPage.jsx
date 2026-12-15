@@ -196,7 +196,7 @@ export default function ProjectDetailPage() {
             <ParallaxRevealImage
               src={normalizeImageField(project.aboutImage) || project.image}
               alt={project.aboutHeading || project.name}
-              aspectRatio="16 / 10"
+              style={{ aspectRatio: '16 / 10', width: '100%' }}
             />
           </div>
           <div>
@@ -232,7 +232,7 @@ export default function ProjectDetailPage() {
             <ParallaxRevealImage
               src={normalizeImageField(project.infrastructureImage) || slides[1] || project.image}
               alt={project.infrastructureHeading || 'World-Class Infrastructure'}
-              aspectRatio="21 / 9"
+              style={{ aspectRatio: '21 / 9', width: '100%' }}
             />
             <div style={{ marginTop: '28px', maxWidth: '720px' }}>
               <span className="eyebrow">INFRASTRUCTURE</span>
