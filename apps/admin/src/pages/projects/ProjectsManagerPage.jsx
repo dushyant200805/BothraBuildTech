@@ -23,6 +23,7 @@ const EMPTY_FORM = {
   tagsText: '',
   details: '',
   galleryText: '',
+  galleryHeadings: [],
   aboutHeading: '',
   aboutDescription: '',
   aboutImage: '',
@@ -50,6 +51,7 @@ function normalizeProject(p) {
     tagsText: Array.isArray(p.tags) ? p.tags.join(', ') : '',
     details: p.details || p.content || '',
     galleryText: Array.isArray(p.gallery) ? p.gallery.join('\n') : '',
+    galleryHeadings: Array.isArray(p.galleryHeadings) ? p.galleryHeadings : [],
     aboutHeading: p.aboutHeading || '',
     aboutDescription: p.aboutDescription || '',
     aboutImage: p.aboutImage || '',
@@ -224,6 +226,7 @@ export default function ProjectsManagerPage() {
         .split('\n')
         .map((s) => s.trim())
         .filter(Boolean),
+      galleryHeadings: Array.isArray(form.galleryHeadings) ? form.galleryHeadings : [],
       aboutHeading: form.aboutHeading.trim(),
       aboutDescription: form.aboutDescription.trim(),
       aboutImage: form.aboutImage.trim(),
@@ -634,23 +637,40 @@ export default function ProjectsManagerPage() {
                     .map((s) => s.trim())
                     .filter(Boolean)
                     .map((imgUrl, idx) => (
-                      <div key={idx} className="relative group rounded-lg overflow-hidden border border-slate-200 bg-slate-50 h-24">
-                        <img src={imgUrl} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const next = form.galleryText
-                              .split('\n')
-                              .map((s) => s.trim())
-                              .filter(Boolean)
-                              .filter((_, i) => i !== idx)
-                              .join('\n');
-                            handleChange('galleryText', next);
+                      <div key={idx} className="rounded-lg overflow-hidden border border-slate-200 bg-slate-50 flex flex-col">
+                        <div className="relative h-24">
+                          <img src={imgUrl} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = form.galleryText
+                                .split('\n')
+                                .map((s) => s.trim())
+                                .filter(Boolean)
+                                .filter((_, i) => i !== idx)
+                                .join('\n');
+                              handleChange('galleryText', next);
+                              handleChange(
+                                'galleryHeadings',
+                                (form.galleryHeadings || []).filter((_, i) => i !== idx)
+                              );
+                            }}
+                            className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-semibold opacity-90 hover:opacity-100"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={(form.galleryHeadings || [])[idx] || ''}
+                          onChange={(e) => {
+                            const nextHeadings = [...(form.galleryHeadings || [])];
+                            nextHeadings[idx] = e.target.value;
+                            handleChange('galleryHeadings', nextHeadings);
                           }}
-                          className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-semibold opacity-90 hover:opacity-100"
-                        >
-                          Remove
-                        </button>
+                          placeholder={`Slide ${idx + 1} heading`}
+                          className="w-full px-2 py-1.5 text-xs border-t border-slate-200 bg-white focus:outline-none"
+                        />
                       </div>
                     ))}
                 </div>
