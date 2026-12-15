@@ -107,7 +107,7 @@ export default function ProjectDetailPage() {
 
   return (
     <>
-      <div className="project-detail-hero-wrap" style={{ position: 'relative', minHeight: '620px' }}>
+      <div className="project-detail-hero-wrap" style={{ position: 'relative', minHeight: '800px' }}>
         <Splide
           options={{
             type: slides.length > 1 ? 'loop' : 'slide',
@@ -128,7 +128,7 @@ export default function ProjectDetailPage() {
                 title={slide.heading || project.name}
                 description={project.tagline || project.description}
                 image={slide.image}
-                style={{ minHeight: '620px' }}
+                style={{ minHeight: '800px' }}
               />
             </SplideSlide>
           ))}
