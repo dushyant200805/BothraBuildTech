@@ -74,7 +74,7 @@ function SkillItem({ label, targetPercent, isVisible }) {
   )
 }
 
-export default function FoundersPage({ embedded = false } = {}) {
+export default function FoundersPage({ embedded = false, hideSkills = false, onlySkills = false } = {}) {
   useReveal()
   const sectionRef = useRef(null)
   const [hasEntered, setHasEntered] = useState(false)
@@ -321,6 +321,7 @@ export default function FoundersPage({ embedded = false } = {}) {
           </section>
         )
       case 'sec_fnd_metrics':
+        if (hideSkills) return null
         return (
           <section className="skills-metrics-section" ref={sectionRef} key="sec_fnd_metrics">
             <div className="wrap">
@@ -386,9 +387,13 @@ export default function FoundersPage({ embedded = false } = {}) {
     return mergePageSections(page?.sections, DEFAULT_FOUNDERS_SECTIONS, isSectionVisible)
   }, [page?.sections, isSectionVisible])
 
+  const filteredSections = onlySkills
+    ? sectionsToRender.filter((s) => s.id === 'sec_fnd_metrics' || s.section_type === 'skills')
+    : sectionsToRender
+
   return (
     <>
-      {sectionsToRender.map((section, idx) => (
+      {filteredSections.map((section, idx) => (
         <Fragment key={section.id || `fnd_sec_${idx}`}>
           {renderSectionItem(section, idx)}
         </Fragment>
