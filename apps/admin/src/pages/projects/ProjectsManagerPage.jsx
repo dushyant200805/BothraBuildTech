@@ -594,14 +594,14 @@ export default function ProjectsManagerPage() {
                           reader.onload = () => {
                             const img = new Image();
                             img.onload = () => {
-                              const maxW = 1600;
+                              const maxW = 1200;
                               const scale = img.width > maxW ? maxW / img.width : 1;
                               const canvas = document.createElement('canvas');
                               canvas.width = Math.round(img.width * scale);
                               canvas.height = Math.round(img.height * scale);
                               const ctx = canvas.getContext('2d');
                               ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                              resolve(canvas.toDataURL('image/webp', 0.8));
+                              resolve(canvas.toDataURL('image/webp', 0.7));
                             };
                             img.onerror = () => resolve(typeof reader.result === 'string' ? reader.result : '');
                             img.src = reader.result;
