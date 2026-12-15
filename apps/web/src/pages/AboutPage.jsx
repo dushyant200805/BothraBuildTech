@@ -6,6 +6,7 @@ import Button from '../components/ui/Button.jsx'
 import ParallaxRevealImage from '../components/ui/ParallaxRevealImage.jsx'
 import SectionRenderer from '../components/cms/SectionRenderer.jsx'
 import useCmsPage, { mergePageSections } from '../hooks/useCmsPage.js'
+import FoundersPage from './FoundersPage.jsx'
 import { resolveImageUrl } from '../utils/url.js'
 
 const defaultAboutImage = '/architecture-minimal-blue-building.jpg'
@@ -165,6 +166,7 @@ export default function AboutPage() {
           {renderSectionItem(section, idx)}
         </Fragment>
       ))}
+      <FoundersPage embedded />
     </>
   )
 }

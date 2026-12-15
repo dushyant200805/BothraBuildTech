@@ -74,7 +74,7 @@ function SkillItem({ label, targetPercent, isVisible }) {
   )
 }
 
-export default function FoundersPage() {
+export default function FoundersPage({ embedded = false } = {}) {
   useReveal()
   const sectionRef = useRef(null)
   const [hasEntered, setHasEntered] = useState(false)
@@ -325,7 +325,7 @@ export default function FoundersPage() {
             <div className="wrap">
               <div className="skills-metrics-grid">
                 <div className="skills-block" data-aos="fade-right">
-                  <h2 className="skills-title">Our skills</h2>
+                  <h2 className="skills-title">Achievements</h2>
                   <p className="skills-desc">
                     Leading with architectural discipline, precision engineering, and modern sustainable design across large-scale developments.
                   </p>
@@ -377,7 +377,7 @@ export default function FoundersPage() {
           </section>
         )
       default:
-        return <SectionRenderer key={secId || `fnd_sec_${index}`} section={section} index={index} />
+        return embedded ? null : <SectionRenderer key={secId || `fnd_sec_${index}`} section={section} index={index} />
     }
   }
 
