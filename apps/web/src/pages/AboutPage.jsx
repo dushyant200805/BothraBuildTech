@@ -139,17 +139,7 @@ export default function AboutPage() {
         )
       case 'sec_about_founders_link':
       case 'sec_about_next':
-        return (
-          <section className="about-next" key="sec_about_founders_link">
-            <div className="wrap">
-              <span className="eyebrow">{nextSec.subheading || 'Next'}</span>
-              <h2>{nextSec.heading || <>Meet the people<br />behind the work.</>}</h2>
-              <Link to={nextSec.buttonUrl || '/about-us/founders'} className="text-link">
-                {nextSec.buttonLabel || 'Founders information'} <ArrowRight size={16} />
-              </Link>
-            </div>
-          </section>
-        )
+        return null
       default:
         return <SectionRenderer key={secId || `about_sec_${index}`} section={section} index={index} />
     }
