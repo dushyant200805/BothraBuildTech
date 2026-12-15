@@ -320,8 +320,24 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
             </div>
           </section>
         )
-      case 'sec_fnd_metrics':
+      case 'sec_fnd_metrics': {
         if (hideSkills) return null
+        const mData = section.data || section.section_data || {}
+        const skillsList = Array.isArray(mData.skills) && mData.skills.length > 0
+          ? mData.skills
+          : [
+              { label: 'Architectural Planning', percentage: 85 },
+              { label: 'Structural Engineering', percentage: 90 },
+              { label: 'Sustainable Development', percentage: 77 },
+            ]
+        const metricsList = Array.isArray(mData.metrics) && mData.metrics.length > 0
+          ? mData.metrics
+          : [
+              { value: '20+', label: 'Years of Legacy' },
+              { value: '1,000+', label: 'Developments Delivered' },
+              { value: '300+', label: 'Trusted Clients' },
+              { value: '64', label: 'Industry Honors' },
+            ]
         return (
           <section className="skills-metrics-section" ref={sectionRef} key="sec_fnd_metrics">
             <div className="wrap">
@@ -329,55 +345,42 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
                 <div className="skills-block" data-aos="fade-right">
                   <h2 className="skills-title">Achievements</h2>
                   <p className="skills-desc">
-                    Leading with architectural discipline, precision engineering, and modern sustainable design across large-scale developments.
+                    {mData.description || 'Leading with architectural discipline, precision engineering, and modern sustainable design across large-scale developments.'}
                   </p>
 
                   <div className="skills-list">
-                    <SkillItem
-                      label="Architectural Planning"
-                      targetPercent={85}
-                      isVisible={hasEntered}
-                    />
-                    <SkillItem
-                      label="Structural Engineering"
-                      targetPercent={90}
-                      isVisible={hasEntered}
-                    />
-                    <SkillItem
-                      label="Sustainable Development"
-                      targetPercent={77}
-                      isVisible={hasEntered}
-                    />
+                    {skillsList.map((sk, idx) => (
+                      <SkillItem
+                        key={idx}
+                        label={sk.label || ''}
+                        targetPercent={Number(sk.percentage) || 0}
+                        isVisible={hasEntered}
+                      />
+                    ))}
                   </div>
                 </div>
 
                 <div className="metrics-block" data-aos="fade-left">
                   <div className="metrics-grid">
-                    <div className="metric-item">
-                      <MetricNumber target={20} suffix="+" isVisible={hasEntered} />
-                      <div className="metric-label">Years of Legacy</div>
-                    </div>
-
-                    <div className="metric-item">
-                      <MetricNumber target={1000} suffix="+" isVisible={hasEntered} />
-                      <div className="metric-label">Developments Delivered</div>
-                    </div>
-
-                    <div className="metric-item">
-                      <MetricNumber target={300} suffix="+" isVisible={hasEntered} />
-                      <div className="metric-label">Trusted Clients</div>
-                    </div>
-
-                    <div className="metric-item">
-                      <MetricNumber target={64} isVisible={hasEntered} />
-                      <div className="metric-label">Industry Honors</div>
-                    </div>
+                    {metricsList.map((m, idx) => {
+                      const rawVal = String(m.value || '0').replace(/,/g, '').trim()
+                      const match = rawVal.match(/^(\d+)(.*)$/)
+                      const target = match ? Number(match[1]) : 0
+                      const suffix = match ? match[2] : ''
+                      return (
+                        <div className="metric-item" key={idx}>
+                          <MetricNumber target={target} suffix={suffix} isVisible={hasEntered} />
+                          <div className="metric-label">{m.label || ''}</div>
+                        </div>
+                      )
+                    })}
                   </div>
                 </div>
               </div>
             </div>
           </section>
         )
+      }
       default:
         return embedded ? null : <SectionRenderer key={secId || `fnd_sec_${index}`} section={section} index={index} />
     }
