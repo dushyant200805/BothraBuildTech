@@ -1892,6 +1892,91 @@ export default function PagesListPage() {
                                   </div>
                                 )}
 
+                                {/* Achievements: Skill Bars & Metric Counters */}
+                                {(section.id === 'sec_fnd_metrics' || rawType === 'statistics') && (() => {
+                                  const defaultSkills = [
+                                    { label: 'Architectural Planning', percentage: 85 },
+                                    { label: 'Structural Engineering', percentage: 90 },
+                                    { label: 'Sustainable Development', percentage: 77 },
+                                  ];
+                                  const defaultMetrics = [
+                                    { value: '20+', label: 'Years of Legacy' },
+                                    { value: '1,000+', label: 'Developments Delivered' },
+                                    { value: '300+', label: 'Trusted Clients' },
+                                    { value: '64', label: 'Industry Honors' },
+                                  ];
+                                  const skillsList = Array.isArray(data.skills) && data.skills.length > 0 ? data.skills : defaultSkills;
+                                  const metricsList = Array.isArray(data.metrics) && data.metrics.length > 0 ? data.metrics : defaultMetrics;
+                                  return (
+                                    <div className="space-y-4 pt-3 border-t border-slate-100 dark:border-slate-800/60">
+                                      <div>
+                                        <h4 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">
+                                          Skill Bars
+                                        </h4>
+                                        <div className="space-y-2">
+                                          {skillsList.map((sk, sIdx) => (
+                                            <div key={sIdx} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                              <input
+                                                type="text"
+                                                value={sk.label || ''}
+                                                onChange={(e) => {
+                                                  const next = skillsList.map((item, i) => i === sIdx ? { ...item, label: e.target.value } : item);
+                                                  handleSectionFieldChange(idx, 'skills', next);
+                                                }}
+                                                placeholder="Skill label"
+                                                className="sm:col-span-2 px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                              />
+                                              <input
+                                                type="number"
+                                                min="0"
+                                                max="100"
+                                                value={sk.percentage ?? 80}
+                                                onChange={(e) => {
+                                                  const next = skillsList.map((item, i) => i === sIdx ? { ...item, percentage: Number(e.target.value) } : item);
+                                                  handleSectionFieldChange(idx, 'skills', next);
+                                                }}
+                                                placeholder="%"
+                                                className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                              />
+                                            </div>
+                                          ))}
+                                        </div>
+                                      </div>
+                                      <div>
+                                        <h4 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">
+                                          Achievement Counters
+                                        </h4>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                          {metricsList.map((m, mIdx) => (
+                                            <div key={mIdx} className="flex gap-2">
+                                              <input
+                                                type="text"
+                                                value={m.value || ''}
+                                                onChange={(e) => {
+                                                  const next = metricsList.map((item, i) => i === mIdx ? { ...item, value: e.target.value } : item);
+                                                  handleSectionFieldChange(idx, 'metrics', next);
+                                                }}
+                                                placeholder="e.g. 20+"
+                                                className="w-24 px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                              />
+                                              <input
+                                                type="text"
+                                                value={m.label || ''}
+                                                onChange={(e) => {
+                                                  const next = metricsList.map((item, i) => i === mIdx ? { ...item, label: e.target.value } : item);
+                                                  handleSectionFieldChange(idx, 'metrics', next);
+                                                }}
+                                                placeholder="Label"
+                                                className="flex-1 px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                              />
+                                            </div>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
+
                                 {/* Timeline / Process Steps (Plan, Build, Deliver) */}
                                 {(rawType === 'timeline' ||
                                   section.id === 'sec_process' ||
