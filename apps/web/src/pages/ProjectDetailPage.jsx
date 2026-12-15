@@ -109,7 +109,7 @@ export default function ProjectDetailPage() {
 
   return (
     <>
-      <div style={{ position: 'relative', minHeight: '500px' }}>
+      <div className="project-detail-hero-wrap" style={{ position: 'relative', minHeight: '500px' }}>
         <PageHero
           className="project-detail-hero"
           eyebrow={`${project.status} Development · ${project.category}`}
