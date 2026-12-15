@@ -50,7 +50,8 @@
 }
 .page-hero__content { position: relative; z-index: 2; will-change: transform, opacity; }
 .project-detail-hero-wrap .page-hero__bottom-feather { display: none !important; }
-.project-detail-hero-wrap .page-hero { min-height: 500px !important; }
+.project-detail-hero-wrap .page-hero { min-height: 620px !important; }
+.project-detail-hero-wrap .page-hero__overlay { opacity: 0.35 !important; }
 .page-hero__bottom-feather {
   position: absolute;
   bottom: 0;
