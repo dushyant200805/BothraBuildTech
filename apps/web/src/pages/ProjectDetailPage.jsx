@@ -111,6 +111,7 @@ export default function ProjectDetailPage() {
     <>
       <div style={{ position: 'relative', minHeight: '500px' }}>
         <PageHero
+          className="project-detail-hero"
           eyebrow={`${project.status} Development · ${project.category}`}
           title={activeSlideHeading}
           description={project.tagline || project.description}

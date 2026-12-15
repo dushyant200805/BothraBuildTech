@@ -49,6 +49,7 @@
   pointer-events: none;
 }
 .page-hero__content { position: relative; z-index: 2; will-change: transform, opacity; }
+.project-detail-hero .page-hero__bottom-feather { display: none !important; }
 .page-hero__bottom-feather {
   position: absolute;
   bottom: 0;
