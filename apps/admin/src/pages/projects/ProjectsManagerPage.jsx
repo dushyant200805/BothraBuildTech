@@ -30,8 +30,7 @@ const EMPTY_FORM = {
   infrastructureDescription: '',
   infrastructureImage: '',
   locationAddress: '',
-  latitude: '',
-  longitude: '',
+  googleMapUrl: '',
 };
 
 function normalizeProject(p) {
@@ -58,8 +57,7 @@ function normalizeProject(p) {
     infrastructureDescription: p.infrastructureDescription || '',
     infrastructureImage: p.infrastructureImage || '',
     locationAddress: p.locationAddress || p.location || '',
-    latitude: p.latitude !== undefined && p.latitude !== null ? String(p.latitude) : '',
-    longitude: p.longitude !== undefined && p.longitude !== null ? String(p.longitude) : '',
+    googleMapUrl: p.googleMapUrl || '',
   };
 }
 
@@ -233,8 +231,7 @@ export default function ProjectsManagerPage() {
       infrastructureDescription: form.infrastructureDescription.trim(),
       infrastructureImage: form.infrastructureImage.trim(),
       locationAddress: form.locationAddress.trim() || form.location.trim(),
-      latitude: form.latitude.trim() ? Number(form.latitude.trim()) : null,
-      longitude: form.longitude.trim() ? Number(form.longitude.trim()) : null,
+      googleMapUrl: form.googleMapUrl.trim(),
     };
 
     try {
@@ -576,16 +573,39 @@ export default function ProjectsManagerPage() {
             <h3 className="text-sm font-bold text-slate-900">Project Details Page Sections</h3>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Hero Gallery Image URLs (one per line)</label>
-              <textarea
-                rows={3}
-                value={form.galleryText}
-                onChange={(e) => handleChange('galleryText', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-2"
-                placeholder="/architecture-white-tower.jpg"
-              />
+              <div className="flex items-center justify-between gap-3 mb-2">
+                <label className="block text-xs font-semibold text-slate-700">Hero Gallery Images</label>
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
+                  <span>Upload Multiple Images</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={async (e) => {
+                      const files = Array.from(e.target.files || []);
+                      if (files.length === 0) return;
+                      const readAsDataUrl = (file) =>
+                        new Promise((resolve) => {
+                          const reader = new FileReader();
+                          reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+                          reader.onerror = () => resolve('');
+                          reader.readAsDataURL(file);
+                        });
+                      const urls = (await Promise.all(files.map(readAsDataUrl))).filter(Boolean);
+                      if (urls.length > 0) {
+                        handleChange(
+                          'galleryText',
+                          form.galleryText ? `${form.galleryText.trim()}\n${urls.join('\n')}` : urls.join('\n')
+                        );
+                      }
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
               <ImageFieldControl
-                label="Upload / Select Image to Add to Hero Gallery"
+                label="Or Select / Upload Single Image"
                 value=""
                 onChange={(url) => {
                   if (url) {
@@ -679,7 +699,7 @@ export default function ProjectsManagerPage() {
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Map Location Address</label>
                 <input
@@ -691,23 +711,13 @@ export default function ProjectsManagerPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Latitude</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Google Map Location (Embed URL or Place Link)</label>
                 <input
                   type="text"
-                  value={form.latitude}
-                  onChange={(e) => handleChange('latitude', e.target.value)}
+                  value={form.googleMapUrl}
+                  onChange={(e) => handleChange('googleMapUrl', e.target.value)}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                  placeholder="e.g. 26.2389"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Longitude</label>
-                <input
-                  type="text"
-                  value={form.longitude}
-                  onChange={(e) => handleChange('longitude', e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                  placeholder="e.g. 73.0243"
+                  placeholder="https://www.google.com/maps/embed?..."
                 />
               </div>
             </div>

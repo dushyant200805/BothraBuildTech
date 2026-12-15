@@ -32,6 +32,7 @@ export default function ProjectDetailPage() {
         const item = res?.data?.data || res?.data
         if (mounted && item && (item.name || item.title)) {
           setProject({
+            ...item,
             slug: item.slug,
             name: item.name || item.title,
             tagline: item.tagline || item.excerpt || '',
@@ -64,11 +65,15 @@ export default function ProjectDetailPage() {
       ? [project.image]
       : []
   const activeSlide = slides[slideIndex % Math.max(slides.length, 1)] || project?.image || ''
-  const hasCoordinates = project?.latitude !== null && project?.latitude !== undefined && project?.longitude !== null && project?.longitude !== undefined && String(project.latitude).trim() !== '' && String(project.longitude).trim() !== ''
   const mapAddress = project?.locationAddress || project?.location || ''
-  const mapQuery = hasCoordinates
-    ? `${project.latitude},${project.longitude}`
-    : mapAddress
+  const rawGoogleMap = (project?.googleMapUrl || '').trim()
+  const mapEmbedSrc = rawGoogleMap.includes('/maps/embed')
+    ? rawGoogleMap
+    : rawGoogleMap
+      ? `https://maps.google.com/maps?q=${encodeURIComponent(rawGoogleMap)}&t=&z=14&ie=UTF8&iwloc=&output=embed`
+      : mapAddress
+        ? `https://maps.google.com/maps?q=${encodeURIComponent(mapAddress)}&t=&z=14&ie=UTF8&iwloc=&output=embed`
+        : ''
 
   if (!project) {
     return (
@@ -243,11 +248,11 @@ export default function ProjectDetailPage() {
       {/* Section 4: Project Location Map */}
       <section className="section" style={{ paddingTop: 0 }}>
         <div className="wrap">
-          {mapQuery ? (
+          {mapEmbedSrc ? (
             <div style={{ position: 'relative', borderRadius: '16px', overflow: 'hidden', border: '1px solid var(--border-subtle, rgba(15,23,42,0.1))' }}>
               <iframe
                 title={`${project.name} Location Map`}
-                src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&t=&z=14&ie=UTF8&iwloc=&output=embed`}
+                src={mapEmbedSrc}
                 style={{ width: '100%', height: '380px', border: 0, display: 'block' }}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
