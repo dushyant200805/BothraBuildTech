@@ -163,6 +163,7 @@ export default function FoundersPage({ embedded = false } = {}) {
           />
         )
       case 'sec_fnd_talent':
+        if (embedded) return null
         return (
           <section className="founders-talent-cta-section" data-aos="fade-up" key="sec_fnd_talent">
             <div className="wrap">
