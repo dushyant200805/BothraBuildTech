@@ -77,9 +77,11 @@ export default function AboutPage() {
             secondaryBtnUrl={heroSec.secondaryBtnUrl}
           />
         )
-      case 'sec_about_story':
+      case 'sec_about_story': {
+        const bgTheme = (section.data || section.section_data || {}).backgroundTheme
+        const bgClass = bgTheme && bgTheme !== 'default' ? `section-bg-${bgTheme}` : ''
         return (
-          <section className="section" key="sec_about_story">
+          <section className={`section ${bgClass}`.trim()} key="sec_about_story">
             <div className="wrap about-story">
               <div className="about-side" data-reveal>
                 <span className="eyebrow">{storySec.subheading || 'Our story'}</span>
@@ -105,6 +107,7 @@ export default function AboutPage() {
             </div>
           </section>
         )
+      }
       case 'sec_about_vision':
         return (
           <section className="vision-section" key="sec_about_vision">
@@ -122,9 +125,11 @@ export default function AboutPage() {
             </div>
           </section>
         )
-      case 'sec_about_values':
+      case 'sec_about_values': {
+        const bgTheme = (section.data || section.section_data || {}).backgroundTheme
+        const bgClass = bgTheme && bgTheme !== 'default' ? `section-bg-${bgTheme}` : ''
         return (
-          <section className="section values-section" key="sec_about_values">
+          <section className={`section values-section ${bgClass}`.trim()} key="sec_about_values">
             <div className="wrap">
               <div className="section-heading">
                 <span className="eyebrow">{valuesSec.subheading || 'What matters'}</span>
@@ -137,6 +142,7 @@ export default function AboutPage() {
             </div>
           </section>
         )
+      }
       case 'sec_about_founders_link':
       case 'sec_about_next':
         return null

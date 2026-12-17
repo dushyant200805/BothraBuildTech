@@ -1694,6 +1694,24 @@ export default function PagesListPage() {
                                   />
                                 </div>
 
+                                {/* Section Background Theme */}
+                                <div>
+                                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                                    Section Background Theme
+                                  </label>
+                                  <select
+                                    value={data.backgroundTheme || 'default'}
+                                    onChange={(e) => handleSectionFieldChange(idx, 'backgroundTheme', e.target.value)}
+                                    className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                  >
+                                    <option value="default">Default (Page Theme)</option>
+                                    <option value="light">Light (Pure White)</option>
+                                    <option value="grey">Light (Soft Grey)</option>
+                                    <option value="cream">Light (Warm Cream)</option>
+                                    <option value="dark">Dark (Navy)</option>
+                                  </select>
+                                </div>
+
                                 {/* Main Heading & Subheading */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                   <div>

@@ -183,9 +183,11 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
             </div>
           </section>
         )
-      case 'sec_fnd_grid':
+      case 'sec_fnd_grid': {
+        const bgTheme = (section.data || section.section_data || {}).backgroundTheme
+        const bgClass = bgTheme && bgTheme !== 'default' ? `section-bg-${bgTheme}` : ''
         return (
-          <section className="section founders-section" key="sec_fnd_grid">
+          <section className={`section founders-section ${bgClass}`.trim()} key="sec_fnd_grid">
             <div className="wrap">
               <div className="section-heading section-heading--center" data-reveal>
                 <span className="eyebrow">Executive leadership</span>
@@ -291,9 +293,12 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
             </div>
           </section>
         )
-      case 'sec_fnd_showcase':
+      }
+      case 'sec_fnd_showcase': {
+        const bgTheme = (section.data || section.section_data || {}).backgroundTheme
+        const bgClass = bgTheme && bgTheme !== 'default' ? `section-bg-${bgTheme}` : ''
         return (
-          <section className="founders-showcase-section" key="sec_fnd_showcase">
+          <section className={`founders-showcase-section ${bgClass}`.trim()} key="sec_fnd_showcase">
             <div className="wrap">
               <div className="founders-showcase-grid">
                 <ParallaxRevealImage
@@ -320,6 +325,7 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
             </div>
           </section>
         )
+      }
       case 'sec_fnd_metrics': {
         if (hideSkills) return null
         const mData = section.data || section.section_data || {}
@@ -338,8 +344,10 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
               { value: '300+', label: 'Trusted Clients' },
               { value: '64', label: 'Industry Honors' },
             ]
+        const bgTheme = mData.backgroundTheme
+        const bgClass = bgTheme && bgTheme !== 'default' ? `section-bg-${bgTheme}` : ''
         return (
-          <section className="skills-metrics-section" ref={sectionRef} key="sec_fnd_metrics">
+          <section className={`skills-metrics-section ${bgClass}`.trim()} ref={sectionRef} key="sec_fnd_metrics">
             <div className="wrap">
               <div className="skills-metrics-grid">
                 <div className="skills-block" data-aos="fade-right">

@@ -104,10 +104,11 @@ export default function SectionRenderer({ sections = null, section = null }) {
     }
 
     const data = sec.section_data || sec.config || sec.data || {};
+    const bgClass = data.backgroundTheme && data.backgroundTheme !== 'default' ? `section-bg-${data.backgroundTheme}` : '';
     return (
       <div
         key={sec.id || index}
-        className={`cms-section cms-section--${normalizedType}`}
+        className={`cms-section cms-section--${normalizedType} ${bgClass}`.trim()}
         data-section-index={index}
         data-section-type={normalizedType}
       >
