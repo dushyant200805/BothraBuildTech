@@ -1944,7 +1944,7 @@ app.post('/api/v1/admin/navigation-menus', authenticateAdmin, async (req, res) =
   }
 });
 
-app.put('/api/v1/admin/navigation-menus/:id', authenticateAdmin, async (req, res) => {
+app.put(['/api/v1/admin/navigation-menus/:id', '/api/v1/admin/navigation-menus/:id/items'], authenticateAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const body = req.body || {};
