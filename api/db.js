@@ -118,20 +118,15 @@ function getPgPool() {
 export async function getPostgresStore() {
   const pool = getPgPool();
   if (!pool) return null;
-  try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS cms_store (
-        id TEXT PRIMARY KEY,
-        data JSONB NOT NULL,
-        updated_at TIMESTAMPTZ DEFAULT NOW()
-      )
-    `);
-    const { rows } = await pool.query('SELECT data FROM cms_store WHERE id = $1', ['default']);
-    return rows[0]?.data || null;
-  } catch (err) {
-    console.error('Error reading Postgres store:', err.message);
-    return null;
-  }
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS cms_store (
+      id TEXT PRIMARY KEY,
+      data JSONB NOT NULL,
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    )
+  `);
+  const { rows } = await pool.query('SELECT data FROM cms_store WHERE id = $1', ['default']);
+  return rows[0]?.data || null;
 }
 
 export async function savePostgresStore(data) {
