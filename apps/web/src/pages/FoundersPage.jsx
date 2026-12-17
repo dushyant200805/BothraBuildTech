@@ -208,7 +208,6 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
                 >
                   {founderList.map((founder, i) => (
                     <article
-                      className="founder-card"
                       key={founder.name || i}
                       data-aos="fade-up"
                       data-aos-duration="700"
@@ -243,16 +242,15 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
                         />
                         {founder.role && (
                           <span
-                            className="founder-role-badge"
                             style={{
                               position: 'absolute',
-                              top: '10px',
-                              left: '10px',
+                              top: '14px',
+                              left: '14px',
                               background: '#ffffff',
                               color: '#0f172a',
-                              padding: '4px 9px',
-                              borderRadius: '6px',
-                              fontSize: '0.68rem',
+                              padding: '6px 12px',
+                              borderRadius: '8px',
+                              fontSize: '0.78rem',
                               fontWeight: 600,
                               boxShadow: '0 4px 12px rgba(15, 23, 42, 0.12)',
                             }}

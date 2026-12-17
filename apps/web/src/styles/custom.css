@@ -62,11 +62,6 @@
 :root:not([data-theme="dark"]) .section-bg-light li, :root:not([data-theme="dark"]) .section-bg-grey li, :root:not([data-theme="dark"]) .section-bg-cream li { color: #475569 !important; }
 :root:not([data-theme="dark"]) .section-bg-light .showcase-pill, :root:not([data-theme="dark"]) .section-bg-grey .showcase-pill, :root:not([data-theme="dark"]) .section-bg-cream .showcase-pill { background: #f1f5f9 !important; color: #0f172a !important; border-color: rgba(15, 23, 42, 0.12) !important; }
 
-[data-theme="dark"] .founder-card { background: #1b243b !important; border-color: rgba(255, 255, 255, 0.1) !important; }
-[data-theme="dark"] .founder-card h3 { color: #ffffff !important; }
-[data-theme="dark"] .founder-card p { color: rgba(255, 255, 255, 0.78) !important; }
-[data-theme="dark"] .founder-role-badge { background: rgba(15, 23, 42, 0.88) !important; color: #f8fafc !important; }
-
 .project-detail-hero-wrap .page-hero__bottom-feather { display: none !important; }
 .project-detail-hero-wrap .page-hero { min-height: 800px !important; }
 .project-detail-hero-wrap .page-hero__bg-image { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center !important; }
