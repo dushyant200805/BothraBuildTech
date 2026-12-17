@@ -80,7 +80,11 @@ export default function NavigationMenusPage() {
       try {
         const res = await navigationService.getMenus();
         const apiList = res?.success && Array.isArray(res.data) ? res.data : [];
-        const list = apiList.length > 0 ? apiList : DEFAULT_MENUS;
+        const existingIds = new Set(apiList.map((m) => m.id || m._id));
+        const list = [
+          ...apiList,
+          ...DEFAULT_MENUS.filter((d) => !existingIds.has(d.id)),
+        ];
         setMenus(list);
         if (list.length > 0) {
           setSelectedMenuId(list[0].id || list[0]._id);
