@@ -21,11 +21,31 @@ const DEFAULT_MENUS = [
     location: 'footer',
     items: [
       { label: 'About Us', url: '/about-us', order: 1 },
-      { label: 'Projects', url: '/projects', order: 2 },
-      { label: 'Other Businesses', url: '/other-businesses', order: 3 },
-      { label: 'Contact', url: '/contact', order: 4 },
-      { label: 'Privacy Policy', url: '/privacy-policy', order: 5 },
-      { label: 'Terms of Use', url: '/terms-of-use', order: 6 },
+      { label: 'Founders', url: '/founders', order: 2 },
+      { label: 'Projects', url: '/projects', order: 3 },
+      { label: 'Our Infrastructure', url: '/other-businesses', order: 4 },
+      { label: 'Contact', url: '/contact', order: 5 },
+    ],
+  },
+  {
+    id: 'nav_footer_ventures',
+    name: 'Footer Ventures',
+    location: 'footer_ventures',
+    items: [
+      { label: 'Bothra Buildtech', url: '/', order: 1 },
+      { label: 'Bothra International', url: '/other-businesses', order: 2 },
+      { label: 'Bothra Tea Co.', url: '/other-businesses', order: 3 },
+      { label: 'Bodhi School', url: '/other-businesses', order: 4 },
+    ],
+  },
+  {
+    id: 'nav_footer_bothra',
+    name: 'Footer Bothra',
+    location: 'footer_bothra',
+    items: [
+      { label: 'Home', url: '/', order: 1 },
+      { label: 'Privacy Policy', url: '/privacy-policy', order: 2 },
+      { label: 'Terms of Use', url: '/terms-of-use', order: 3 },
     ],
   },
 ];
