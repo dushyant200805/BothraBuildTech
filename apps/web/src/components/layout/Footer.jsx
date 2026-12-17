@@ -93,9 +93,6 @@ export default function Footer() {
         ...(bothraItems ? { bothraLinks: bothraItems } : {}),
       }))
     }).catch(() => {})
-        setFooterLinks(menu.items)
-      }
-    }).catch(() => {})
     return () => { mounted = false }
   }, [])
 
