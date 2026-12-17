@@ -115,40 +115,31 @@ async function initData() {
   }
 
   // Fallback / Supabase Postgres Store
-  localData = isPostgresConfigured() ? await getPostgresStore() : getLocalStore();
-  if (!localData || !localData.users || localData.users.length === 0) {
-    console.log('Initializing data store...');
-    localData = await getSeedData();
-    if (isPostgresConfigured()) {
-      await savePostgresStore(localData);
-    } else {
-      saveLocalStore(localData);
-    }
-  } else {
-    let storeUpdated = false;
-    if (!localData.pages || localData.pages.length < 5) {
-      console.log('Syncing complete pages list into data store...');
-      const seed = await getSeedData();
-      if (seed && Array.isArray(seed.pages)) {
-        localData.pages = seed.pages;
-        storeUpdated = true;
+  if (isPostgresConfigured()) {
+    try {
+      const pgData = await getPostgresStore();
+      if (pgData && pgData.users && pgData.users.length > 0) {
+        localData = pgData;
+        return;
       }
-    }
-    if (!localData.media || localData.media.length < 23) {
-      console.log('Syncing complete media list into data store...');
-      const seed = await getSeedData();
-      if (seed && Array.isArray(seed.media)) {
-        localData.media = seed.media;
-        storeUpdated = true;
-      }
-    }
-    if (storeUpdated) {
-      if (isPostgresConfigured()) {
+      if (!pgData) {
+        console.log('Initializing fresh Postgres data store...');
+        localData = await getSeedData();
         await savePostgresStore(localData);
       } else {
-        saveLocalStore(localData);
+        localData = pgData;
       }
+    } catch (err) {
+      console.error('Postgres initData error (skipping seed to preserve data):', err.message);
     }
+    return;
+  }
+
+  localData = getLocalStore();
+  if (!localData || !localData.users || localData.users.length === 0) {
+    console.log('Initializing local data store...');
+    localData = await getSeedData();
+    saveLocalStore(localData);
   }
 }
 
@@ -169,6 +160,16 @@ function getLocalItems(key) {
 }
 
 async function setLocalItems(key, items) {
+  if (isPostgresConfigured()) {
+    try {
+      const fresh = await getPostgresStore();
+      if (fresh && typeof fresh === 'object') {
+        localData = fresh;
+      }
+    } catch (err) {
+      console.error('Postgres pre-write read error:', err.message);
+    }
+  }
   if (!localData) localData = getLocalStore() || {};
   localData[key] = items;
   if (isPostgresConfigured()) {
@@ -697,7 +698,7 @@ app.post('/api/v1/admin/projects', authenticateAdmin, async (req, res) => {
 
     const list = getLocalItems('projects');
     list.push(newProject);
-    setLocalItems('projects', list);
+    await setLocalItems('projects', list);
     return res.status(201).json({ success: true, data: newProject, message: 'Project created successfully' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -730,10 +731,7 @@ app.put('/api/v1/admin/projects/:id', authenticateAdmin, async (req, res) => {
     const index = list.findIndex((p) => p.id === id || p._id === id || p.slug === id);
     if (index === -1) return res.status(404).json({ success: false, message: 'Project not found' });
     list[index] = { ...list[index], ...updatePayload, updatedAt: new Date() };
-    setLocalItems('projects', list);
-    if (isPostgresConfigured()) {
-      await savePostgresStore(getLocalStore());
-    }
+    await setLocalItems('projects', list);
     return res.json({ success: true, data: normalizeProjectRecord(list[index]), message: 'Project updated successfully' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -751,7 +749,7 @@ app.delete('/api/v1/admin/projects/:id', authenticateAdmin, async (req, res) => 
 
     let list = getLocalItems('projects');
     list = list.filter((p) => p.id !== id && p._id !== id);
-    setLocalItems('projects', list);
+    await setLocalItems('projects', list);
     return res.json({ success: true, message: 'Project deleted' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -1191,7 +1189,7 @@ app.post('/api/v1/admin/pages/:id/restore-version', authenticateAdmin, async (re
       const pages = getLocalItems('pages');
       const idx = pages.findIndex((p) => p.id === id || p.slug === id);
       if (idx >= 0) pages[idx] = { ...pages[idx], ...restoredPageData };
-      setLocalItems('pages', pages);
+      await setLocalItems('pages', pages);
     }
 
     const restoredVersionRecord = {
@@ -1214,7 +1212,7 @@ app.post('/api/v1/admin/pages/:id/restore-version', authenticateAdmin, async (re
     } else {
       const allVers = getLocalItems('versions') || [];
       allVers.unshift(restoredVersionRecord, backupVersion);
-      setLocalItems('versions', allVers);
+      await setLocalItems('versions', allVers);
     }
 
     return res.json({
