@@ -2,6 +2,34 @@ import React, { useEffect, useState } from 'react';
 import { Menu as MenuIcon, Plus, Trash2, Save, ChevronUp, ChevronDown, CheckCircle2, AlertCircle } from 'lucide-react';
 import navigationService from '../../services/navigationService';
 
+const DEFAULT_MENUS = [
+  {
+    id: 'nav_header',
+    name: 'Header Navigation',
+    location: 'header',
+    items: [
+      { label: 'Home', url: '/', order: 1 },
+      { label: 'About Us', url: '/about-us', order: 2 },
+      { label: 'Projects', url: '/projects', order: 3 },
+      { label: 'Other Businesses', url: '/other-businesses', order: 4 },
+      { label: 'Contact', url: '/contact', order: 5 },
+    ],
+  },
+  {
+    id: 'nav_footer',
+    name: 'Footer Navigation',
+    location: 'footer',
+    items: [
+      { label: 'About Us', url: '/about-us', order: 1 },
+      { label: 'Projects', url: '/projects', order: 2 },
+      { label: 'Other Businesses', url: '/other-businesses', order: 3 },
+      { label: 'Contact', url: '/contact', order: 4 },
+      { label: 'Privacy Policy', url: '/privacy-policy', order: 5 },
+      { label: 'Terms of Use', url: '/terms-of-use', order: 6 },
+    ],
+  },
+];
+
 export default function NavigationMenusPage() {
   const [menus, setMenus] = useState([]);
   const [selectedMenuId, setSelectedMenuId] = useState(null);
@@ -20,7 +48,8 @@ export default function NavigationMenusPage() {
       setLoading(true);
       try {
         const res = await navigationService.getMenus();
-        const list = res?.success && Array.isArray(res.data) ? res.data : [];
+        const apiList = res?.success && Array.isArray(res.data) ? res.data : [];
+        const list = apiList.length > 0 ? apiList : DEFAULT_MENUS;
         setMenus(list);
         if (list.length > 0) {
           setSelectedMenuId(list[0].id || list[0]._id);
