@@ -156,10 +156,12 @@ export default function AboutPage() {
         .filter((s) => !['sec_about_hero', 'sec_about_vision', 'sec_about_next'].includes(s.id))
         .map((section, idx) => (
           <Fragment key={section.id || `about_sec_${idx}`}>
+            {(section.id === 'sec_about_values' || section.section_type === 'values') && (
+              <FoundersPage embedded onlySkills />
+            )}
             {renderSectionItem(section, idx)}
           </Fragment>
         ))}
-      <FoundersPage embedded onlySkills />
     </>
   )
 }
