@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { Mail, Phone } from 'lucide-react'
 import { site } from '../../data/site.js'
 import { useSiteBranding } from '../../hooks/useSiteBranding.js'
+import apiClient from '../../services/apiClient.js'
 import navigationService from '../../services/navigationService.js'
 
 const socialIcons = {
@@ -73,6 +74,25 @@ export default function Footer() {
     let mounted = true
     navigationService.getMenu('footer').then((menu) => {
       if (mounted && menu?.items) {
+        setFooterLinks(menu.items)
+      }
+    }).catch(() => {})
+
+    apiClient.get('/public/navigation-menus').then((res) => {
+      const menus = res?.data?.data || res?.data || []
+      if (!mounted || !Array.isArray(menus) || menus.length === 0) return
+      const findMenu = (id, loc) => menus.find((m) => m.id === id || m.location === loc)
+      const mapItems = (m) => (Array.isArray(m?.items) ? m.items.map((it) => ({ label: it.label, to: it.url || it.to || '/' })) : null)
+      const navItems = mapItems(findMenu('nav_footer', 'footer'))
+      const ventureItems = mapItems(findMenu('nav_footer_ventures', 'footer_ventures'))
+      const bothraItems = mapItems(findMenu('nav_footer_bothra', 'footer_bothra'))
+      setFooterConfig((prev) => ({
+        ...prev,
+        ...(navItems ? { navigationLinks: navItems } : {}),
+        ...(ventureItems ? { ventureLinks: ventureItems } : {}),
+        ...(bothraItems ? { bothraLinks: bothraItems } : {}),
+      }))
+    }).catch(() => {})
         setFooterLinks(menu.items)
       }
     }).catch(() => {})
