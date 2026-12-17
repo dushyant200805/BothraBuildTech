@@ -62,6 +62,8 @@
 :root:not([data-theme="dark"]) .section-bg-light li, :root:not([data-theme="dark"]) .section-bg-grey li, :root:not([data-theme="dark"]) .section-bg-cream li { color: #475569 !important; }
 :root:not([data-theme="dark"]) .section-bg-light .showcase-pill, :root:not([data-theme="dark"]) .section-bg-grey .showcase-pill, :root:not([data-theme="dark"]) .section-bg-cream .showcase-pill { background: #f1f5f9 !important; color: #0f172a !important; border-color: rgba(15, 23, 42, 0.12) !important; }
 
+[data-theme="dark"] .cms-section,
+[data-theme="dark"] .cms-section > div,
 [data-theme="dark"] .cms-section > section,
 [data-theme="dark"] .cms-section--image_gallery,
 [data-theme="dark"] .image-gallery-section,
