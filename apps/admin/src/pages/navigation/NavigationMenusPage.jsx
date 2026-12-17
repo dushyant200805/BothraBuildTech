@@ -48,6 +48,17 @@ const DEFAULT_MENUS = [
       { label: 'Terms of Use', url: '/terms-of-use', order: 3 },
     ],
   },
+  {
+    id: 'nav_footer_social',
+    name: 'Footer Social',
+    location: 'footer_social',
+    items: [
+      { label: 'facebook', url: 'https://facebook.com', order: 1 },
+      { label: 'instagram', url: 'https://instagram.com', order: 2 },
+      { label: 'linkedin', url: 'https://linkedin.com', order: 3 },
+      { label: 'youtube', url: 'https://youtube.com', order: 4 },
+    ],
+  },
 ];
 
 export default function NavigationMenusPage() {
