@@ -695,11 +695,24 @@ export const SEED_PAGES = [
         },
       },
       {
+        id: 'sec_fnd_showcase',
+        section_type: 'full_image',
+        label: 'Architectural Governance Showcase',
+        is_enabled: true,
+        display_order: 4,
+        section_data: {
+          heading: 'Built on integrity. Guided by experience.',
+          subheading: 'Architectural governance',
+          description: 'Our founders unite strategic capital allocation with architectural and civil engineering rigor. Every square foot is planned to maximize longevity, community value, and capital efficiency.',
+          backgroundImage: '/dark-office-tower.jpg',
+        },
+      },
+      {
         id: 'sec_fnd_metrics',
         section_type: 'statistics',
         label: 'Milestones & Delivery Metrics',
         is_enabled: true,
-        display_order: 4,
+        display_order: 5,
         section_data: {
           heading: 'Milestones that define our standard',
           subheading: 'Operational scale',

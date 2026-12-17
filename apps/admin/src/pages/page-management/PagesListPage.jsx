@@ -44,6 +44,22 @@ import AssetSelectorModal from '../../components/cms/AssetSelectorModal';
 import ImageHistoryModal from '../../components/history/ImageHistoryModal';
 import { getPublicWebsiteUrl, resolveImageUrl } from '../../utils/url';
 
+function normalizeSection(s) {
+  return {
+    ...s,
+    section_type: s.section_type || s.type || 'section',
+    section_data: s.section_data || s.data || {},
+    is_enabled: s.is_enabled !== undefined ? s.is_enabled : (s.isVisible !== undefined ? s.isVisible : true),
+    display_order: s.display_order || s.order || 0,
+    label: s.label || '',
+  };
+}
+
+function normalizePage(p) {
+  if (!p || !Array.isArray(p.sections)) return p;
+  return { ...p, sections: p.sections.map(normalizeSection) };
+}
+
 // Helper to compute structured diffs between two page snapshots
 function computePageDiff(oldPage, newPage) {
   const changes = [];
@@ -295,9 +311,9 @@ export default function PagesListPage() {
 
       const rawPages =
         pagesRes.success && pagesRes.data && pagesRes.data.length > 0 ? pagesRes.data : SEED_PAGES;
-      const loadedPages = rawPages.filter(
-        (p) => p.id !== 'pg_services' && p.slug !== 'services' && p.path !== '/services'
-      );
+      const loadedPages = rawPages
+        .filter((p) => p.id !== 'pg_services' && p.slug !== 'services' && p.path !== '/services')
+        .map(normalizePage);
       setPages(loadedPages);
 
       // Clean cached localStorage if it contains pg_services or sec_home_logos
