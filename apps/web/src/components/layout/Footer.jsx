@@ -86,11 +86,16 @@ export default function Footer() {
       const navItems = mapItems(findMenu('nav_footer', 'footer'))
       const ventureItems = mapItems(findMenu('nav_footer_ventures', 'footer_ventures'))
       const bothraItems = mapItems(findMenu('nav_footer_bothra', 'footer_bothra'))
+      const socialMenu = findMenu('nav_footer_social', 'footer_social')
+      const socialItems = Array.isArray(socialMenu?.items)
+        ? socialMenu.items.map((it) => [String(it.label || '').toLowerCase().trim(), it.url || it.to || '#'])
+        : null
       setFooterConfig((prev) => ({
         ...prev,
         ...(navItems ? { navigationLinks: navItems } : {}),
         ...(ventureItems ? { ventureLinks: ventureItems } : {}),
-        ...(bothraItems ? { bothraLinks: bothraItems } : {}),
+        ...(bothraItems ? { companyLinks: bothraItems } : {}),
+        ...(socialItems ? { socialLinks: socialItems } : {}),
       }))
     }).catch(() => {})
     return () => { mounted = false }
@@ -175,15 +180,6 @@ export default function Footer() {
               </div>
             )}
 
-            {socialLinks.length > 0 && (
-              <div className="modern-social-row" aria-label="Social links">
-                {socialLinks.map(([key, url]) => (
-                  <a key={key} href={url} target="_blank" rel="noreferrer" aria-label={socialLabels[key]} className="modern-social-circle">
-                    {socialIcons[key]}
-                  </a>
-                ))}
-              </div>
-            )}
           </div>
 
           <div
@@ -227,6 +223,19 @@ export default function Footer() {
                 ))}
               </ul>
             </div>
+
+            {(footerConfig.socialLinks || socialLinks).length > 0 && (
+              <div className="modern-nav-column" style={{ textAlign: 'left' }}>
+                <h4 style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '16px', opacity: 0.65 }}>Follow Us</h4>
+                <div className="modern-social-row" aria-label="Social links" style={{ marginTop: 0 }}>
+                  {(footerConfig.socialLinks || socialLinks).map(([key, url], idx) => (
+                    <a key={`${key}-${idx}`} href={url} target="_blank" rel="noreferrer" aria-label={socialLabels[key] || key} className="modern-social-circle">
+                      {socialIcons[key] || <span style={{ fontSize: '11px', textTransform: 'uppercase' }}>{String(key).slice(0, 2)}</span>}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
