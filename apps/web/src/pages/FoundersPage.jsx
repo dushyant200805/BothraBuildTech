@@ -208,6 +208,7 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
                 >
                   {founderList.map((founder, i) => (
                     <article
+                      className="founder-card"
                       key={founder.name || i}
                       data-aos="fade-up"
                       data-aos-duration="700"
