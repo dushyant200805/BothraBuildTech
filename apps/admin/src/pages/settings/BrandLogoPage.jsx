@@ -18,6 +18,7 @@ const DEFAULT_BRANDING = {
   logoDarkImageUrl: '',
   faviconUrl: '',
   logoHeight: 38,
+  footerLogoHeight: 48,
   mark: 'B',
   primaryText: 'BOTHRA',
   secondaryText: 'BUILDTECH',
@@ -286,6 +287,37 @@ export default function BrandLogoPage() {
                     <span>Compact (24px)</span>
                     <span>Default (38px)</span>
                     <span>Prominent (60px)</span>
+                  </div>
+                </div>
+
+                {/* Footer Logo Display Height Slider */}
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase">
+                      Footer Logo Display Height
+                    </label>
+                    <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                      {brandingConfig.footerLogoHeight || 48}px
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min="24"
+                    max="120"
+                    step="2"
+                    value={brandingConfig.footerLogoHeight || 48}
+                    onChange={(e) =>
+                      setBrandingConfig({
+                        ...brandingConfig,
+                        footerLogoHeight: parseInt(e.target.value, 10),
+                      })
+                    }
+                    className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+                  />
+                  <div className="flex justify-between text-[10px] text-slate-400 mt-1">
+                    <span>Compact (24px)</span>
+                    <span>Default (48px)</span>
+                    <span>Large (120px)</span>
                   </div>
                 </div>
 

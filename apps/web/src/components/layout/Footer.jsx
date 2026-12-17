@@ -99,7 +99,7 @@ export default function Footer() {
                 <img
                   src={branding.logoImageUrl}
                   alt={branding.altText || 'Bothra Buildtech Logo'}
-                  style={{ height: `${footerConfig.logoSize || 48}px`, width: 'auto', objectFit: 'contain' }}
+                  style={{ height: `${branding.footerLogoHeight || footerConfig.logoSize || 48}px`, width: 'auto', objectFit: 'contain' }}
                 />
               ) : (
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px' }}>
