@@ -58,6 +58,9 @@
 .section-bg-light h1, .section-bg-light h2, .section-bg-light h3,
 .section-bg-grey h1, .section-bg-grey h2, .section-bg-grey h3,
 .section-bg-cream h1, .section-bg-cream h2, .section-bg-cream h3 { color: #0f172a !important; }
+.section-bg-light p, .section-bg-grey p, .section-bg-cream p,
+.section-bg-light li, .section-bg-grey li, .section-bg-cream li { color: #475569 !important; }
+.section-bg-light .showcase-pill, .section-bg-grey .showcase-pill, .section-bg-cream .showcase-pill { background: #f1f5f9 !important; color: #0f172a !important; border-color: rgba(15, 23, 42, 0.12) !important; }
 
 .project-detail-hero-wrap .page-hero__bottom-feather { display: none !important; }
 .project-detail-hero-wrap .page-hero { min-height: 800px !important; }
