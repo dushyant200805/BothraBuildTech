@@ -22,6 +22,12 @@ const DEFAULT_FOOTER_CONFIG = {
   wordmark: 'BOTHRA',
   copyright: 'Bothra Group. All rights reserved.',
   logoSize: 48,
+  socialLinks: [
+    ['facebook', 'https://facebook.com'],
+    ['instagram', 'https://instagram.com'],
+    ['linkedin', 'https://linkedin.com'],
+    ['youtube', 'https://youtube.com'],
+  ],
   navigationLinks: [
     { label: 'About Us', to: '/about-us' },
     { label: 'Founders', to: '/founders' },
