@@ -620,11 +620,19 @@ export default function HomePage() {
 
   return (
     <>
-      {sectionsToRender.map((section, idx) => (
-        <Fragment key={section.id || `home_sec_${idx}`}>
-          {renderSectionItem(section, idx)}
-        </Fragment>
-      ))}
+      {sectionsToRender.map((section, idx) => {
+        const bgTheme = (section.data || section.section_data || {}).backgroundTheme
+        const bgClass = bgTheme && bgTheme !== 'default' ? `section-bg-${bgTheme}` : ''
+        const content = renderSectionItem(section, idx)
+        if (!bgClass) {
+          return <Fragment key={section.id || `home_sec_${idx}`}>{content}</Fragment>
+        }
+        return (
+          <div key={section.id || `home_sec_${idx}`} className={bgClass}>
+            {content}
+          </div>
+        )
+      })}
     </>
   )
 }
