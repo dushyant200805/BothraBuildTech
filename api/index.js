@@ -1901,6 +1901,71 @@ app.post('/api/v1/admin/inquiries/:id/notes', authenticateAdmin, async (req, res
   }
 });
 
+// Navigation Menus Public & Admin Endpoints
+app.get('/api/v1/public/navigation-menus', async (req, res) => {
+  try {
+    if (isPostgresConfigured()) {
+      const fresh = await getPostgresStore();
+      if (fresh && Array.isArray(fresh.navigationMenus)) {
+        return res.json({ success: true, data: fresh.navigationMenus });
+      }
+    }
+    return res.json({ success: true, data: getLocalItems('navigationMenus') });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/v1/admin/navigation-menus', authenticateAdmin, async (req, res) => {
+  try {
+    if (isPostgresConfigured()) {
+      const fresh = await getPostgresStore();
+      if (fresh && Array.isArray(fresh.navigationMenus)) {
+        return res.json({ success: true, data: fresh.navigationMenus });
+      }
+    }
+    return res.json({ success: true, data: getLocalItems('navigationMenus') });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/v1/admin/navigation-menus', authenticateAdmin, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const list = getLocalItems('navigationMenus');
+    const newMenu = { ...body, id: body.id || `nav_${Date.now()}`, updatedAt: new Date() };
+    list.push(newMenu);
+    setLocalItems('navigationMenus', list);
+    if (isPostgresConfigured()) await savePostgresStore(getLocalStore());
+    return res.status(201).json({ success: true, data: newMenu, message: 'Menu created' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/v1/admin/navigation-menus/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const body = req.body || {};
+    const list = getLocalItems('navigationMenus');
+    const idx = list.findIndex((m) => m.id === id || m._id === id);
+    if (idx === -1) {
+      const created = { id, ...body, updatedAt: new Date() };
+      list.push(created);
+      setLocalItems('navigationMenus', list);
+      if (isPostgresConfigured()) await savePostgresStore(getLocalStore());
+      return res.json({ success: true, data: created, message: 'Menu saved' });
+    }
+    list[idx] = { ...list[idx], ...body, id, updatedAt: new Date() };
+    setLocalItems('navigationMenus', list);
+    if (isPostgresConfigured()) await savePostgresStore(getLocalStore());
+    return res.json({ success: true, data: list[idx], message: 'Menu updated' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // Standalone local server runner
 if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
   const PORT = process.env.PORT || 8000;
