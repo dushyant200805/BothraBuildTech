@@ -318,31 +318,6 @@ export default function HorizontalProjects({
               )
             })}
 
-            {/* Closing Editorial Showcase Card */}
-            {showOutro && (
-              <article className="horizontal-project-card horizontal-project-card--outro">
-                <div className="horizontal-project-card--outro-inner">
-                  <div className="horizontal-outro-sparkle">
-                    <Sparkles size={24} aria-hidden="true" />
-                  </div>
-                  <span className="eyebrow">Enduring value</span>
-                  <h3 className="horizontal-outro-title">
-                    {outroTitle || 'Built with intention, delivered with precision.'}
-                  </h3>
-                  <p className="horizontal-outro-desc">
-                    {outroDesc || 'Explore our comprehensive portfolio or connect with our leadership team for detailed partnership opportunities.'}
-                  </p>
-                  <div className="horizontal-outro-actions">
-                    <Button to="/contact" variant="primary">
-                      Contact team
-                    </Button>
-                    <Button to="/about-us" variant="outline">
-                      Our approach
-                    </Button>
-                  </div>
-                </div>
-              </article>
-            )}
           </motion.div>
         </div>
       </div>
