@@ -312,9 +312,9 @@ export default function PagesListPage() {
     const matched = findMatchingPage(currentRouteSlug, pages);
     if (matched && matched.id !== activePage?.id) {
       setSelectedPageId(matched.id);
-      const deepClone = JSON.parse(JSON.stringify(matched));
+      const deepClone = ensureLegalDefaultSections(JSON.parse(JSON.stringify(matched)));
       setActivePage(deepClone);
-      setLastSavedSnapshot(JSON.parse(JSON.stringify(matched)));
+      setLastSavedSnapshot(JSON.parse(JSON.stringify(deepClone)));
       setUndoStack([]);
       setRedoStack([]);
       setExpandedSections({ 0: true });
