@@ -244,6 +244,26 @@ export default function Sidebar({
             {!isCollapsed && <span className="truncate">Contact Us</span>}
           </NavLink>
 
+          <NavLink
+            to="/pages/privacy-policy"
+            onClick={() => onClose && onClose()}
+            className={() => getNavItemClass(isPageActive('/pages/privacy-policy'))}
+            title="Privacy Policy"
+          >
+            <ShieldCheck className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} shrink-0`} />
+            {!isCollapsed && <span className="truncate">Privacy Policy</span>}
+          </NavLink>
+
+          <NavLink
+            to="/pages/terms-of-use"
+            onClick={() => onClose && onClose()}
+            className={() => getNavItemClass(isPageActive('/pages/terms-of-use'))}
+            title="Terms & Conditions"
+          >
+            <FileText className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} shrink-0`} />
+            {!isCollapsed && <span className="truncate">Terms &amp; Conditions</span>}
+          </NavLink>
+
           {renderSectionLabel('Website Configuration')}
 
           <NavLink
