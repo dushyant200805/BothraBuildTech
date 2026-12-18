@@ -115,9 +115,9 @@ function getPgPool() {
   return pgPool;
 }
 
-export async function getPostgresStore() {
-  const pool = getPgPool();
-  if (!pool) return null;
+let tableEnsured = false;
+async function ensureTable(pool) {
+  if (tableEnsured) return;
   await pool.query(`
     CREATE TABLE IF NOT EXISTS cms_store (
       id TEXT PRIMARY KEY,
@@ -125,6 +125,13 @@ export async function getPostgresStore() {
       updated_at TIMESTAMPTZ DEFAULT NOW()
     )
   `);
+  tableEnsured = true;
+}
+
+export async function getPostgresStore() {
+  const pool = getPgPool();
+  if (!pool) return null;
+  await ensureTable(pool);
   const { rows } = await pool.query('SELECT data FROM cms_store WHERE id = $1', ['default']);
   return rows[0]?.data || null;
 }
@@ -133,13 +140,7 @@ export async function savePostgresStore(data) {
   const pool = getPgPool();
   if (!pool) return false;
   try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS cms_store (
-        id TEXT PRIMARY KEY,
-        data JSONB NOT NULL,
-        updated_at TIMESTAMPTZ DEFAULT NOW()
-      )
-    `);
+    await ensureTable(pool);
     await pool.query(
       `INSERT INTO cms_store (id, data, updated_at)
        VALUES ($1, $2::jsonb, NOW())
