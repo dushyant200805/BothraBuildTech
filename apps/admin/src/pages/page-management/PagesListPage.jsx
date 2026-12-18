@@ -1387,11 +1387,11 @@ export default function PagesListPage() {
                         <div>
                           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Biography / Description</label>
                           <textarea
-                            rows={2}
+                            rows={6}
                             value={founderForm.biography}
                             onChange={(e) => setFounderForm((p) => ({ ...p, biography: e.target.value }))}
                             placeholder="Short executive bio..."
-                            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                            className="w-full min-h-[140px] resize-y px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                           />
                         </div>
                         <ImageFieldControl
@@ -1527,10 +1527,10 @@ export default function PagesListPage() {
                           <div>
                             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Description</label>
                             <textarea
-                              rows={2}
+                              rows={6}
                               value={data.description || data.content || ''}
                               onChange={(e) => handleSectionFieldChange(idx, 'description', e.target.value)}
-                              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
+                              className="w-full min-h-[140px] resize-y px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
                               placeholder="Enter description..."
                             />
                           </div>
