@@ -60,6 +60,47 @@ function normalizePage(p) {
   return { ...p, sections: p.sections.map(normalizeSection) };
 }
 
+const ensureLegalDefaultSections = (page) => {
+  if (!page || (Array.isArray(page.sections) && page.sections.length > 0)) return page;
+  const isPrivacy = page.slug === 'privacy-policy' || page.id === 'pg_privacy';
+  const isTerms = page.slug === 'terms-of-use' || page.id === 'pg_terms';
+  if (!isPrivacy && !isTerms) return page;
+  return {
+    ...page,
+    sections: [
+      {
+        id: isPrivacy ? 'sec_privacy_hero' : 'sec_terms_hero',
+        section_type: 'hero',
+        label: 'Hero Section',
+        is_enabled: true,
+        display_order: 1,
+        section_data: {
+          heading: isPrivacy ? 'Privacy Policy.' : 'Terms of Use.',
+          subheading: 'Legal Information',
+          description: isPrivacy
+            ? 'How Bothra Buildtech collects, uses, and protects your information.'
+            : 'Terms and conditions governing the use of the Bothra Buildtech website.',
+          imageUrl: '/dark-office-tower.jpg',
+        },
+      },
+      {
+        id: isPrivacy ? 'sec_privacy_body' : 'sec_terms_body',
+        section_type: 'rich_text',
+        label: isPrivacy ? 'Privacy Policy Content' : 'Terms & Conditions Content',
+        is_enabled: true,
+        display_order: 2,
+        section_data: {
+          heading: isPrivacy ? 'Privacy Policy' : 'Terms & Conditions',
+          subheading: 'Legal Information',
+          description: isPrivacy
+            ? '### 1. Information We Collect\nWe collect information you provide directly through our inquiry forms, including your name, email address, phone number, and project requirements.\n\n### 2. How We Use Information\n- Respond to project, partnership, and general inquiries\n- Provide architectural, engineering, and development updates\n- Improve website performance and user experience\n\n### 3. Data Security & Contact\nWe implement appropriate technical and organizational measures to safeguard your information. For privacy-related questions, contact us at supportbothrabuildtech@gmail.com.'
+            : '### 1. Acceptance of Terms\nBy accessing and using the Bothra Buildtech website, you agree to comply with these Terms & Conditions and all applicable laws.\n\n### 2. Intellectual Property\nAll architectural renders, project descriptions, trademarks, and brand assets displayed on this website belong to Bothra Group / Bothra Buildtech and may not be reproduced without prior written permission.\n\n### 3. Project Information & Liability\nProject specifications, timelines, and visual representations are for informational purposes and subject to final contractual agreements. For inquiries, contact supportbothrabuildtech@gmail.com.',
+        },
+      },
+    ],
+  };
+};
+
 // Helper to compute structured diffs between two page snapshots
 function computePageDiff(oldPage, newPage) {
   const changes = [];
@@ -364,7 +405,7 @@ export default function PagesListPage() {
       const matched = findMatchingPage(currentRouteSlug, loadedPages);
       if (matched) {
         setSelectedPageId(matched.id);
-        const clone = JSON.parse(JSON.stringify(matched));
+        const clone = ensureLegalDefaultSections(JSON.parse(JSON.stringify(matched)));
         setActivePage(clone);
         setLastSavedSnapshot(JSON.parse(JSON.stringify(clone)));
         setUndoStack([]);
