@@ -21,6 +21,8 @@ import {
   BookOpen,
   ChevronDown,
   ChevronRight,
+  ShieldCheck,
+  FileText,
 } from 'lucide-react';
 import authService from '../../services/authService';
 import { getPublicWebsiteUrl } from '../../utils/url';
