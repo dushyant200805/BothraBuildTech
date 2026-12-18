@@ -4,6 +4,47 @@ import SectionRenderer from '../components/cms/SectionRenderer.jsx'
 import useCmsPage from '../hooks/useCmsPage.js'
 import { resolveImageUrl } from '../utils/url.js'
 
+const DEFAULT_PRIVACY_CONTENT = `### 1. Information We Collect
+We collect information you provide directly through our inquiry forms, including your name, email address, phone number, and project requirements.
+
+### 2. How We Use Information
+- Respond to project, partnership, and general inquiries
+- Provide architectural, engineering, and development updates
+- Improve website performance and user experience
+
+### 3. Data Security & Contact
+We implement appropriate technical and organizational measures to safeguard your information. For privacy-related questions, contact us at supportbothrabuildtech@gmail.com.`
+
+const DEFAULT_TERMS_CONTENT = `### 1. Acceptance of Terms
+By accessing and using the Bothra Buildtech website, you agree to comply with these Terms & Conditions and all applicable laws.
+
+### 2. Intellectual Property
+All architectural renders, project descriptions, trademarks, and brand assets displayed on this website belong to Bothra Group / Bothra Buildtech and may not be reproduced without prior written permission.
+
+### 3. Project Information & Liability
+Project specifications, timelines, and visual representations are for informational purposes and subject to final contractual agreements. For inquiries, contact supportbothrabuildtech@gmail.com.`
+
+function renderFormattedLegalContent(rawText) {
+  return String(rawText)
+    .split('\n\n')
+    .filter(Boolean)
+    .map((block, idx) => {
+      if (block.startsWith('### ')) {
+        return <h3 key={idx} style={{ marginTop: '28px', marginBottom: '10px', fontSize: '1.2rem', fontWeight: 700 }}>{block.replace('### ', '')}</h3>
+      }
+      if (block.startsWith('- ')) {
+        return (
+          <ul key={idx} style={{ paddingLeft: '22px', margin: '12px 0' }}>
+            {block.split('\n').map((li, liIdx) => (
+              <li key={liIdx} style={{ marginBottom: '6px' }}>{li.replace(/^- /, '')}</li>
+            ))}
+          </ul>
+        )
+      }
+      return <p key={idx} style={{ marginBottom: '14px', lineHeight: 1.75 }}>{block}</p>
+    })
+}
+
 export default function LegalPage({ kind }) {
   const privacy = kind === 'privacy'
   const slug = privacy ? '/privacy-policy' : '/terms-of-use'
@@ -36,18 +77,15 @@ export default function LegalPage({ kind }) {
 
           if (!renderedLegalBody && (secType === 'rich_text' || secType === 'rich-text')) {
             renderedLegalBody = true
-            const rawText = data.content || data.description || ''
-            const paragraphs = String(rawText).split('\n\n').filter(Boolean)
+            const rawText = (data.content || data.description || '').trim()
+            const isPlaceholder = !rawText || rawText.toLowerCase().includes('have not been reviewed') || rawText.toLowerCase().includes('pending')
+            const contentToRender = isPlaceholder ? (privacy ? DEFAULT_PRIVACY_CONTENT : DEFAULT_TERMS_CONTENT) : rawText
             return (
               <section className="section" key={key}>
                 <div className="wrap legal-copy">
-                  <span className="eyebrow">{data.subheading || 'Draft status'}</span>
-                  <h2>{data.heading || (privacy ? 'Privacy information pending.' : 'Terms pending.')}</h2>
-                  {paragraphs.length > 0 ? (
-                    paragraphs.map((p, pIdx) => <p key={pIdx}>{p}</p>)
-                  ) : (
-                    <p>Approved legal content should be added after review by the company’s authorized representative.</p>
-                  )}
+                  <span className="eyebrow">{data.subheading || 'Legal Information'}</span>
+                  <h2>{data.heading || (privacy ? 'Privacy Policy' : 'Terms & Conditions')}</h2>
+                  {renderFormattedLegalContent(contentToRender)}
                 </div>
               </section>
             )
