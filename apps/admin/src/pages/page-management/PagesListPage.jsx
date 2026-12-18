@@ -448,7 +448,7 @@ export default function PagesListPage() {
 
   const selectPage = (page) => {
     setSelectedPageId(page.id);
-    const clone = JSON.parse(JSON.stringify(page));
+    const clone = ensureLegalDefaultSections(JSON.parse(JSON.stringify(page)));
     setActivePage(clone);
     setLastSavedSnapshot(JSON.parse(JSON.stringify(page)));
     setUndoStack([]);
@@ -1244,6 +1244,37 @@ export default function PagesListPage() {
                   </button>
                 </div>
               </div>
+
+              {/* Legal Pages Switcher */}
+              {(activePage.slug === 'privacy-policy' ||
+                activePage.id === 'pg_privacy' ||
+                activePage.slug === 'terms-of-use' ||
+                activePage.id === 'pg_terms') && (
+                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/pages/privacy-policy')}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                      activePage.slug === 'privacy-policy' || activePage.id === 'pg_privacy'
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    Privacy Policy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/pages/terms-of-use')}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                      activePage.slug === 'terms-of-use' || activePage.id === 'pg_terms'
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    Terms & Conditions
+                  </button>
+                </div>
+              )}
 
               {/* 6 Standard Editor Tabs */}
               <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto">
