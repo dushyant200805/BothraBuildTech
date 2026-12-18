@@ -24,24 +24,49 @@ All architectural renders, project descriptions, trademarks, and brand assets di
 ### 3. Project Information & Liability
 Project specifications, timelines, and visual representations are for informational purposes and subject to final contractual agreements. For inquiries, contact supportbothrabuildtech@gmail.com.`
 
+function renderInlineFormatting(text) {
+  const parts = String(text).split(/(\*\*[^*]+\*\*)/g)
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={i}>{part.slice(2, -2)}</strong>
+    }
+    return part
+  })
+}
+
 function renderFormattedLegalContent(rawText) {
   return String(rawText)
-    .split('\n\n')
+    .replace(/\r\n/g, '\n')
+    .split(/\n{2,}/)
+    .map((b) => b.trim())
     .filter(Boolean)
     .map((block, idx) => {
-      if (block.startsWith('### ')) {
-        return <h3 key={idx} style={{ marginTop: '28px', marginBottom: '10px', fontSize: '1.2rem', fontWeight: 700 }}>{block.replace('### ', '')}</h3>
+      if (block.startsWith('# ')) {
+        return <h2 key={idx} style={{ marginTop: '28px', marginBottom: '12px', fontSize: '1.65rem', fontWeight: 700 }}>{renderInlineFormatting(block.slice(2))}</h2>
       }
-      if (block.startsWith('- ')) {
+      if (block.startsWith('## ')) {
+        return <h3 key={idx} style={{ marginTop: '28px', marginBottom: '10px', fontSize: '1.3rem', fontWeight: 700 }}>{renderInlineFormatting(block.slice(3))}</h3>
+      }
+      if (block.startsWith('### ')) {
+        return <h4 key={idx} style={{ marginTop: '22px', marginBottom: '8px', fontSize: '1.1rem', fontWeight: 700 }}>{renderInlineFormatting(block.slice(4))}</h4>
+      }
+      const lines = block.split('\n')
+      if (lines.every((l) => /^[-*]\s+/.test(l.trim()))) {
         return (
-          <ul key={idx} style={{ paddingLeft: '22px', margin: '12px 0' }}>
-            {block.split('\n').map((li, liIdx) => (
-              <li key={liIdx} style={{ marginBottom: '6px' }}>{li.replace(/^- /, '')}</li>
+          <ul key={idx} style={{ paddingLeft: '22px', margin: '12px 0', listStyleType: 'disc' }}>
+            {lines.map((li, liIdx) => (
+              <li key={liIdx} style={{ marginBottom: '6px', lineHeight: 1.7 }}>
+                {renderInlineFormatting(li.trim().replace(/^[-*]\s+/, ''))}
+              </li>
             ))}
           </ul>
         )
       }
-      return <p key={idx} style={{ marginBottom: '14px', lineHeight: 1.75 }}>{block}</p>
+      return (
+        <p key={idx} style={{ marginBottom: '14px', lineHeight: 1.75, whiteSpace: 'pre-line' }}>
+          {renderInlineFormatting(block)}
+        </p>
+      )
     })
 }
 
@@ -77,7 +102,7 @@ export default function LegalPage({ kind }) {
 
           if (!renderedLegalBody && (secType === 'rich_text' || secType === 'rich-text')) {
             renderedLegalBody = true
-            const rawText = (data.content || data.description || '').trim()
+            const rawText = (data.description || data.content || '').trim()
             const isPlaceholder = !rawText || rawText.toLowerCase().includes('have not been reviewed') || rawText.toLowerCase().includes('pending')
             const contentToRender = isPlaceholder ? (privacy ? DEFAULT_PRIVACY_CONTENT : DEFAULT_TERMS_CONTENT) : rawText
             return (
