@@ -103,7 +103,7 @@ export default function LegalPage({ kind }) {
           if (!renderedLegalBody && (secType === 'rich_text' || secType === 'rich-text')) {
             renderedLegalBody = true
             const rawText = (data.description || data.content || '').trim()
-            const isPlaceholder = !rawText || rawText.toLowerCase().includes('have not been reviewed') || rawText.toLowerCase().includes('pending')
+            const isPlaceholder = !rawText || rawText.toLowerCase().includes('have not been reviewed') || rawText.toLowerCase().includes('pending review')
             const contentToRender = isPlaceholder ? (privacy ? DEFAULT_PRIVACY_CONTENT : DEFAULT_TERMS_CONTENT) : rawText
             return (
               <section className="section" key={key}>
