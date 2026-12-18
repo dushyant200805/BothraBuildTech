@@ -170,39 +170,10 @@ export default function BrandLogoPage() {
                   Upload an SVG, PNG, or WebP logo graphic from Media Library with adjustable height.
                 </p>
               </button>
-
-              <button
-                type="button"
-                onClick={() => setBrandingConfig({ ...brandingConfig, mode: 'text' })}
-                className={`p-4 rounded-xl border text-left transition-all flex flex-col justify-between ${
-                  brandingConfig.mode === 'text'
-                    ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 ring-2 ring-indigo-500/20'
-                    : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <Type className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                    Typography & Monogram
-                  </span>
-                  <span
-                    className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                      brandingConfig.mode === 'text'
-                        ? 'border-indigo-600 bg-indigo-600 text-white'
-                        : 'border-slate-300 dark:border-slate-700'
-                    }`}
-                  >
-                    {brandingConfig.mode === 'text' && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Classic monogram emblem (e.g. &ldquo;B&rdquo;) paired with primary corporate title and bold accent.
-                </p>
-              </button>
             </div>
 
             {/* IMAGE LOGO FIELDS */}
-            {brandingConfig.mode === 'image' && (
+            {true && (
               <div className="space-y-4 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase">
