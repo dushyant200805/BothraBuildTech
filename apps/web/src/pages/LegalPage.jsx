@@ -82,9 +82,10 @@ export default function LegalPage({ kind }) {
             const contentToRender = isPlaceholder ? (privacy ? DEFAULT_PRIVACY_CONTENT : DEFAULT_TERMS_CONTENT) : rawText
             return (
               <section className="section" key={key}>
-                <div className="wrap legal-copy">
-                  <span className="eyebrow">{data.subheading || 'Legal Information'}</span>
-                  <h2>{data.heading || (privacy ? 'Privacy Policy' : 'Terms & Conditions')}</h2>
+                <div className="wrap legal-copy" style={{ maxWidth: '760px', margin: '0 auto', padding: '24px 0' }}>
+                  <h2 style={{ fontSize: 'clamp(2rem, 4vw, 2.75rem)', fontWeight: 700, marginBottom: '16px' }}>
+                    {data.heading || (privacy ? 'Privacy Policy' : 'Terms & Conditions')}
+                  </h2>
                   {renderFormattedLegalContent(contentToRender)}
                 </div>
               </section>
