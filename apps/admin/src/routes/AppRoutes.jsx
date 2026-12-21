@@ -13,6 +13,7 @@ import BrandLogoPage from '../pages/settings/BrandLogoPage';
 import SettingsPage from '../pages/settings/SettingsPage';
 import InquiriesPage from '../pages/inquiries/InquiriesPage';
 import ProjectsManagerPage from '../pages/projects/ProjectsManagerPage';
+import ProjectsPageEditor from '../pages/projects/ProjectsPageEditor';
 import TestimonialsAndFaqsPage from '../pages/testimonials/TestimonialsAndFaqsPage';
 import NavigationMenusPage from '../pages/navigation/NavigationMenusPage';
 import VersionHistoryPage from '../pages/history/VersionHistoryPage';
@@ -64,6 +65,14 @@ export default function AppRoutes() {
           element={
             <ProtectedRoute permission="pages.view">
               <PagesListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="pages/projects"
+          element={
+            <ProtectedRoute permission="pages.view">
+              <ProjectsPageEditor />
             </ProtectedRoute>
           }
         />
