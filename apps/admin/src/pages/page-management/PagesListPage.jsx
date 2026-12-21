@@ -1500,7 +1500,20 @@ export default function PagesListPage() {
                           <ImageFieldControl
                             label="Section Image"
                             value={currentImg}
-                            onChange={(url) => handleSectionFieldChange(idx, imgField, url)}
+                            onChange={(url) => {
+                              const nextSections = [...(activePage.sections || [])];
+                              const target = { ...(nextSections[idx] || {}) };
+                              const nextData = { ...(target.data || target.section_data || {}), [imgField]: url };
+                              if (!url) {
+                                if (nextData.backgroundImage !== undefined) nextData.backgroundImage = '';
+                                if (nextData.imageUrl !== undefined) nextData.imageUrl = '';
+                                if (nextData.image !== undefined) nextData.image = '';
+                              }
+                              target.data = nextData;
+                              target.section_data = nextData;
+                              nextSections[idx] = target;
+                              mutateActivePage({ ...activePage, sections: nextSections });
+                            }}
                           />
                         )}
 
