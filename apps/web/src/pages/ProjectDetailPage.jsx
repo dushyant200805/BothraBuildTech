@@ -108,7 +108,7 @@ export default function ProjectDetailPage() {
   }
 
   return (
-    <>
+    <div style={bgColorStyle(project.bgColor)}>
       <div className="project-detail-hero-wrap" style={{ position: 'relative', minHeight: '800px' }}>
         <Splide
           options={{
@@ -138,7 +138,7 @@ export default function ProjectDetailPage() {
       </div>
 
       {/* Section 2: About the Project */}
-      <section className="section" style={bgColorStyle(project.bgColor)}>
+      <section className="section">
         <div className="wrap" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '40px', alignItems: 'center' }}>
           <div>
             <img
@@ -175,7 +175,7 @@ export default function ProjectDetailPage() {
 
       {/* Section 3: Infrastructure */}
       {(project.infrastructureImage || project.infrastructureDescription || slides[1]?.image) && (
-        <section className="section" style={{ paddingTop: 0, ...bgColorStyle(project.bgColor) }}>
+        <section className="section" style={{ paddingTop: 0 }}>
           <div className="wrap" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '40px', alignItems: 'center' }}>
             <div>
               <span className="eyebrow">INFRASTRUCTURE</span>
@@ -246,7 +246,7 @@ export default function ProjectDetailPage() {
         />
       )}
 
-      <section className="section" style={{ paddingTop: 0, ...bgColorStyle(project.bgColor) }}>
+      <section className="section" style={{ paddingTop: 0 }}>
         <div className="wrap detail-layout">
           <div>
             {typeof (project.details || project.content) === 'string' && (project.details || project.content).trim() && (
@@ -357,6 +357,6 @@ export default function ProjectDetailPage() {
           </aside>
         </div>
       </section>
-    </>
+    </div>
   )
 }
