@@ -2691,14 +2691,21 @@ export default function PagesListPage() {
                         sec_group: '/architecture-geometric-facade.jpg',
                       };
                       const imgField = data.backgroundImage !== undefined ? 'backgroundImage' : 'imageUrl';
-                      const currentImg = data.backgroundImage || data.imageUrl || data.image || defaultImgMap[secId] || '';
+                      const explicitImg =
+                        data.backgroundImage !== undefined
+                          ? data.backgroundImage
+                          : data.imageUrl !== undefined
+                            ? data.imageUrl
+                            : data.image;
+                      const currentImg = explicitImg !== undefined ? explicitImg : (defaultImgMap[secId] || '');
                       const hasSecondaryImg =
                         data.secondaryImageUrl !== undefined ||
                         secId === 'sec_home_intro' ||
                         secId === 'sec_intro';
                       const secondaryImg =
-                        data.secondaryImageUrl ||
-                        (secId === 'sec_home_intro' || secId === 'sec_intro' ? '/blue-glass-tower-angle.jpg' : '');
+                        data.secondaryImageUrl !== undefined
+                          ? data.secondaryImageUrl
+                          : (secId === 'sec_home_intro' || secId === 'sec_intro' ? '/blue-glass-tower-angle.jpg' : '');
                       const supportsImage =
                         Boolean(currentImg) ||
                         hasSecondaryImg ||
@@ -2712,7 +2719,20 @@ export default function PagesListPage() {
                           <ImageFieldControl
                             label={data.heading || data.title || section.label || `Section ${idx + 1} Image`}
                             value={currentImg}
-                            onChange={(url) => handleSectionFieldChange(idx, imgField, url)}
+                            onChange={(url) => {
+                              const nextSections = [...(activePage.sections || [])];
+                              const target = { ...(nextSections[idx] || {}) };
+                              const nextData = { ...(target.data || target.section_data || {}), [imgField]: url };
+                              if (!url) {
+                                if (nextData.backgroundImage !== undefined) nextData.backgroundImage = '';
+                                if (nextData.imageUrl !== undefined) nextData.imageUrl = '';
+                                if (nextData.image !== undefined) nextData.image = '';
+                              }
+                              target.data = nextData;
+                              target.section_data = nextData;
+                              nextSections[idx] = target;
+                              mutateActivePage({ ...activePage, sections: nextSections });
+                            }}
                           />
                           {hasSecondaryImg && (
                             <ImageFieldControl
