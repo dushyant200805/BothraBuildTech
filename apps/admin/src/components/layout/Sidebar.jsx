@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -25,7 +25,8 @@ import {
   FileText,
 } from 'lucide-react';
 import authService from '../../services/authService';
-import { getPublicWebsiteUrl } from '../../utils/url';
+import apiClient from '../../services/apiClient';
+import { getPublicWebsiteUrl, resolveImageUrl } from '../../utils/url';
 
 export default function Sidebar({
   isOpen,
@@ -34,6 +35,34 @@ export default function Sidebar({
   onToggleCollapse: propOnToggleCollapse,
 }) {
   const location = useLocation();
+  const [brandLogoUrl, setBrandLogoUrl] = useState(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem('bothra_site_branding') || '{}');
+      return stored.logoDarkImageUrl || stored.logoImageUrl || '';
+    } catch {
+      return '';
+    }
+  });
+  const [logoError, setLogoError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get('/public/settings')
+      .then((res) => {
+        if (!active || !res?.success || !res?.data) return;
+        const b = res.data.site_branding || res.data.branding || res.data;
+        const url = b?.logoDarkImageUrl || b?.logoImageUrl || '';
+        if (url) {
+          setBrandLogoUrl(url);
+          setLogoError(false);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const [internalCollapsed, setInternalCollapsed] = useState(false);
   const isCollapsed = propIsCollapsed !== undefined ? propIsCollapsed : internalCollapsed;
   const toggleCollapse = propOnToggleCollapse || (() => setInternalCollapsed(!internalCollapsed));
@@ -127,17 +156,28 @@ export default function Sidebar({
           {!isCollapsed ? (
             <>
               <div className="flex items-center gap-2.5 overflow-hidden">
-                <span className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
-                  B
-                </span>
-                <div className="truncate">
-                  <span className="block text-sm font-bold tracking-tight text-white leading-none">
-                    BothraBuildTech
-                  </span>
-                  <span className="block text-[11px] font-medium text-slate-400 mt-0.5">
-                    CMS Panel
-                  </span>
-                </div>
+                {brandLogoUrl && !logoError ? (
+                  <img
+                    src={resolveImageUrl(brandLogoUrl)}
+                    alt="BothraBuildTech"
+                    onError={() => setLogoError(true)}
+                    className="h-9 w-auto max-w-[140px] object-contain shrink-0"
+                  />
+                ) : (
+                  <>
+                    <span className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
+                      B
+                    </span>
+                    <div className="truncate">
+                      <span className="block text-sm font-bold tracking-tight text-white leading-none">
+                        BothraBuildTech
+                      </span>
+                      <span className="block text-[11px] font-medium text-slate-400 mt-0.5">
+                        CMS Panel
+                      </span>
+                    </div>
+                  </>
+                )}
               </div>
               <button
                 type="button"
@@ -155,7 +195,16 @@ export default function Sidebar({
               className="group relative w-10 h-10 rounded-xl bg-blue-600 hover:bg-blue-500 flex items-center justify-center text-white font-bold text-base transition-all"
               title="Expand Sidebar"
             >
-              <span>B</span>
+              {brandLogoUrl && !logoError ? (
+                <img
+                  src={resolveImageUrl(brandLogoUrl)}
+                  alt="BothraBuildTech"
+                  onError={() => setLogoError(true)}
+                  className="w-7 h-7 object-contain"
+                />
+              ) : (
+                <span>B</span>
+              )}
               <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-[#0F1B33] border border-slate-700 flex items-center justify-center text-blue-400">
                 <PanelLeftOpen className="w-2.5 h-2.5" />
               </span>
