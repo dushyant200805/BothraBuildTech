@@ -152,7 +152,7 @@ export default function Sidebar({
         } ${isCollapsed ? 'lg:w-20' : 'lg:w-64'} w-64`}
       >
         {/* Brand Header */}
-        <div className={`h-16 flex items-center border-b border-slate-800/80 ${isCollapsed ? 'justify-center px-2' : 'justify-between px-4'}`}>
+        <div className={`h-20 flex items-center border-b border-slate-800/80 ${isCollapsed ? 'justify-center px-2' : 'justify-between px-4'}`}>
           {!isCollapsed ? (
             <>
               <div className="flex items-center gap-2.5 overflow-hidden">
@@ -161,7 +161,7 @@ export default function Sidebar({
                     src={resolveImageUrl(brandLogoUrl)}
                     alt="BothraBuildTech"
                     onError={() => setLogoError(true)}
-                    className="h-9 w-auto max-w-[140px] object-contain shrink-0"
+                    className="h-[65px] w-auto max-w-[175px] object-contain shrink-0"
                   />
                 ) : (
                   <>
