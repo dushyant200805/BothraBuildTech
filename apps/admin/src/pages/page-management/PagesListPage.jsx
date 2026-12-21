@@ -838,12 +838,12 @@ export default function PagesListPage() {
 
       const restoredSnapshot = res.data?.snapshot || version.snapshot || version;
       if (restoredSnapshot) {
-        const payload = {
+        const payload = normalizePage({
           ...restoredSnapshot,
           id: activePage.id,
           slug: activePage.slug,
           updatedAt: new Date().toISOString(),
-        };
+        });
 
         // Update database
         await pagesService.updatePage(activePage.id, payload);

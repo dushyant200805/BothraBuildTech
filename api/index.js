@@ -214,9 +214,7 @@ function authenticateAdmin(req, res, next) {
     req.user = decoded;
     next();
   } catch (err) {
-    // Graceful fallback for local offline admin sessions
-    req.user = { id: 'admin_local', role: 'super_admin', email: 'admin@bothrabuildtech.com' };
-    next();
+    return res.status(401).json({ success: false, message: 'Invalid or expired token. Please log in again.' });
   }
 }
 
@@ -350,7 +348,7 @@ app.put('/api/v1/admin/profile', authenticateAdmin, async (req, res) => {
     if (phone !== undefined) user.phone = String(phone).trim();
     if (designation) user.role_name = String(designation).trim();
     users[idx] = user;
-    saveLocalItems('users', users);
+    setLocalItems('users', users);
 
     return res.json({
       success: true,
@@ -458,31 +456,32 @@ app.get(['/api/v1/public/projects/:slug', '/api/v1/projects/:slug'], async (req,
 // Founders & Leadership
 app.get(['/api/v1/public/founders', '/api/v1/founders'], async (req, res) => {
   try {
+    const FoundersMod = await getCollection('pages');
+    if (FoundersMod) {
+      const foundersPage = await FoundersMod.findOne({ id: 'pg_founders' });
+      if (foundersPage) {
+        const gridSection = foundersPage.sections?.find((s) => s.id === 'sec_fnd_grid' || s.type === 'founders');
+        if (gridSection?.data?.founders?.length) {
+          return res.json({ success: true, data: gridSection.data.founders });
+        }
+      }
+    }
+
+    const pages = getLocalItems('pages');
+    const foundersPage = pages.find((p) => p.id === 'pg_founders');
+    if (foundersPage) {
+      const gridSection = foundersPage.sections?.find((s) => s.id === 'sec_fnd_grid' || s.type === 'founders' || s.section_type === 'founders');
+      const sectionData = gridSection?.data || gridSection?.section_data;
+      if (sectionData?.founders?.length) {
+        return res.json({ success: true, data: sectionData.founders });
+      }
+    }
+
     const defaultFounders = [
-      {
-        name: 'Shri M. C. Bothra',
-        designation: 'Founder & Chairman Emeritus',
-        image_url: '/owner-1.jpg',
-        biography: 'Pioneered Bothra Buildtech with a vision for enduring Rajasthan architectural excellence and structural integrity.',
-      },
-      {
-        name: 'Rajesh Bothra',
-        designation: 'Managing Director',
-        image_url: '/owner-2.jpg',
-        biography: 'Leading strategic expansion, commercial high-rises, and institutional partnerships across western India.',
-      },
-      {
-        name: 'Amit Bothra',
-        designation: 'Director - Infrastructure & Projects',
-        image_url: '/owner-3.jpg',
-        biography: 'Directing on-site engineering, turnkey EPC operations, and sustainable structural frameworks.',
-      },
-      {
-        name: 'Ankit Bothra',
-        designation: 'Director - Finance & Business Strategy',
-        image_url: '/owner-4.jpg',
-        biography: 'Stewarding capital allocation, joint ventures, and sustainable corporate governance.',
-      },
+      { name: 'Shri M. C. Bothra', designation: 'Founder & Chairman Emeritus', image_url: '/owner-1.jpg', biography: 'Pioneered Bothra Buildtech with a vision for enduring Rajasthan architectural excellence and structural integrity.' },
+      { name: 'Rajesh Bothra', designation: 'Managing Director', image_url: '/owner-2.jpg', biography: 'Leading strategic expansion, commercial high-rises, and institutional partnerships across western India.' },
+      { name: 'Amit Bothra', designation: 'Director - Infrastructure & Projects', image_url: '/owner-3.jpg', biography: 'Directing on-site engineering, turnkey EPC operations, and sustainable structural frameworks.' },
+      { name: 'Ankit Bothra', designation: 'Director - Finance & Business Strategy', image_url: '/owner-4.jpg', biography: 'Stewarding capital allocation, joint ventures, and sustainable corporate governance.' },
     ];
     return res.json({ success: true, data: defaultFounders });
   } catch (err) {
@@ -529,9 +528,11 @@ app.get('/api/v1/public/pages/:slug', async (req, res) => {
     const PageMod = await getCollection('pages');
     if (PageMod) {
       const page = await PageMod.findOne({ slug });
+      if (page && page.status && page.status !== 'published') return res.status(404).json({ success: false, message: 'Page not found' });
       if (page) return res.json({ success: true, data: page });
     } else {
       const page = getLocalItems('pages').find((p) => p.slug === slug || (slug === 'home' && (p.path === '/' || p.id === 'page_1' || p.id === 'pg_home')));
+      if (page && page.status && page.status !== 'published') return res.status(404).json({ success: false, message: 'Page not found' });
       if (page) return res.json({ success: true, data: page });
     }
     return res.status(404).json({ success: false, message: 'Page not found' });
@@ -1236,9 +1237,13 @@ app.post('/api/v1/admin/pages/:id/sections', authenticateAdmin, async (req, res)
     const newSection = {
       id: 'sec_' + Date.now(),
       type,
+      section_type: type,
       order: order !== undefined ? order : 99,
+      display_order: order !== undefined ? order : 99,
       isVisible: true,
+      is_enabled: true,
       data: data || {},
+      section_data: data || {},
     };
 
     const PageMod = await getCollection('pages');
@@ -1268,7 +1273,10 @@ app.post('/api/v1/admin/pages/:id/sections', authenticateAdmin, async (req, res)
 app.put('/api/v1/admin/pages/:id/sections/:sectionId', authenticateAdmin, async (req, res) => {
   try {
     const { id, sectionId } = req.params;
-    const { data, isVisible, order } = req.body;
+    const { data, section_data, isVisible, is_enabled, order, display_order } = req.body;
+    const resolvedData = data !== undefined ? data : section_data;
+    const resolvedVisible = isVisible !== undefined ? isVisible : is_enabled;
+    const resolvedOrder = order !== undefined ? order : display_order;
 
     const PageMod = await getCollection('pages');
     if (PageMod) {
@@ -1276,9 +1284,9 @@ app.put('/api/v1/admin/pages/:id/sections/:sectionId', authenticateAdmin, async 
       if (!page) return res.status(404).json({ success: false, message: 'Page not found' });
       const sec = page.sections.find((s) => s.id === sectionId);
       if (!sec) return res.status(404).json({ success: false, message: 'Section not found' });
-      if (data !== undefined) sec.data = data;
-      if (isVisible !== undefined) sec.isVisible = isVisible;
-      if (order !== undefined) sec.order = order;
+      if (resolvedData !== undefined) { sec.data = resolvedData; sec.section_data = resolvedData; }
+      if (resolvedVisible !== undefined) { sec.isVisible = resolvedVisible; sec.is_enabled = resolvedVisible; }
+      if (resolvedOrder !== undefined) { sec.order = resolvedOrder; sec.display_order = resolvedOrder; }
       await page.save();
       return res.json({ success: true, data: page, message: 'Section updated successfully' });
     }
@@ -1288,9 +1296,9 @@ app.put('/api/v1/admin/pages/:id/sections/:sectionId', authenticateAdmin, async 
     if (!page) return res.status(404).json({ success: false, message: 'Page not found' });
     const sec = page.sections?.find((s) => s.id === sectionId);
     if (!sec) return res.status(404).json({ success: false, message: 'Section not found' });
-    if (data !== undefined) sec.data = data;
-    if (isVisible !== undefined) sec.isVisible = isVisible;
-    if (order !== undefined) sec.order = order;
+    if (resolvedData !== undefined) { sec.data = resolvedData; sec.section_data = resolvedData; }
+    if (resolvedVisible !== undefined) { sec.isVisible = resolvedVisible; sec.is_enabled = resolvedVisible; }
+    if (resolvedOrder !== undefined) { sec.order = resolvedOrder; sec.display_order = resolvedOrder; }
     setLocalItems('pages', list);
     return res.json({ success: true, data: page, message: 'Section updated successfully' });
   } catch (err) {

@@ -79,7 +79,7 @@ export async function apiRequest(endpoint, options = {}) {
       };
     }
   } catch (err) {
-    // Network / serverless offline - handled by resilient store fallback below
+    console.warn(`[CMS] API unreachable for ${endpoint}. Using localStorage fallback — changes will NOT sync to the public website until the API server is running.`);
   }
 
   // ==========================================

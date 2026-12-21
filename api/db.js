@@ -85,7 +85,11 @@ export function saveLocalStore(data) {
     fs.writeFileSync(STORE_PATH, JSON.stringify(data, null, 2), 'utf-8');
     return true;
   } catch (err) {
-    console.error('Error saving local store:', err);
+    if (err.code === 'EROFS' || err.code === 'EACCES') {
+      console.warn('Local store write failed (read-only filesystem). Configure MONGODB_URI or POSTGRES_URL for persistent storage on serverless platforms.');
+    } else {
+      console.error('Error saving local store:', err);
+    }
     return false;
   }
 }

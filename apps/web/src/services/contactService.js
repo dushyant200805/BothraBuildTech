@@ -11,15 +11,14 @@ export const contactService = {
         this.saveLocalInquiry(data);
         return res;
       }
-    } catch {}
-
-    // Resilient local persistence for client demo/offline/Vercel static execution
-    const saved = this.saveLocalInquiry(data);
-    return {
-      success: true,
-      message: 'Thank you! Your inquiry has been registered with our relationship desk.',
-      data: saved,
-    };
+    } catch {
+      this.saveLocalInquiry(data);
+      return {
+        success: false,
+        offline: true,
+        message: 'Our server is currently unreachable. Your inquiry has been saved locally and will be submitted when connectivity is restored. Please try again later or contact us directly.',
+      };
+    }
   },
 
   saveLocalInquiry(data) {

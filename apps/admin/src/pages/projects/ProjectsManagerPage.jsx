@@ -13,6 +13,8 @@ const EMPTY_FORM = {
   slug: '',
   status: 'Ongoing',
   category: 'Commercial',
+  published: true,
+  featured: false,
   location: '',
   year: '',
   area: '',
@@ -41,6 +43,8 @@ function normalizeProject(p) {
     slug: p.slug || '',
     status: p.status || 'Ongoing',
     category: p.category || 'Commercial',
+    published: p.published !== undefined ? p.published : (p.publicationStatus === 'published' || true),
+    featured: p.featured || false,
     location: p.location || '',
     year: p.year || '',
     area: p.area || '',
@@ -206,6 +210,8 @@ export default function ProjectsManagerPage() {
       slug: form.slug.trim(),
       status: form.status,
       category: form.category,
+      published: form.published,
+      featured: form.featured,
       location: form.location.trim(),
       year: form.year.trim(),
       area: form.area.trim(),
@@ -478,6 +484,27 @@ export default function ProjectsManagerPage() {
                 placeholder="e.g. Jaipur"
               />
             </div>
+          </div>
+
+          <div className="flex items-center gap-6 py-1">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.published}
+                onChange={(e) => handleChange('published', e.target.checked)}
+                className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span className="text-sm font-medium text-slate-700">Published on website</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.featured}
+                onChange={(e) => handleChange('featured', e.target.checked)}
+                className="w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+              />
+              <span className="text-sm font-medium text-slate-700">Featured project</span>
+            </label>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
