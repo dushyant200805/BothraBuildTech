@@ -34,6 +34,7 @@ const EMPTY_FORM = {
   infrastructureImage: '',
   locationAddress: '',
   googleMapUrl: '',
+  bgColor: '',
 };
 
 function normalizeProject(p) {
@@ -64,6 +65,7 @@ function normalizeProject(p) {
     infrastructureImage: p.infrastructureImage || '',
     locationAddress: p.locationAddress || p.location || '',
     googleMapUrl: p.googleMapUrl || '',
+    bgColor: p.bgColor || '',
   };
 }
 
@@ -241,6 +243,7 @@ export default function ProjectsManagerPage() {
       infrastructureImage: form.infrastructureImage.trim(),
       locationAddress: form.locationAddress.trim() || form.location.trim(),
       googleMapUrl: form.googleMapUrl.trim(),
+      bgColor: form.bgColor || '',
     };
 
     try {
@@ -302,11 +305,11 @@ export default function ProjectsManagerPage() {
     <div className="p-6 max-w-7xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <Building className="w-6 h-6 text-indigo-600" />
             Project Details Manager
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
             Edit project overview, specifications, features, tags, and full details content.
           </p>
         </div>
@@ -340,7 +343,7 @@ export default function ProjectsManagerPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Project List & Status Display Order */}
         <div className="lg:col-span-4 space-y-6">
-        <div className="bg-white border border-slate-200 rounded-xl p-4 h-fit">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 h-fit">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 px-2">
             Projects ({projects.length})
           </h2>
@@ -358,8 +361,8 @@ export default function ProjectsManagerPage() {
                     onClick={() => handleSelect(proj)}
                     className={`w-full text-left px-3 py-2.5 rounded-lg transition-colors border ${
                       active
-                        ? 'bg-indigo-50 border-indigo-200 text-indigo-900'
-                        : 'bg-white border-transparent hover:bg-slate-50 text-slate-700'
+                        ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-200'
+                        : 'bg-white dark:bg-slate-900 border-transparent hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     <div className="font-medium text-sm truncate">{proj.name || proj.title}</div>
@@ -375,7 +378,7 @@ export default function ProjectsManagerPage() {
         </div>
 
         {/* Category Display Order */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 h-fit">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 h-fit">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1 px-1">
             Projects Display Order
           </h2>
@@ -386,11 +389,11 @@ export default function ProjectsManagerPage() {
             {statusOrder.map((status, idx) => (
               <div
                 key={status}
-                className="flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/70"
+                className="flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50"
               >
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-indigo-600 w-4">{idx + 1}.</span>
-                  <span className="text-sm font-medium text-slate-800">{status}</span>
+                  <span className="text-sm font-medium text-slate-800 dark:text-slate-200">{status}</span>
                 </div>
                 <div className="flex items-center gap-1">
                   <button
@@ -421,27 +424,27 @@ export default function ProjectsManagerPage() {
         {/* Right: Project Editor Form */}
         <form
           onSubmit={handleSave}
-          className="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-6 space-y-5"
+          className="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Project Name *</label>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Project Name *</label>
               <input
                 type="text"
                 value={form.name}
                 onChange={(e) => handleChange('name', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 placeholder="e.g. Bothra Horizon Tower"
                 required
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">URL Slug *</label>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">URL Slug *</label>
               <input
                 type="text"
                 value={form.slug}
                 onChange={(e) => handleChange('slug', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 placeholder="e.g. bothra-horizon-tower"
                 required
               />
@@ -450,11 +453,11 @@ export default function ProjectsManagerPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Status</label>
               <select
                 value={form.status}
                 onChange={(e) => handleChange('status', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
                 <option value="Completed">Completed</option>
                 <option value="Ongoing">Ongoing</option>
@@ -462,11 +465,11 @@ export default function ProjectsManagerPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Category</label>
               <select
                 value={form.category}
                 onChange={(e) => handleChange('category', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
                 <option value="Commercial">Commercial</option>
                 <option value="Residential">Residential</option>
@@ -475,12 +478,12 @@ export default function ProjectsManagerPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Location</label>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Location</label>
               <input
                 type="text"
                 value={form.location}
                 onChange={(e) => handleChange('location', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 placeholder="e.g. Jaipur"
               />
             </div>
@@ -494,7 +497,7 @@ export default function ProjectsManagerPage() {
                 onChange={(e) => handleChange('published', e.target.checked)}
                 className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
               />
-              <span className="text-sm font-medium text-slate-700">Published on website</span>
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Published on website</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -503,28 +506,28 @@ export default function ProjectsManagerPage() {
                 onChange={(e) => handleChange('featured', e.target.checked)}
                 className="w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
               />
-              <span className="text-sm font-medium text-slate-700">Featured project</span>
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Featured project</span>
             </label>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Development Area</label>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Development Area</label>
               <input
                 type="text"
                 value={form.area}
                 onChange={(e) => handleChange('area', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="e.g. 420,000 sq.ft."
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Timeline / Year</label>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Timeline / Year</label>
               <input
                 type="text"
                 value={form.year}
                 onChange={(e) => handleChange('year', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="e.g. 2025"
               />
             </div>
@@ -538,56 +541,92 @@ export default function ProjectsManagerPage() {
           />
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Tagline</label>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+              Project Page Background Color
+            </label>
+            <div className="flex items-center gap-3">
+              <input
+                type="color"
+                value={form.bgColor || '#ffffff'}
+                onChange={(e) => handleChange('bgColor', e.target.value)}
+                className="w-10 h-10 rounded-lg border border-slate-300 dark:border-slate-700 cursor-pointer p-0.5"
+              />
+              <input
+                type="text"
+                value={form.bgColor}
+                onChange={(e) => handleChange('bgColor', e.target.value)}
+                className="flex-1 px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="#ffffff or rgb(255,255,255)"
+              />
+              {form.bgColor && (
+                <button
+                  type="button"
+                  onClick={() => handleChange('bgColor', '')}
+                  className="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            {form.bgColor && (
+              <div
+                className="mt-2 h-6 rounded-lg border border-slate-200 dark:border-slate-700"
+                style={{ backgroundColor: form.bgColor }}
+              />
+            )}
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Tagline</label>
             <input
               type="text"
               value={form.tagline}
               onChange={(e) => handleChange('tagline', e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
               placeholder="e.g. Grade-A Corporate Headquarters"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Short Overview Description</label>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Short Overview Description</label>
             <textarea
               rows={3}
               value={form.description}
               onChange={(e) => handleChange('description', e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
               placeholder="Brief overview shown at the top of the project page..."
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                 Key Highlights & Features (one per line)
               </label>
               <textarea
                 rows={4}
                 value={form.featuresText}
                 onChange={(e) => handleChange('featuresText', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 placeholder="LEED Gold standard efficiency&#10;Column-free flexible floorplates"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                 Tags (comma-separated)
               </label>
               <textarea
                 rows={4}
                 value={form.tagsText}
                 onChange={(e) => handleChange('tagsText', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 placeholder="Commercial, LEED Gold, Jaipur, Smart Building"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
               Project Details Content (supports ### Headings and - Bullet points)
             </label>
             <textarea
@@ -599,8 +638,8 @@ export default function ProjectsManagerPage() {
             />
           </div>
 
-          <div className="pt-4 border-t border-slate-200 space-y-4">
-            <h3 className="text-sm font-bold text-slate-900">Project Details Page Sections</h3>
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-700 space-y-4">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Project Details Page Sections</h3>
 
             <div>
               <div className="flex items-center justify-between gap-3 mb-2">
@@ -697,12 +736,12 @@ export default function ProjectsManagerPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">About Section Heading</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">About Section Heading</label>
                 <input
                   type="text"
                   value={form.aboutHeading}
                   onChange={(e) => handleChange('aboutHeading', e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
                   placeholder="Modern Living, Greater Tomorrow"
                 />
               </div>
@@ -714,24 +753,24 @@ export default function ProjectsManagerPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">About Section Description</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">About Section Description</label>
               <textarea
                 rows={2}
                 value={form.aboutDescription}
                 onChange={(e) => handleChange('aboutDescription', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
                 placeholder="Project introduction copy..."
               />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Infrastructure Heading</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">Infrastructure Heading</label>
                 <input
                   type="text"
                   value={form.infrastructureHeading}
                   onChange={(e) => handleChange('infrastructureHeading', e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
                   placeholder="World-Class Infrastructure"
                 />
               </div>
@@ -743,41 +782,41 @@ export default function ProjectsManagerPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Infrastructure Description</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">Infrastructure Description</label>
               <textarea
                 rows={2}
                 value={form.infrastructureDescription}
                 onChange={(e) => handleChange('infrastructureDescription', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
                 placeholder="Describe infrastructure and amenities..."
               />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Map Location Address</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">Map Location Address</label>
                 <input
                   type="text"
                   value={form.locationAddress}
                   onChange={(e) => handleChange('locationAddress', e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
                   placeholder="Full project address"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Google Map Location (Embed URL or Place Link)</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">Google Map Location (Embed URL or Place Link)</label>
                 <input
                   type="text"
                   value={form.googleMapUrl}
                   onChange={(e) => handleChange('googleMapUrl', e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
                   placeholder="https://www.google.com/maps/embed?..."
                 />
               </div>
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-4 border-t border-slate-200">
+          <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-700">
             {selectedId !== 'new' ? (
               <button
                 type="button"

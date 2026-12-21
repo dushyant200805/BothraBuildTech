@@ -149,7 +149,7 @@ export default function AppRoutes() {
         <Route path="about-us" element={<Navigate to="/pages/about-us" replace />} />
         <Route path="services" element={<Navigate to="/pages/home" replace />} />
         <Route path="pages/services" element={<Navigate to="/pages/home" replace />} />
-        <Route path="projects" element={<Navigate to="/pages/projects" replace />} />
+        {/* projects route is on line 59 — no redirect needed */}
         <Route path="companies" element={<Navigate to="/pages/other-businesses" replace />} />
         <Route path="founders" element={<Navigate to="/pages/founders" replace />} />
         <Route path="businesses" element={<Navigate to="/pages/other-businesses" replace />} />

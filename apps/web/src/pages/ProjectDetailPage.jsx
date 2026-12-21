@@ -10,6 +10,7 @@ import TestimonialMarquee from '../components/sections/TestimonialMarquee.jsx'
 import { projects } from '../data/projects.js'
 import apiClient from '../services/apiClient.js'
 import { normalizeImageField } from '../utils/url.js'
+import { bgColorStyle } from '../utils/color.js'
 
 export default function ProjectDetailPage() {
   const { slug } = useParams()
@@ -137,7 +138,7 @@ export default function ProjectDetailPage() {
       </div>
 
       {/* Section 2: About the Project */}
-      <section className="section">
+      <section className="section" style={bgColorStyle(project.bgColor)}>
         <div className="wrap" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '40px', alignItems: 'center' }}>
           <div>
             <img
@@ -174,7 +175,7 @@ export default function ProjectDetailPage() {
 
       {/* Section 3: Infrastructure */}
       {(project.infrastructureImage || project.infrastructureDescription || slides[1]?.image) && (
-        <section className="section" style={{ paddingTop: 0 }}>
+        <section className="section" style={{ paddingTop: 0, ...bgColorStyle(project.bgColor) }}>
           <div className="wrap" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '40px', alignItems: 'center' }}>
             <div>
               <span className="eyebrow">INFRASTRUCTURE</span>
@@ -245,7 +246,7 @@ export default function ProjectDetailPage() {
         />
       )}
 
-      <section className="section" style={{ paddingTop: 0 }}>
+      <section className="section" style={{ paddingTop: 0, ...bgColorStyle(project.bgColor) }}>
         <div className="wrap detail-layout">
           <div>
             {typeof (project.details || project.content) === 'string' && (project.details || project.content).trim() && (
