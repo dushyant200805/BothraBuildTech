@@ -24,6 +24,7 @@ export async function apiRequest(endpoint, options = {}) {
   const timeoutId = setTimeout(() => controller.abort(), 20000);
 
   const config = {
+    cache: !options.method || options.method.toUpperCase() === 'GET' ? 'no-store' : undefined,
     headers: {
       'Accept': 'application/json',
       'Content-Type': 'application/json',

@@ -1075,10 +1075,13 @@ app.get('/api/v1/admin/pages/:id/versions', authenticateAdmin, async (req, res) 
     const { id } = req.params;
     const VerMod = await getCollection('versions');
     if (VerMod) {
-      const versions = await VerMod.find({ pageId: id }).sort({ versionNumber: -1 });
+      const versions = await VerMod.find({ pageId: id }).sort({ versionNumber: -1 }).limit(15);
       return res.json({ success: true, data: versions });
     }
-    const versions = (getLocalItems('versions') || []).filter((v) => v.pageId === id).sort((a, b) => b.versionNumber - a.versionNumber);
+    const versions = (getLocalItems('versions') || [])
+      .filter((v) => v.pageId === id)
+      .sort((a, b) => b.versionNumber - a.versionNumber)
+      .slice(0, 15);
     return res.json({ success: true, data: versions });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

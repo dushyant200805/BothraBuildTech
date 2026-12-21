@@ -748,16 +748,7 @@ export default function PagesListPage() {
       const res = await pagesService.updatePage(activePage.id, payload);
 
       if (res && res.success !== false && (res.success || res.data)) {
-        // 2. Automatically record recoverable version snapshot
-        await pagesService.createVersion(activePage.id, {
-          snapshot: payload,
-          status: targetStatus,
-          summary: summary || (targetStatus === 'draft' ? 'Saved draft revision' : 'Published content revision'),
-          changes: changes || [],
-          author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
-        });
-
-        // 3. Update local pages list & dispatch live event for frontend
+        // 2. Update local pages list & dispatch live event for frontend immediately
         const updatedPages = pages.map((p) => (p.id === activePage.id ? payload : p));
         setPages(updatedPages);
         setActivePage(payload);
@@ -770,14 +761,27 @@ export default function PagesListPage() {
           window.dispatchEvent(new CustomEvent('bothra_cms_update', { detail: { key: 'pages', items: updatedPages } }));
         } catch {}
 
-        // Reload version history list
-        await loadVersions(activePage.id);
-
         setStatusMessage({
           type: 'success',
           text: targetStatus === 'draft' ? 'Draft saved successfully.' : 'Page published live to public website!',
         });
         setTimeout(() => setStatusMessage(null), 3500);
+
+        // 3. Record recoverable version snapshot in the background (non-blocking)
+        pagesService
+          .createVersion(activePage.id, {
+            snapshot: payload,
+            status: targetStatus,
+            summary: summary || (targetStatus === 'draft' ? 'Saved draft revision' : 'Published content revision'),
+            changes: changes || [],
+            author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
+          })
+          .then((verRes) => {
+            if (verRes?.success && verRes?.data) {
+              setVersions((prev) => [verRes.data, ...(Array.isArray(prev) ? prev : [])].slice(0, 15));
+            }
+          })
+          .catch((verErr) => console.warn('Background version snapshot failed:', verErr));
       } else {
         setStatusMessage({
           type: 'error',
