@@ -1631,7 +1631,7 @@ export default function PagesListPage() {
                             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Description</label>
                             <textarea
                               rows={6}
-                              value={data.description ?? data.content ?? data.subtitle ?? DEFAULT_HOME_SECTION_COPY[sec.id]?.description ?? ''}
+                              value={data.description ?? data.content ?? data.subtitle ?? DEFAULT_HOME_SECTION_COPY[section.id]?.description ?? ''}
                               onChange={(e) => {
                                 const val = e.target.value;
                                 const nextSections = [...(activePage.sections || [])];
