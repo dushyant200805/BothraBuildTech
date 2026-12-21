@@ -197,6 +197,14 @@ export default function HomePage() {
 
   // Active FAQs
   const activeFaqs = useMemo(() => {
+    const inlineFaqs = Array.isArray(faqSec.items) && faqSec.items.length > 0
+      ? faqSec.items
+      : (Array.isArray(faqSec.faqs) && faqSec.faqs.length > 0 ? faqSec.faqs : null);
+    if (inlineFaqs) {
+      return inlineFaqs
+        .filter((f) => f && (f.question || f.answer))
+        .map((f) => [f.question || '', f.answer || '']);
+    }
     if (faqSec.assignedAssetIds && Array.isArray(faqSec.assignedAssetIds) && dynamicAssets) {
       const assigned = faqSec.assignedAssetIds
         .map((id) => dynamicAssets.find((a) => a.id === id && a.isActive !== false))
@@ -208,7 +216,7 @@ export default function HomePage() {
       return dynamicFaqs.map((f) => [f.question, f.answer]);
     }
     return defaultFaqItems;
-  }, [faqSec.assignedAssetIds, dynamicAssets, dynamicFaqs]);
+  }, [faqSec.items, faqSec.faqs, faqSec.assignedAssetIds, dynamicAssets, dynamicFaqs]);
 
   // Active Testimonials
   const activeTestimonials = useMemo(() => {

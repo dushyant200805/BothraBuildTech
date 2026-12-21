@@ -1674,7 +1674,7 @@ export default function PagesListPage() {
                         const showButtonFields =
                           !isContactFormSec &&
                           !isTestimonialsSec &&
-                          (['hero', 'cta', 'text_image'].includes(rawType) || Boolean(data.buttonLabel || data.primaryBtnLabel));
+                          (['hero', 'cta', 'text_image', 'faq'].includes(rawType) || Boolean(data.buttonLabel || data.primaryBtnLabel));
                         const showDescriptionField = !isTestimonialsSec;
 
                         return (
@@ -2208,6 +2208,94 @@ export default function PagesListPage() {
                                               }}
                                               className="w-full text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white resize-none"
                                               placeholder="Step description..."
+                                            />
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
+
+                                {/* FAQ Accordion Items Editor (for FAQ sections) */}
+                                {rawType === 'faq' && (() => {
+                                  const defaultFaqSeed = [
+                                    {
+                                      question: 'Where can I find current project details?',
+                                      answer: 'Project names, locations and development status will be published here once verified.',
+                                    },
+                                    {
+                                      question: 'How can I contact Bothra Buildtech?',
+                                      answer: 'You can reach our team through the Contact page or via email at supportbothrabuildtech@gmail.com.',
+                                    },
+                                    {
+                                      question: 'Are the listed businesses part of the group?',
+                                      answer: 'Yes, Bothra International, Bothra Tea Company, and Bodhi International School are part of the broader Bothra Group ecosystem.',
+                                    },
+                                  ];
+                                  const faqItems = Array.isArray(data.items) && data.items.length > 0
+                                    ? data.items
+                                    : (Array.isArray(data.faqs) && data.faqs.length > 0 ? data.faqs : defaultFaqSeed);
+
+                                  return (
+                                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800/60 space-y-2.5">
+                                      <div className="flex items-center justify-between">
+                                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                          FAQ Accordion Items ({faqItems.length})
+                                        </label>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            const next = [...faqItems, { question: '', answer: '' }];
+                                            handleSectionFieldChange(idx, 'items', next);
+                                          }}
+                                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold border border-indigo-200/70 dark:border-indigo-800/50 hover:bg-indigo-100"
+                                        >
+                                          <Plus className="w-3 h-3" />
+                                          <span>Add Question</span>
+                                        </button>
+                                      </div>
+                                      <div className="space-y-2">
+                                        {faqItems.map((item, fIdx) => (
+                                          <div
+                                            key={fIdx}
+                                            className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 space-y-2"
+                                          >
+                                            <div className="flex items-center gap-2">
+                                              <input
+                                                type="text"
+                                                value={item.question || ''}
+                                                onChange={(e) => {
+                                                  const next = faqItems.map((q, i) =>
+                                                    i === fIdx ? { ...q, question: e.target.value } : q
+                                                  );
+                                                  handleSectionFieldChange(idx, 'items', next);
+                                                }}
+                                                placeholder="Question..."
+                                                className="flex-1 text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-semibold"
+                                              />
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  const next = faqItems.filter((_, i) => i !== fIdx);
+                                                  handleSectionFieldChange(idx, 'items', next);
+                                                }}
+                                                className="p-1.5 rounded text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                                                title="Remove question"
+                                              >
+                                                <Trash2 className="w-3.5 h-3.5" />
+                                              </button>
+                                            </div>
+                                            <textarea
+                                              rows={2}
+                                              value={item.answer || ''}
+                                              onChange={(e) => {
+                                                const next = faqItems.map((q, i) =>
+                                                  i === fIdx ? { ...q, answer: e.target.value } : q
+                                                );
+                                                handleSectionFieldChange(idx, 'items', next);
+                                              }}
+                                              placeholder="Answer..."
+                                              className="w-full text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white resize-y"
                                             />
                                           </div>
                                         ))}
