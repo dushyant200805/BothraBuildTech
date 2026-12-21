@@ -114,9 +114,9 @@ export default function ContactPage() {
         return (
           <PageHero
             key={secId}
-            eyebrow={heroSec.subheading || 'Contact'}
-            title={heroSec.heading || 'Let’s start a conversation.'}
-            description={heroSec.description || 'Fill out the inquiry form below to connect with our architectural and development leadership.'}
+            eyebrow={heroSec.subheading ?? 'Contact'}
+            title={heroSec.heading ?? 'Let’s start a conversation.'}
+            description={heroSec.description ?? 'Fill out the inquiry form below to connect with our architectural and development leadership.'}
             image={resolveImageUrl(heroSec.imageUrl || '/architecture-curved-white-facade.jpg')}
             size="compact"
             buttonLabel={heroSec.buttonLabel || heroSec.primaryBtnLabel}
@@ -132,9 +132,11 @@ export default function ContactPage() {
             <div className="wrap contact-container">
               {/* Centered Heading Block */}
               <div className="contact-header-center">
-                <span className="contact-eyebrow">{formSec.subheading || 'Contact us'}</span>
-                <h2 id="contact-heading">{formSec.heading || 'Get in touch with us'}</h2>
-                <p>{formSec.description || 'Fill out the form below to connect directly with our architectural and development leadership. Inquiries are routed immediately to our relationship desk.'}</p>
+                {(formSec.subheading ?? 'Contact us') && <span className="contact-eyebrow">{formSec.subheading ?? 'Contact us'}</span>}
+                <h2 id="contact-heading">{formSec.heading ?? 'Get in touch with us'}</h2>
+                {(formSec.description ?? 'Fill out the form below to connect directly with our architectural and development leadership. Inquiries are routed immediately to our relationship desk.') && (
+                  <p>{formSec.description ?? 'Fill out the form below to connect directly with our architectural and development leadership. Inquiries are routed immediately to our relationship desk.'}</p>
+                )}
               </div>
 
               {/* Main 2-Column Grid */}

@@ -152,9 +152,9 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
         return (
           <PageHero
             key={secId}
-            eyebrow={heroSec.subheading || 'Leadership'}
-            title={heroSec.heading || 'The people behind the vision.'}
-            description={heroSec.description || 'Meet the founders, directors and architects shaping our developments and guiding our principles.'}
+            eyebrow={heroSec.subheading ?? 'Leadership'}
+            title={heroSec.heading ?? 'The people behind the vision.'}
+            description={heroSec.description ?? 'Meet the founders, directors and architects shaping our developments and guiding our principles.'}
             image={resolveImageUrl(heroSec.imageUrl || '/architecture-minimal-blue-building.jpg')}
             buttonLabel={heroSec.buttonLabel || heroSec.primaryBtnLabel}
             buttonUrl={heroSec.buttonUrl || heroSec.primaryBtnUrl}

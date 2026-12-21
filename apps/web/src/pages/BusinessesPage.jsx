@@ -33,9 +33,9 @@ export default function BusinessesPage() {
         return (
           <PageHero
             key={secId}
-            eyebrow={heroSec.subheading || 'Business directory'}
-            title={heroSec.heading || 'Different disciplines. Distinct identities.'}
-            description={heroSec.description || 'Explore the broader business ecosystem, affiliated ventures and enterprise initiatives associated with Bothra Group.'}
+            eyebrow={heroSec.subheading ?? 'Business directory'}
+            title={heroSec.heading ?? 'Different disciplines. Distinct identities.'}
+            description={heroSec.description ?? 'Explore the broader business ecosystem, affiliated ventures and enterprise initiatives associated with Bothra Group.'}
             image={resolveImageUrl(heroSec.imageUrl || '/architecture-apartment-corner.jpg')}
             size="compact"
             buttonLabel={heroSec.buttonLabel || heroSec.primaryBtnLabel}

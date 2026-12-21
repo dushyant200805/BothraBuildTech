@@ -67,9 +67,9 @@ export default function AboutPage() {
         return (
           <PageHero
             key="sec_about_hero"
-            eyebrow={heroSec.subheading || 'About Bothra Buildtech'}
-            title={heroSec.heading || <>A place to begin.<br />A purpose to build.</>}
-            description={heroSec.description || 'An introduction to the brand, its story and the principles behind its work.'}
+            eyebrow={heroSec.subheading ?? 'About Bothra Buildtech'}
+            title={heroSec.heading ?? <>A place to begin.<br />A purpose to build.</>}
+            description={heroSec.description ?? 'An introduction to the brand, its story and the principles behind its work.'}
             image={heroImg}
             buttonLabel={heroSec.buttonLabel || heroSec.primaryBtnLabel}
             buttonUrl={heroSec.buttonUrl || heroSec.primaryBtnUrl}
@@ -84,16 +84,18 @@ export default function AboutPage() {
           <section className={`section ${bgClass}`.trim()} key="sec_about_story">
             <div className="wrap about-story">
               <div className="about-side" data-reveal>
-                <span className="eyebrow">{storySec.subheading || 'Our story'}</span>
+                {(storySec.subheading ?? 'Our story') && <span className="eyebrow">{storySec.subheading ?? 'Our story'}</span>}
                 <span className="vertical-note">Foundations</span>
               </div>
               <div data-reveal>
-                <h2>{storySec.heading || 'Building with clarity, from the ground up.'}</h2>
-                <p>{storySec.description || storySec.content}</p>
+                <h2>{storySec.heading ?? 'Building with clarity, from the ground up.'}</h2>
+                <p>{storySec.description ?? storySec.content}</p>
                 <p>For now, this page provides a framework for the company’s story rather than presenting unconfirmed milestones as fact.</p>
-                <Button to={storySec.buttonUrl || '/contact'} variant="outline">
-                  {storySec.buttonLabel || 'Connect with us'}
-                </Button>
+                {(storySec.buttonLabel ?? 'Connect with us') && (
+                  <Button to={storySec.buttonUrl || '/contact'} variant="outline">
+                    {storySec.buttonLabel ?? 'Connect with us'}
+                  </Button>
+                )}
               </div>
               <ParallaxRevealImage
                 src={storyImg}
@@ -113,8 +115,8 @@ export default function AboutPage() {
           <section className="vision-section" key="sec_about_vision">
             <div className="wrap vision-grid">
               <div data-reveal>
-                <span className="eyebrow">{visionSec.subheading || 'Vision & mission'}</span>
-                <h2>{visionSec.heading || 'Grounded in a point of view.'}</h2>
+                {(visionSec.subheading ?? 'Vision & mission') && <span className="eyebrow">{visionSec.subheading ?? 'Vision & mission'}</span>}
+                <h2>{visionSec.heading ?? 'Grounded in a point of view.'}</h2>
                 <p>{visionSec.description}</p>
               </div>
               <div className="vision-note">
@@ -132,8 +134,8 @@ export default function AboutPage() {
           <section className={`section values-section ${bgClass}`.trim()} key="sec_about_values">
             <div className="wrap">
               <div className="section-heading">
-                <span className="eyebrow">{valuesSec.subheading || 'What matters'}</span>
-                <h2>{valuesSec.heading || 'Core values'}</h2>
+                {(valuesSec.subheading ?? 'What matters') && <span className="eyebrow">{valuesSec.subheading ?? 'What matters'}</span>}
+                <h2>{valuesSec.heading ?? 'Core values'}</h2>
                 <p>{valuesSec.description}</p>
               </div>
               <div className="values-rule"><span>01</span><span>Approved company values pending.</span><span>—</span></div>

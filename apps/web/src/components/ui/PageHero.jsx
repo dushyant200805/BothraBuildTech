@@ -115,7 +115,7 @@ export default function PageHero({
           color: '#FFFFFF',
         }}
       >
-        <span className="eyebrow" style={{ color: 'var(--sandstone-light, #D3A574)' }}>{eyebrow}</span>
+        {eyebrow && <span className="eyebrow" style={{ color: 'var(--sandstone-light, #D3A574)' }}>{eyebrow}</span>}
         <TypewriterHeading title={title} style={{ color: '#FFFFFF' }} />
         {description && <p style={{ color: 'rgba(255, 255, 255, 0.92)' }}>{description}</p>}
         {(primaryText || secondaryText) && (

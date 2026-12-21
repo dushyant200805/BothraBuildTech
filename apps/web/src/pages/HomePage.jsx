@@ -128,7 +128,7 @@ export default function HomePage() {
 
   // Parse hero heading lines
   const heroHeadingLines = useMemo(() => {
-    const rawHeading = heroSec.heading || 'BUILDING SPACES. SHAPING TOMORROW.'
+    const rawHeading = heroSec.heading ?? 'BUILDING SPACES. SHAPING TOMORROW.'
     if (rawHeading.includes('\n')) {
       return rawHeading.split('\n').filter(Boolean)
     }
@@ -311,7 +311,9 @@ export default function HomePage() {
           opacity: contentOpacity,
         }}
       >
-        <span className="eyebrow">{heroSec.subheading || 'A construction & development brand'}</span>
+        {(heroSec.subheading ?? 'A construction & development brand') && (
+          <span className="eyebrow">{heroSec.subheading ?? 'A construction & development brand'}</span>
+        )}
         <h1 aria-label={heroHeadingLines.join(' ')} style={{ maxWidth: 'none' }}>
           {heroHeadingLines.map((line, index) => {
             const lineStart = heroHeadingLines.slice(0, index).reduce((len, prev) => len + prev.length, 0)
@@ -331,7 +333,9 @@ export default function HomePage() {
         </h1>
 
         <div className="hero-bottom">
-          <p>{heroSec.description || 'Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.'}</p>
+          {(heroSec.description ?? 'Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.') && (
+            <p>{heroSec.description ?? 'Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.'}</p>
+          )}
           <div className="hero-actions">
             {(heroSec.buttonLabel || heroSec.primaryBtnLabel) && (
               <Button to={heroSec.buttonUrl || heroSec.primaryBtnUrl || '/projects'}>
@@ -355,12 +359,16 @@ export default function HomePage() {
     <section className="section intro-section" id="introduction">
       <div className="wrap intro-grid">
         <div data-reveal>
-          <span className="eyebrow">{introSec.subheading || 'A considered beginning'}</span>
-          <h2>{introSec.heading || 'Good spaces start with good questions.'}</h2>
-          <p>{introSec.description || introSec.content}</p>
-          <Button to={introSec.buttonUrl || '/about-us'} variant="outline">
-            {introSec.buttonLabel || 'Discover more'}
-          </Button>
+          {(introSec.subheading ?? 'A considered beginning') && (
+            <span className="eyebrow">{introSec.subheading ?? 'A considered beginning'}</span>
+          )}
+          <h2>{introSec.heading ?? 'Good spaces start with good questions.'}</h2>
+          {(introSec.description ?? introSec.content) && <p>{introSec.description ?? introSec.content}</p>}
+          {(introSec.buttonLabel ?? 'Discover more') && (
+            <Button to={introSec.buttonUrl || '/about-us'} variant="outline">
+              {introSec.buttonLabel ?? 'Discover more'}
+            </Button>
+          )}
         </div>
         <ParallaxRevealImage
           src={introImg1}
@@ -387,8 +395,10 @@ export default function HomePage() {
   const renderStatementSection = () => (
     <section className="statement-band">
       <div className="wrap statement-grid">
-        <span className="eyebrow">{statementSec.subheading || 'Our approach'}</span>
-        <h2>{statementSec.heading || 'Place, purpose and possibility.'}</h2>
+        {(statementSec.subheading ?? 'Our approach') && (
+          <span className="eyebrow">{statementSec.subheading ?? 'Our approach'}</span>
+        )}
+        <h2>{statementSec.heading ?? 'Place, purpose and possibility.'}</h2>
         <p>{statementSec.description}</p>
         <Link className="round-link" to={statementSec.primaryBtnUrl || '/about-us'} aria-label="Read about our approach">
           <ArrowUpRight />
@@ -402,13 +412,19 @@ export default function HomePage() {
       <div className="wrap">
         <div className="section-heading project-preview-heading" data-reveal>
           <div>
-            <span className="eyebrow">{projectsSec.subheading || 'Selected work'}</span>
-            <h2>{projectsSec.heading || 'Our projects'}</h2>
-            <p>{projectsSec.subtitle || projectsSec.description}</p>
+            {(projectsSec.subheading ?? 'Selected work') && (
+              <span className="eyebrow">{projectsSec.subheading ?? 'Selected work'}</span>
+            )}
+            <h2>{projectsSec.heading ?? 'Our projects'}</h2>
+            {(projectsSec.subtitle ?? projectsSec.description) && (
+              <p>{projectsSec.subtitle ?? projectsSec.description}</p>
+            )}
           </div>
-          <Button to={projectsSec.buttonUrl || '/projects'} variant="outline">
-            {projectsSec.buttonLabel || 'View all projects'}
-          </Button>
+          {(projectsSec.buttonLabel ?? 'View all projects') && (
+            <Button to={projectsSec.buttonUrl || '/projects'} variant="outline">
+              {projectsSec.buttonLabel ?? 'View all projects'}
+            </Button>
+          )}
         </div>
         <div className="home-project-grid">
           {activeProjects.map((project) => (
@@ -450,8 +466,10 @@ export default function HomePage() {
     <section className="section process-section">
       <div className="wrap">
         <div className="section-heading" data-reveal>
-          <span className="eyebrow">{processSec.subheading || 'From idea to place'}</span>
-          <h2>{processSec.heading || 'Thoughtful at every step.'}</h2>
+          {(processSec.subheading ?? 'From idea to place') && (
+            <span className="eyebrow">{processSec.subheading ?? 'From idea to place'}</span>
+          )}
+          <h2>{processSec.heading ?? 'Thoughtful at every step.'}</h2>
           <p>{processSec.description}</p>
         </div>
         <div className="process-grid">
@@ -489,8 +507,10 @@ export default function HomePage() {
       />
       <div className="group-copy">
         <div className="section-heading" data-reveal>
-          <span className="eyebrow">{groupSec.subheading || 'Business references'}</span>
-          <h2>{groupSec.heading || 'A broader point of view.'}</h2>
+          {(groupSec.subheading ?? 'Business references') && (
+            <span className="eyebrow">{groupSec.subheading ?? 'Business references'}</span>
+          )}
+          <h2>{groupSec.heading ?? 'A broader point of view.'}</h2>
           <p>{groupSec.description}</p>
         </div>
         <div className="group-link-list">
@@ -502,9 +522,11 @@ export default function HomePage() {
             </Link>
           ))}
         </div>
-        <Button to={groupSec.buttonUrl || '/other-businesses'} variant="outline">
-          {groupSec.buttonLabel || 'View all business references'}
-        </Button>
+        {(groupSec.buttonLabel ?? 'View all business references') && (
+          <Button to={groupSec.buttonUrl || '/other-businesses'} variant="outline">
+            {groupSec.buttonLabel ?? 'View all business references'}
+          </Button>
+        )}
       </div>
     </section>
   );
@@ -513,12 +535,16 @@ export default function HomePage() {
     <section className="section faq-section">
       <div className="wrap faq-layout">
         <div className="section-heading" data-reveal>
-          <span className="eyebrow">{faqSec.subheading || 'A few answers'}</span>
-          <h2>{faqSec.heading || 'Good to know.'}</h2>
-          <p>{faqSec.description}</p>
-          <Button to={faqSec.buttonUrl || '/contact'} variant="outline">
-            {faqSec.buttonLabel || 'Ask a question'}
-          </Button>
+          {(faqSec.subheading ?? 'A few answers') && (
+            <span className="eyebrow">{faqSec.subheading ?? 'A few answers'}</span>
+          )}
+          <h2>{faqSec.heading ?? 'Good to know.'}</h2>
+          {faqSec.description && <p>{faqSec.description}</p>}
+          {(faqSec.buttonLabel ?? 'Ask a question') && (
+            <Button to={faqSec.buttonUrl || '/contact'} variant="outline">
+              {faqSec.buttonLabel ?? 'Ask a question'}
+            </Button>
+          )}
         </div>
         <div className="faq-list">
           {activeFaqs.map(([question, answer], index) => (
@@ -553,13 +579,19 @@ export default function HomePage() {
         style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '24px' }}
       >
         <div>
-          <span className="eyebrow">{contactSec.subheading || 'Start a conversation'}</span>
-          <h2>{contactSec.heading || 'Let’s build what’s next.'}</h2>
-          <p style={{ margin: '12px 0 0' }}>{contactSec.description || 'For project or company inquiries, reach out to our team.'}</p>
+          {(contactSec.subheading ?? 'Start a conversation') && (
+            <span className="eyebrow">{contactSec.subheading ?? 'Start a conversation'}</span>
+          )}
+          <h2>{contactSec.heading ?? 'Let’s build what’s next.'}</h2>
+          {(contactSec.description ?? 'For project or company inquiries, reach out to our team.') && (
+            <p style={{ margin: '12px 0 0' }}>{contactSec.description ?? 'For project or company inquiries, reach out to our team.'}</p>
+          )}
         </div>
-        <Button to={contactSec.buttonUrl || '/contact'} variant="light">
-          {contactSec.buttonLabel || 'Contact us'}
-        </Button>
+        {(contactSec.buttonLabel ?? 'Contact us') && (
+          <Button to={contactSec.buttonUrl || '/contact'} variant="light">
+            {contactSec.buttonLabel ?? 'Contact us'}
+          </Button>
+        )}
       </div>
     </section>
   );

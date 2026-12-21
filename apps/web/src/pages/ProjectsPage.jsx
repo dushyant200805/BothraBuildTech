@@ -185,9 +185,9 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
         return (
           <PageHero
             key={secId}
-            eyebrow={heroSec.subheading || 'Our work'}
-            title={heroSec.heading || 'Projects, with purpose.'}
-            description={heroSec.description || 'Browse our portfolio of developments and landmark projects built with architectural rigor and sustainable engineering.'}
+            eyebrow={heroSec.subheading ?? 'Our work'}
+            title={heroSec.heading ?? 'Projects, with purpose.'}
+            description={heroSec.description ?? 'Browse our portfolio of developments and landmark projects built with architectural rigor and sustainable engineering.'}
             image={resolveImageUrl(heroSec.imageUrl || '/architecture-white-tower.jpg')}
             buttonLabel={heroSec.buttonLabel || heroSec.primaryBtnLabel}
             buttonUrl={heroSec.buttonUrl || heroSec.primaryBtnUrl}
