@@ -44,6 +44,87 @@ import AssetSelectorModal from '../../components/cms/AssetSelectorModal';
 import ImageHistoryModal from '../../components/history/ImageHistoryModal';
 import { getPublicWebsiteUrl, resolveImageUrl } from '../../utils/url';
 
+const DEFAULT_HOME_SECTION_COPY = {
+  sec_hero: {
+    description: 'Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.',
+    buttonLabel: 'Explore projects',
+    buttonUrl: '/projects',
+  },
+  sec_home_hero: {
+    description: 'Thoughtful places begin with a clear vision. Discover the next chapter of Bothra Buildtech.',
+    buttonLabel: 'Explore projects',
+    buttonUrl: '/projects',
+  },
+  sec_intro: {
+    description: 'Bothra Buildtech is a construction and real-estate development brand. Company history, capabilities and project information will be added here once approved details are available.',
+    buttonLabel: 'Discover more',
+    buttonUrl: '/about-us',
+  },
+  sec_home_intro: {
+    description: 'Bothra Buildtech is a construction and real-estate development brand. Company history, capabilities and project information will be added here once approved details are available.',
+    buttonLabel: 'Discover more',
+    buttonUrl: '/about-us',
+  },
+  sec_approach: {
+    description: 'We believe the built environment should feel considered at every scale. Our specific approach and services are being confirmed.',
+  },
+  sec_home_statement: {
+    description: 'We believe the built environment should feel considered at every scale. Our specific approach and services are being confirmed.',
+  },
+  sec_featured: {
+    description: 'A look across completed, ongoing and upcoming developments. Project details are being verified before final publication.',
+    buttonLabel: 'View all projects',
+    buttonUrl: '/projects',
+  },
+  sec_home_projects: {
+    description: 'A look across completed, ongoing and upcoming developments. Project details are being verified before final publication.',
+    buttonLabel: 'View all projects',
+    buttonUrl: '/projects',
+  },
+  sec_process: {
+    description: 'A clear framework helps every decision feel connected. Company-specific processes are pending approval.',
+  },
+  sec_home_process: {
+    description: 'A clear framework helps every decision feel connected. Company-specific processes are pending approval.',
+  },
+  sec_group: {
+    description: 'The following names and official references were supplied for review. Their relationship to Bothra Buildtech has not been confirmed.',
+    buttonLabel: 'View all business references',
+    buttonUrl: '/other-businesses',
+  },
+  sec_home_group: {
+    description: 'The following names and official references were supplied for review. Their relationship to Bothra Buildtech has not been confirmed.',
+    buttonLabel: 'View all business references',
+    buttonUrl: '/other-businesses',
+  },
+  sec_faq: {
+    description: 'We’ll add company-specific answers as information is confirmed.',
+    buttonLabel: 'Ask a question',
+    buttonUrl: '/contact',
+  },
+  sec_home_faq: {
+    description: 'We’ll add company-specific answers as information is confirmed.',
+    buttonLabel: 'Ask a question',
+    buttonUrl: '/contact',
+  },
+  sec_testimonials: {
+    description: 'Shared with permission.',
+  },
+  sec_home_testimonials: {
+    description: 'Shared with permission.',
+  },
+  sec_cta: {
+    description: 'For project or company inquiries, reach out to our team.',
+    buttonLabel: 'Contact us',
+    buttonUrl: '/contact',
+  },
+  sec_home_cta: {
+    description: 'For project or company inquiries, reach out to our team.',
+    buttonLabel: 'Contact us',
+    buttonUrl: '/contact',
+  },
+};
+
 function normalizeSection(s) {
   return {
     ...s,
@@ -1545,7 +1626,7 @@ export default function PagesListPage() {
                             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Description</label>
                             <textarea
                               rows={6}
-                              value={data.description ?? data.content ?? data.subtitle ?? ''}
+                              value={data.description ?? data.content ?? data.subtitle ?? DEFAULT_HOME_SECTION_COPY[sec.id]?.description ?? ''}
                               onChange={(e) => {
                                 const val = e.target.value;
                                 const nextSections = [...(activePage.sections || [])];
@@ -1848,7 +1929,7 @@ export default function PagesListPage() {
                                     </label>
                                     <textarea
                                       rows={3}
-                                      value={data.description ?? data.content ?? data.subtitle ?? ''}
+                                      value={data.description ?? data.content ?? data.subtitle ?? DEFAULT_HOME_SECTION_COPY[section.id]?.description ?? ''}
                                       onChange={(e) => {
                                         const val = e.target.value;
                                         const nextSections = [...(activePage.sections || [])];
@@ -2335,7 +2416,7 @@ export default function PagesListPage() {
                                       </label>
                                       <input
                                         type="text"
-                                        value={data.buttonLabel || data.primaryBtnLabel || ''}
+                                        value={data.buttonLabel ?? data.primaryBtnLabel ?? DEFAULT_HOME_SECTION_COPY[section.id]?.buttonLabel ?? ''}
                                         onChange={(e) => {
                                           handleSectionFieldChange(idx, 'buttonLabel', e.target.value);
                                           handleSectionFieldChange(idx, 'primaryBtnLabel', e.target.value);
@@ -2350,7 +2431,7 @@ export default function PagesListPage() {
                                       </label>
                                       <input
                                         type="text"
-                                        value={data.buttonUrl || data.primaryBtnUrl || ''}
+                                        value={data.buttonUrl ?? data.primaryBtnUrl ?? DEFAULT_HOME_SECTION_COPY[section.id]?.buttonUrl ?? ''}
                                         onChange={(e) => {
                                           handleSectionFieldChange(idx, 'buttonUrl', e.target.value);
                                           handleSectionFieldChange(idx, 'primaryBtnUrl', e.target.value);
