@@ -547,11 +547,13 @@ export default function HomePage() {
             <span className="eyebrow">{faqSec.subheading ?? 'A few answers'}</span>
           )}
           <h2>{faqSec.heading ?? 'Good to know.'}</h2>
-          {faqSec.description && <p>{faqSec.description}</p>}
+          {faqSec.description && <p style={{ marginBottom: '24px' }}>{faqSec.description}</p>}
           {(faqSec.buttonLabel ?? 'Ask a question') && (
-            <Button to={faqSec.buttonUrl || '/contact'} variant="outline">
-              {faqSec.buttonLabel ?? 'Ask a question'}
-            </Button>
+            <div style={{ marginTop: faqSec.description ? 0 : '20px' }}>
+              <Button to={faqSec.buttonUrl || '/contact'} variant="outline">
+                {faqSec.buttonLabel ?? 'Ask a question'}
+              </Button>
+            </div>
           )}
         </div>
         <div className="faq-list">
