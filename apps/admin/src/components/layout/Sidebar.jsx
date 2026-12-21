@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Home,
   Building2,
+  Layers,
   Briefcase,
   MessageSquareQuote,
   Mail,
@@ -104,7 +105,8 @@ export default function Sidebar({
     if (p === '/pages/home') return curr === '/pages/home' || (curr === '/pages' && (!currentSlugOrId || currentSlugOrId === 'home'));
     if (p === '/pages/about-us') return curr === '/pages/about-us' || (curr === '/pages' && (currentSlugOrId === 'about-us' || currentSlugOrId === 'about'));
     if (p === '/pages/founders') return curr === '/pages/founders' || (curr === '/pages' && currentSlugOrId === 'founders');
-    if (p === '/projects') return curr === '/projects' || curr === '/pages/projects';
+    if (p === '/pages/projects') return curr === '/pages/projects';
+    if (p === '/projects') return curr === '/projects';
     if (p === '/pages/other-businesses') return curr === '/pages/other-businesses' || curr === '/pages/businesses';
     if (p === '/pages/contact') return curr === '/pages/contact';
     if (p === '/testimonials') return curr === '/testimonials' || curr === '/faqs';
@@ -256,13 +258,23 @@ export default function Sidebar({
           </NavLink>
 
           <NavLink
+            to="/pages/projects"
+            onClick={() => onClose && onClose()}
+            className={() => getNavItemClass(isPageActive('/pages/projects'))}
+            title="Projects Page"
+          >
+            <Layers className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} shrink-0`} />
+            {!isCollapsed && <span className="truncate">Projects Page</span>}
+          </NavLink>
+
+          <NavLink
             to="/projects"
             onClick={() => onClose && onClose()}
             className={() => getNavItemClass(isPageActive('/projects'))}
-            title="Projects"
+            title="Project Details"
           >
             <Building2 className={`${isCollapsed ? 'w-5 h-5' : 'w-4 h-4'} shrink-0`} />
-            {!isCollapsed && <span className="truncate">Projects</span>}
+            {!isCollapsed && <span className="truncate">Project Details</span>}
           </NavLink>
 
           <NavLink

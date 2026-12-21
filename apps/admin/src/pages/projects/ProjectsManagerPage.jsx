@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Building, Plus, Save, Trash2, CheckCircle2, AlertCircle, ChevronUp, ChevronDown } from 'lucide-react';
+import { Building, Plus, Save, Trash2, CheckCircle2, AlertCircle, ChevronUp, ChevronDown, ChevronRight, Image, MapPin, Info, Layers, BarChart3 } from 'lucide-react';
 import ImageFieldControl from '../../components/ui/ImageFieldControl';
 import apiClient from '../../services/apiClient';
 import { projectsService } from '../../services/contentService';
@@ -84,6 +84,7 @@ export default function ProjectsManagerPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
+  const [expandedSections, setExpandedSections] = useState({ hero: true, about: false, infrastructure: false, map: false, details: false });
   const [statusOrder, setStatusOrder] = useState(() => {
     try {
       const stored = localStorage.getItem('bothra_project_status_order');
@@ -311,6 +312,29 @@ export default function ProjectsManagerPage() {
     } catch (err) {
       showToast('error', err?.message || 'Failed to delete project from server.');
     }
+  };
+
+  const toggleSection = (key) => setExpandedSections((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const SectionPanel = ({ sectionKey, icon: Icon, title, subtitle, children }) => {
+    const isOpen = expandedSections[sectionKey];
+    return (
+      <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() => toggleSection(sectionKey)}
+          className="w-full flex items-center gap-3 px-4 py-3 bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-left"
+        >
+          <Icon className="w-5 h-5 text-indigo-500 shrink-0" />
+          <div className="flex-1 min-w-0">
+            <span className="text-sm font-semibold text-slate-900 dark:text-white">{title}</span>
+            {subtitle && !isOpen && <span className="ml-2 text-xs text-slate-500 dark:text-slate-400 truncate">{subtitle}</span>}
+          </div>
+          {isOpen ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
+        </button>
+        {isOpen && <div className="p-4 space-y-4 border-t border-slate-200 dark:border-slate-700">{children}</div>}
+      </div>
+    );
   };
 
   return (
@@ -614,14 +638,18 @@ export default function ProjectsManagerPage() {
             />
           </div>
 
-          <div className="pt-4 border-t border-slate-200 dark:border-slate-700 space-y-4">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Project Details Page Sections</h3>
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-700 space-y-3">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Layers className="w-4 h-4 text-indigo-500" />
+              Project Details Page Sections
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Click a section to expand and edit its content. Each section maps to a live section on the project detail page.</p>
 
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-3 mb-2">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400">Hero Gallery Images</label>
+            <SectionPanel sectionKey="hero" icon={Image} title="Hero Gallery" subtitle={form.galleryText ? `${form.galleryText.split('\n').filter(Boolean).length} slides` : 'No images'}>
+              <div className="flex items-center justify-between gap-3">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400">Gallery Images</label>
                 <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
-                  <span>Upload Multiple Images</span>
+                  <span>Upload Images</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -634,7 +662,7 @@ export default function ProjectsManagerPage() {
                         new Promise((resolve) => {
                           const reader = new FileReader();
                           reader.onload = () => {
-                            const img = new Image();
+                            const img = new window.Image();
                             img.onload = () => {
                               const maxW = 1200;
                               const scale = img.width > maxW ? maxW / img.width : 1;
@@ -664,13 +692,13 @@ export default function ProjectsManagerPage() {
                 </label>
               </div>
               {form.galleryText && form.galleryText.trim() && (
-                <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {form.galleryText
                     .split('\n')
                     .map((s) => s.trim())
                     .filter(Boolean)
                     .map((imgUrl, idx) => (
-                      <div key={idx} className="rounded-lg overflow-hidden border border-slate-200 bg-slate-50 flex flex-col">
+                      <div key={idx} className="rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 flex flex-col">
                         <div className="relative h-24">
                           <img src={imgUrl} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
                           <button
@@ -702,14 +730,14 @@ export default function ProjectsManagerPage() {
                             handleChange('galleryHeadings', nextHeadings);
                           }}
                           placeholder={`Slide ${idx + 1} heading`}
-                          className="w-full px-2 py-1.5 text-xs border-t border-slate-200 bg-white focus:outline-none"
+                          className="w-full px-2 py-1.5 text-xs border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 dark:text-white focus:outline-none"
                         />
                       </div>
                     ))}
                 </div>
               )}
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Hero Background Color</label>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Background Color</label>
                 <div className="flex items-center gap-3">
                   <input type="color" value={form.heroBgColor || '#ffffff'} onChange={(e) => handleChange('heroBgColor', e.target.value)} className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 cursor-pointer p-0.5" />
                   <input type="text" value={form.heroBgColor} onChange={(e) => handleChange('heroBgColor', e.target.value)} className="flex-1 px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="#ffffff or rgb(255,255,255)" />
@@ -717,124 +745,143 @@ export default function ProjectsManagerPage() {
                 </div>
                 {form.heroBgColor && <div className="mt-1 h-4 rounded border border-slate-200 dark:border-slate-700" style={{ backgroundColor: form.heroBgColor }} />}
               </div>
-            </div>
+            </SectionPanel>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">About Section Heading</label>
-                <input
-                  type="text"
-                  value={form.aboutHeading}
-                  onChange={(e) => handleChange('aboutHeading', e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
-                  placeholder="Modern Living, Greater Tomorrow"
+            <SectionPanel sectionKey="about" icon={Info} title="About Section" subtitle={form.aboutHeading || 'No heading set'}>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">Section Heading</label>
+                  <input
+                    type="text"
+                    value={form.aboutHeading}
+                    onChange={(e) => handleChange('aboutHeading', e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
+                    placeholder="Modern Living, Greater Tomorrow"
+                  />
+                </div>
+                <ImageFieldControl
+                  label="Section Image"
+                  value={form.aboutImage}
+                  onChange={(url) => handleChange('aboutImage', url)}
+                  hideLibrary
                 />
               </div>
-              <ImageFieldControl
-                label="About Section Image"
-                value={form.aboutImage}
-                onChange={(url) => handleChange('aboutImage', url)}
-                hideLibrary
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">About Section Description</label>
-              <textarea
-                rows={2}
-                value={form.aboutDescription}
-                onChange={(e) => handleChange('aboutDescription', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
-                placeholder="Project introduction copy..."
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">About Section Background Color</label>
-              <div className="flex items-center gap-3">
-                <input type="color" value={form.aboutBgColor || '#ffffff'} onChange={(e) => handleChange('aboutBgColor', e.target.value)} className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 cursor-pointer p-0.5" />
-                <input type="text" value={form.aboutBgColor} onChange={(e) => handleChange('aboutBgColor', e.target.value)} className="flex-1 px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="#ffffff or rgb(255,255,255)" />
-                {form.aboutBgColor && <button type="button" onClick={() => handleChange('aboutBgColor', '')} className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700 rounded hover:bg-slate-100 dark:hover:bg-slate-800">Clear</button>}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">Description</label>
+                <textarea
+                  rows={2}
+                  value={form.aboutDescription}
+                  onChange={(e) => handleChange('aboutDescription', e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
+                  placeholder="Project introduction copy..."
+                />
               </div>
-              {form.aboutBgColor && <div className="mt-1 h-4 rounded border border-slate-200 dark:border-slate-700" style={{ backgroundColor: form.aboutBgColor }} />}
-            </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Background Color</label>
+                <div className="flex items-center gap-3">
+                  <input type="color" value={form.aboutBgColor || '#ffffff'} onChange={(e) => handleChange('aboutBgColor', e.target.value)} className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 cursor-pointer p-0.5" />
+                  <input type="text" value={form.aboutBgColor} onChange={(e) => handleChange('aboutBgColor', e.target.value)} className="flex-1 px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="#ffffff or rgb(255,255,255)" />
+                  {form.aboutBgColor && <button type="button" onClick={() => handleChange('aboutBgColor', '')} className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700 rounded hover:bg-slate-100 dark:hover:bg-slate-800">Clear</button>}
+                </div>
+                {form.aboutBgColor && <div className="mt-1 h-4 rounded border border-slate-200 dark:border-slate-700" style={{ backgroundColor: form.aboutBgColor }} />}
+              </div>
+            </SectionPanel>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">Infrastructure Heading</label>
-                <input
-                  type="text"
-                  value={form.infrastructureHeading}
-                  onChange={(e) => handleChange('infrastructureHeading', e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
-                  placeholder="World-Class Infrastructure"
+            <SectionPanel sectionKey="infrastructure" icon={Building} title="Infrastructure" subtitle={form.infrastructureHeading || 'No heading set'}>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">Section Heading</label>
+                  <input
+                    type="text"
+                    value={form.infrastructureHeading}
+                    onChange={(e) => handleChange('infrastructureHeading', e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
+                    placeholder="World-Class Infrastructure"
+                  />
+                </div>
+                <ImageFieldControl
+                  label="Section Image"
+                  value={form.infrastructureImage}
+                  onChange={(url) => handleChange('infrastructureImage', url)}
+                  hideLibrary
                 />
               </div>
-              <ImageFieldControl
-                label="Infrastructure Image"
-                value={form.infrastructureImage}
-                onChange={(url) => handleChange('infrastructureImage', url)}
-                hideLibrary
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">Infrastructure Description</label>
-              <textarea
-                rows={2}
-                value={form.infrastructureDescription}
-                onChange={(e) => handleChange('infrastructureDescription', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
-                placeholder="Describe infrastructure and amenities..."
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Infrastructure Background Color</label>
-              <div className="flex items-center gap-3">
-                <input type="color" value={form.infrastructureBgColor || '#ffffff'} onChange={(e) => handleChange('infrastructureBgColor', e.target.value)} className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 cursor-pointer p-0.5" />
-                <input type="text" value={form.infrastructureBgColor} onChange={(e) => handleChange('infrastructureBgColor', e.target.value)} className="flex-1 px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="#ffffff or rgb(255,255,255)" />
-                {form.infrastructureBgColor && <button type="button" onClick={() => handleChange('infrastructureBgColor', '')} className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700 rounded hover:bg-slate-100 dark:hover:bg-slate-800">Clear</button>}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">Description</label>
+                <textarea
+                  rows={2}
+                  value={form.infrastructureDescription}
+                  onChange={(e) => handleChange('infrastructureDescription', e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
+                  placeholder="Describe infrastructure and amenities..."
+                />
               </div>
-              {form.infrastructureBgColor && <div className="mt-1 h-4 rounded border border-slate-200 dark:border-slate-700" style={{ backgroundColor: form.infrastructureBgColor }} />}
-            </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Background Color</label>
+                <div className="flex items-center gap-3">
+                  <input type="color" value={form.infrastructureBgColor || '#ffffff'} onChange={(e) => handleChange('infrastructureBgColor', e.target.value)} className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 cursor-pointer p-0.5" />
+                  <input type="text" value={form.infrastructureBgColor} onChange={(e) => handleChange('infrastructureBgColor', e.target.value)} className="flex-1 px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="#ffffff or rgb(255,255,255)" />
+                  {form.infrastructureBgColor && <button type="button" onClick={() => handleChange('infrastructureBgColor', '')} className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700 rounded hover:bg-slate-100 dark:hover:bg-slate-800">Clear</button>}
+                </div>
+                {form.infrastructureBgColor && <div className="mt-1 h-4 rounded border border-slate-200 dark:border-slate-700" style={{ backgroundColor: form.infrastructureBgColor }} />}
+              </div>
+            </SectionPanel>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <SectionPanel sectionKey="map" icon={MapPin} title="Location & Map" subtitle={form.locationAddress || 'No address set'}>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">Location Address</label>
+                  <input
+                    type="text"
+                    value={form.locationAddress}
+                    onChange={(e) => handleChange('locationAddress', e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
+                    placeholder="Full project address"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">Google Map (Embed URL or Place Link)</label>
+                  <input
+                    type="text"
+                    value={form.googleMapUrl}
+                    onChange={(e) => handleChange('googleMapUrl', e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
+                    placeholder="https://www.google.com/maps/embed?..."
+                  />
+                </div>
+              </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">Map Location Address</label>
-                <input
-                  type="text"
-                  value={form.locationAddress}
-                  onChange={(e) => handleChange('locationAddress', e.target.value)}
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Background Color</label>
+                <div className="flex items-center gap-3">
+                  <input type="color" value={form.mapBgColor || '#ffffff'} onChange={(e) => handleChange('mapBgColor', e.target.value)} className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 cursor-pointer p-0.5" />
+                  <input type="text" value={form.mapBgColor} onChange={(e) => handleChange('mapBgColor', e.target.value)} className="flex-1 px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="#ffffff or rgb(255,255,255)" />
+                  {form.mapBgColor && <button type="button" onClick={() => handleChange('mapBgColor', '')} className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700 rounded hover:bg-slate-100 dark:hover:bg-slate-800">Clear</button>}
+                </div>
+                {form.mapBgColor && <div className="mt-1 h-4 rounded border border-slate-200 dark:border-slate-700" style={{ backgroundColor: form.mapBgColor }} />}
+              </div>
+            </SectionPanel>
+
+            <SectionPanel sectionKey="details" icon={BarChart3} title="Details & Specifications" subtitle={form.details ? 'Content set' : 'No content'}>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">Details Content</label>
+                <textarea
+                  rows={4}
+                  value={form.details}
+                  onChange={(e) => handleChange('details', e.target.value)}
                   className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
-                  placeholder="Full project address"
+                  placeholder="Project specifications, details, and additional information..."
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400 mb-1">Google Map Location (Embed URL or Place Link)</label>
-                <input
-                  type="text"
-                  value={form.googleMapUrl}
-                  onChange={(e) => handleChange('googleMapUrl', e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
-                  placeholder="https://www.google.com/maps/embed?..."
-                />
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Background Color</label>
+                <div className="flex items-center gap-3">
+                  <input type="color" value={form.detailsBgColor || '#ffffff'} onChange={(e) => handleChange('detailsBgColor', e.target.value)} className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 cursor-pointer p-0.5" />
+                  <input type="text" value={form.detailsBgColor} onChange={(e) => handleChange('detailsBgColor', e.target.value)} className="flex-1 px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="#ffffff or rgb(255,255,255)" />
+                  {form.detailsBgColor && <button type="button" onClick={() => handleChange('detailsBgColor', '')} className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700 rounded hover:bg-slate-100 dark:hover:bg-slate-800">Clear</button>}
+                </div>
+                {form.detailsBgColor && <div className="mt-1 h-4 rounded border border-slate-200 dark:border-slate-700" style={{ backgroundColor: form.detailsBgColor }} />}
               </div>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Map Section Background Color</label>
-              <div className="flex items-center gap-3">
-                <input type="color" value={form.mapBgColor || '#ffffff'} onChange={(e) => handleChange('mapBgColor', e.target.value)} className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 cursor-pointer p-0.5" />
-                <input type="text" value={form.mapBgColor} onChange={(e) => handleChange('mapBgColor', e.target.value)} className="flex-1 px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="#ffffff or rgb(255,255,255)" />
-                {form.mapBgColor && <button type="button" onClick={() => handleChange('mapBgColor', '')} className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700 rounded hover:bg-slate-100 dark:hover:bg-slate-800">Clear</button>}
-              </div>
-              {form.mapBgColor && <div className="mt-1 h-4 rounded border border-slate-200 dark:border-slate-700" style={{ backgroundColor: form.mapBgColor }} />}
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Details & Specs Background Color</label>
-              <div className="flex items-center gap-3">
-                <input type="color" value={form.detailsBgColor || '#ffffff'} onChange={(e) => handleChange('detailsBgColor', e.target.value)} className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 cursor-pointer p-0.5" />
-                <input type="text" value={form.detailsBgColor} onChange={(e) => handleChange('detailsBgColor', e.target.value)} className="flex-1 px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="#ffffff or rgb(255,255,255)" />
-                {form.detailsBgColor && <button type="button" onClick={() => handleChange('detailsBgColor', '')} className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700 rounded hover:bg-slate-100 dark:hover:bg-slate-800">Clear</button>}
-              </div>
-              {form.detailsBgColor && <div className="mt-1 h-4 rounded border border-slate-200 dark:border-slate-700" style={{ backgroundColor: form.detailsBgColor }} />}
-            </div>
+            </SectionPanel>
           </div>
 
           <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-700">
