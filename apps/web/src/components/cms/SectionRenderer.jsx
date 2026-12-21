@@ -1,4 +1,5 @@
 import React from 'react';
+import { bgColorStyle } from '../../utils/color.js';
 import HeroSection from './HeroSection';
 import TextImageSection from './TextImageSection';
 import FullWidthImageSection from './FullWidthImageSection';
@@ -111,7 +112,7 @@ export default function SectionRenderer({ sections = null, section = null }) {
         className={`cms-section cms-section--${normalizedType} ${bgClass}`.trim()}
         data-section-index={index}
         data-section-type={normalizedType}
-        style={data.bgColor ? { backgroundColor: data.bgColor } : undefined}
+        style={bgColorStyle(data.bgColor)}
       >
         <Component data={data} index={index} />
       </div>

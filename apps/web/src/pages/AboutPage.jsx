@@ -8,6 +8,7 @@ import SectionRenderer from '../components/cms/SectionRenderer.jsx'
 import useCmsPage, { mergePageSections } from '../hooks/useCmsPage.js'
 import FoundersPage from './FoundersPage.jsx'
 import { resolveImageUrl } from '../utils/url.js'
+import { bgColorStyle } from '../utils/color.js'
 
 const defaultAboutImage = '/architecture-minimal-blue-building.jpg'
 
@@ -81,7 +82,7 @@ export default function AboutPage() {
         const bgTheme = (section.data || section.section_data || {}).backgroundTheme
         const bgClass = bgTheme && bgTheme !== 'default' ? `section-bg-${bgTheme}` : ''
         return (
-          <section className={`section ${bgClass}`.trim()} key="sec_about_story" style={storySec.bgColor ? { backgroundColor: storySec.bgColor } : undefined}>
+          <section className={`section ${bgClass}`.trim()} key="sec_about_story" style={bgColorStyle(storySec.bgColor)}>
             <div className="wrap about-story">
               <div className="about-side" data-reveal>
                 {(storySec.subheading ?? 'Our story') && <span className="eyebrow">{storySec.subheading ?? 'Our story'}</span>}
@@ -112,7 +113,7 @@ export default function AboutPage() {
       }
       case 'sec_about_vision':
         return (
-          <section className="vision-section" key="sec_about_vision" style={visionSec.bgColor ? { backgroundColor: visionSec.bgColor } : undefined}>
+          <section className="vision-section" key="sec_about_vision" style={bgColorStyle(visionSec.bgColor)}>
             <div className="wrap vision-grid">
               <div data-reveal>
                 {(visionSec.subheading ?? 'Vision & mission') && <span className="eyebrow">{visionSec.subheading ?? 'Vision & mission'}</span>}
@@ -131,7 +132,7 @@ export default function AboutPage() {
         const bgTheme = (section.data || section.section_data || {}).backgroundTheme
         const bgClass = bgTheme && bgTheme !== 'default' ? `section-bg-${bgTheme}` : ''
         return (
-          <section className={`section values-section ${bgClass}`.trim()} key="sec_about_values" style={valuesSec.bgColor ? { backgroundColor: valuesSec.bgColor } : undefined}>
+          <section className={`section values-section ${bgClass}`.trim()} key="sec_about_values" style={bgColorStyle(valuesSec.bgColor)}>
             <div className="wrap">
               <div className="section-heading">
                 {(valuesSec.subheading ?? 'What matters') && <span className="eyebrow">{valuesSec.subheading ?? 'What matters'}</span>}

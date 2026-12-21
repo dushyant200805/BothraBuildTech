@@ -5,6 +5,7 @@ import '@splidejs/react-splide/css'
 import { testimonialSamples } from '../../data/testimonials.js'
 import apiClient from '../../services/apiClient.js'
 import { resolveImageUrl } from '../../utils/url.js'
+import { bgColorStyle } from '../../utils/color.js'
 
 const defaultImages = [
   '/architecture-apartment-corner.jpg',
@@ -148,7 +149,7 @@ export default function TestimonialMarquee({ items, title = 'Client perspectives
   const showingSamples = list.some((testimonial) => testimonial.sample !== false)
 
   return (
-    <section className="testimonial-section relative w-full overflow-hidden py-24" aria-labelledby="testimonial-heading" style={bgColor ? { backgroundColor: bgColor } : undefined}>
+    <section className="testimonial-section relative w-full overflow-hidden py-24" aria-labelledby="testimonial-heading" style={bgColorStyle(bgColor)}>
       {/* Giant Background Watermark Text */}
       <div className="testimonial-giant-bg" aria-hidden="true">
         <span>PERSPECTIVES</span>
