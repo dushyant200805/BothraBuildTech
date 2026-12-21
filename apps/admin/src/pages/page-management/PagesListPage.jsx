@@ -1880,22 +1880,38 @@ export default function PagesListPage() {
                                   />
                                 </div>
 
-                                {/* Section Background Theme */}
+                                {/* Section Background Color */}
                                 <div>
                                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                                    Section Background Theme
+                                    Section Background Color
                                   </label>
-                                  <select
-                                    value={data.backgroundTheme || 'default'}
-                                    onChange={(e) => handleSectionFieldChange(idx, 'backgroundTheme', e.target.value)}
-                                    className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
-                                  >
-                                    <option value="default">Default (Page Theme)</option>
-                                    <option value="light">Light (Pure White)</option>
-                                    <option value="grey">Light (Soft Grey)</option>
-                                    <option value="cream">Light (Warm Cream)</option>
-                                    <option value="dark">Dark (Navy)</option>
-                                  </select>
+                                  <div className="flex items-center gap-3">
+                                    <input
+                                      type="color"
+                                      value={data.bgColor || '#ffffff'}
+                                      onChange={(e) => handleSectionFieldChange(idx, 'bgColor', e.target.value)}
+                                      className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer p-0.5 bg-white dark:bg-slate-950"
+                                    />
+                                    <input
+                                      type="text"
+                                      value={data.bgColor || ''}
+                                      onChange={(e) => handleSectionFieldChange(idx, 'bgColor', e.target.value)}
+                                      className="flex-1 text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-mono"
+                                      placeholder="#ffffff or rgb(255,255,255)"
+                                    />
+                                    {data.bgColor && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSectionFieldChange(idx, 'bgColor', '')}
+                                        className="text-[10px] px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-semibold"
+                                      >
+                                        Clear
+                                      </button>
+                                    )}
+                                  </div>
+                                  {data.bgColor && (
+                                    <div className="mt-2 h-8 rounded-lg border border-slate-200 dark:border-slate-700" style={{ backgroundColor: data.bgColor }} />
+                                  )}
                                 </div>
 
                                 {/* Main Heading & Subheading */}

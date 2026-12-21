@@ -81,7 +81,7 @@ export default function AboutPage() {
         const bgTheme = (section.data || section.section_data || {}).backgroundTheme
         const bgClass = bgTheme && bgTheme !== 'default' ? `section-bg-${bgTheme}` : ''
         return (
-          <section className={`section ${bgClass}`.trim()} key="sec_about_story">
+          <section className={`section ${bgClass}`.trim()} key="sec_about_story" style={storySec.bgColor ? { backgroundColor: storySec.bgColor } : undefined}>
             <div className="wrap about-story">
               <div className="about-side" data-reveal>
                 {(storySec.subheading ?? 'Our story') && <span className="eyebrow">{storySec.subheading ?? 'Our story'}</span>}
@@ -112,7 +112,7 @@ export default function AboutPage() {
       }
       case 'sec_about_vision':
         return (
-          <section className="vision-section" key="sec_about_vision">
+          <section className="vision-section" key="sec_about_vision" style={visionSec.bgColor ? { backgroundColor: visionSec.bgColor } : undefined}>
             <div className="wrap vision-grid">
               <div data-reveal>
                 {(visionSec.subheading ?? 'Vision & mission') && <span className="eyebrow">{visionSec.subheading ?? 'Vision & mission'}</span>}
@@ -131,7 +131,7 @@ export default function AboutPage() {
         const bgTheme = (section.data || section.section_data || {}).backgroundTheme
         const bgClass = bgTheme && bgTheme !== 'default' ? `section-bg-${bgTheme}` : ''
         return (
-          <section className={`section values-section ${bgClass}`.trim()} key="sec_about_values">
+          <section className={`section values-section ${bgClass}`.trim()} key="sec_about_values" style={valuesSec.bgColor ? { backgroundColor: valuesSec.bgColor } : undefined}>
             <div className="wrap">
               <div className="section-heading">
                 {(valuesSec.subheading ?? 'What matters') && <span className="eyebrow">{valuesSec.subheading ?? 'What matters'}</span>}

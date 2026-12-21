@@ -109,7 +109,7 @@ function TestimonialCard({ testimonial, index = 0 }) {
   )
 }
 
-export default function TestimonialMarquee({ items, title = 'Client perspectives' }) {
+export default function TestimonialMarquee({ items, title = 'Client perspectives', bgColor }) {
   const [list, setList] = useState(items || testimonialSamples)
 
   useEffect(() => {
@@ -148,7 +148,7 @@ export default function TestimonialMarquee({ items, title = 'Client perspectives
   const showingSamples = list.some((testimonial) => testimonial.sample !== false)
 
   return (
-    <section className="testimonial-section relative w-full overflow-hidden py-24" aria-labelledby="testimonial-heading">
+    <section className="testimonial-section relative w-full overflow-hidden py-24" aria-labelledby="testimonial-heading" style={bgColor ? { backgroundColor: bgColor } : undefined}>
       {/* Giant Background Watermark Text */}
       <div className="testimonial-giant-bg" aria-hidden="true">
         <span>PERSPECTIVES</span>

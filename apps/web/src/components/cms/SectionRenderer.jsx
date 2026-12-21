@@ -111,6 +111,7 @@ export default function SectionRenderer({ sections = null, section = null }) {
         className={`cms-section cms-section--${normalizedType} ${bgClass}`.trim()}
         data-section-index={index}
         data-section-type={normalizedType}
+        style={data.bgColor ? { backgroundColor: data.bgColor } : undefined}
       >
         <Component data={data} index={index} />
       </div>

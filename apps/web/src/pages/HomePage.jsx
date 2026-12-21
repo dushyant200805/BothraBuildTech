@@ -287,7 +287,7 @@ export default function HomePage() {
 
   // Built-in specialized section renderers
   const renderHeroSection = () => (
-    <section className="home-hero" ref={heroRef} style={{ '--hero-image': `url(${heroBgUrl})` }}>
+    <section className="home-hero" ref={heroRef} style={{ '--hero-image': `url(${heroBgUrl})`, ...(heroSec.bgColor ? { backgroundColor: heroSec.bgColor } : {}) }}>
       <motion.div
         className="home-hero__media"
         style={{
@@ -364,7 +364,7 @@ export default function HomePage() {
   );
 
   const renderIntroSection = () => (
-    <section className="section intro-section" id="introduction">
+    <section className="section intro-section" id="introduction" style={introSec.bgColor ? { backgroundColor: introSec.bgColor } : undefined}>
       <div className="wrap intro-grid">
         <div data-reveal>
           {(introSec.subheading ?? 'A considered beginning') && (
@@ -401,7 +401,7 @@ export default function HomePage() {
   );
 
   const renderStatementSection = () => (
-    <section className="statement-band">
+    <section className="statement-band" style={statementSec.bgColor ? { backgroundColor: statementSec.bgColor } : undefined}>
       <div className="wrap statement-grid">
         {(statementSec.subheading ?? 'Our approach') && (
           <span className="eyebrow">{statementSec.subheading ?? 'Our approach'}</span>
@@ -416,7 +416,7 @@ export default function HomePage() {
   );
 
   const renderProjectsSection = () => (
-    <section className="section project-preview">
+    <section className="section project-preview" style={projectsSec.bgColor ? { backgroundColor: projectsSec.bgColor } : undefined}>
       <div className="wrap">
         <div className="section-heading project-preview-heading" data-reveal>
           <div>
@@ -471,7 +471,7 @@ export default function HomePage() {
   );
 
   const renderProcessSection = () => (
-    <section className="section process-section">
+    <section className="section process-section" style={processSec.bgColor ? { backgroundColor: processSec.bgColor } : undefined}>
       <div className="wrap">
         <div className="section-heading" data-reveal>
           {(processSec.subheading ?? 'From idea to place') && (
@@ -506,7 +506,7 @@ export default function HomePage() {
   );
 
   const renderGroupSection = () => (
-    <section className="group-preview">
+    <section className="group-preview" style={groupSec.bgColor ? { backgroundColor: groupSec.bgColor } : undefined}>
       <ParallaxRevealImage
         src={groupImg}
         alt="Geometric architectural facade"
@@ -540,7 +540,7 @@ export default function HomePage() {
   );
 
   const renderFaqSection = () => (
-    <section className="section faq-section">
+    <section className="section faq-section" style={faqSec.bgColor ? { backgroundColor: faqSec.bgColor } : undefined}>
       <div className="wrap faq-layout">
         <div className="section-heading" data-reveal>
           {(faqSec.subheading ?? 'A few answers') && (
@@ -579,11 +579,12 @@ export default function HomePage() {
     <TestimonialMarquee
       items={activeTestimonials}
       title={testimonialsSec.heading || 'What Clients Say'}
+      bgColor={testimonialsSec.bgColor}
     />
   );
 
   const renderCtaSection = () => (
-    <section className="contact-band" style={{ '--contact-image': `url(${heroBgUrl})` }}>
+    <section className="contact-band" style={{ '--contact-image': `url(${heroBgUrl})`, ...(contactSec.bgColor ? { backgroundColor: contactSec.bgColor } : {}) }}>
       <div
         className="wrap contact-band-inner"
         style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '24px' }}
