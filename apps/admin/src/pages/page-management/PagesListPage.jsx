@@ -425,11 +425,13 @@ export default function PagesListPage() {
   const loadAllData = async () => {
     setLoading(true);
     try {
-      const [pagesRes, assetsRes, projectsRes] = await Promise.all([
-        pagesService.getPages({ per_page: 50 }),
-        assetsService.getAssets(),
+      // Load pages first so the editor opens immediately without waiting on heavy project payloads
+      const assetsPromise = Promise.all([
+        assetsService.getAssets().catch(() => ({ success: false, data: [] })),
         projectsService.getProjects().catch(() => ({ success: false, data: [] })),
       ]);
+
+      const pagesRes = await pagesService.getPages({ per_page: 50 });
 
       const rawPages =
         pagesRes.success && pagesRes.data && pagesRes.data.length > 0 ? pagesRes.data : SEED_PAGES;
@@ -437,6 +439,18 @@ export default function PagesListPage() {
         .filter((p) => p.id !== 'pg_services' && p.slug !== 'services' && p.path !== '/services')
         .map(normalizePage);
       setPages(loadedPages);
+
+      const matched = findMatchingPage(currentRouteSlug, loadedPages);
+      if (matched) {
+        setSelectedPageId(matched.id);
+        const clone = ensureLegalDefaultSections(JSON.parse(JSON.stringify(matched)));
+        setActivePage(clone);
+        setLastSavedSnapshot(JSON.parse(JSON.stringify(clone)));
+        setUndoStack([]);
+        setRedoStack([]);
+        loadVersions(matched.id);
+      }
+      setLoading(false);
 
       // Clean cached localStorage if it contains pg_services or sec_home_logos
       if (typeof window !== 'undefined') {
@@ -457,6 +471,8 @@ export default function PagesListPage() {
         } catch {}
       }
 
+      // Resolve assets & projects in the background
+      const [assetsRes, projectsRes] = await assetsPromise;
       const baseAssets =
         (assetsRes.success && assetsRes.data && assetsRes.data.length > 0
           ? assetsRes.data
@@ -482,17 +498,6 @@ export default function PagesListPage() {
         ...baseAssets.filter((a) => !seenIds.has(a.id)),
       ];
       setAllAssets(loadedAssets);
-
-      const matched = findMatchingPage(currentRouteSlug, loadedPages);
-      if (matched) {
-        setSelectedPageId(matched.id);
-        const clone = ensureLegalDefaultSections(JSON.parse(JSON.stringify(matched)));
-        setActivePage(clone);
-        setLastSavedSnapshot(JSON.parse(JSON.stringify(clone)));
-        setUndoStack([]);
-        setRedoStack([]);
-        loadVersions(matched.id);
-      }
     } catch (err) {
       console.error('Failed to load CMS data:', err);
       setPages(SEED_PAGES);
@@ -2978,6 +2983,10 @@ export default function PagesListPage() {
                 </div>
               </div>
             </div>
+            </div>
+          ) : loading ? (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-500 text-sm">
+              Loading page editor...
             </div>
           ) : (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-400 text-sm">
