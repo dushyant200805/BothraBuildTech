@@ -132,8 +132,18 @@ export function useCmsPage(pathOrSlug) {
       } catch (err) {}
     }
 
+    async function fetchProjectsFromApi() {
+      try {
+        const res = await apiClient.get('/public/projects');
+        if (isMounted && res.success && Array.isArray(res.data)) {
+          setDynamicProjects(res.data);
+        }
+      } catch (err) {}
+    }
+
     fetchFromApi();
     fetchAssetsFromApi();
+    fetchProjectsFromApi();
 
     // Listen for live CMS update events
     const handleCmsUpdate = (e) => {

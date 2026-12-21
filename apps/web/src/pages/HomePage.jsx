@@ -192,7 +192,7 @@ export default function HomePage() {
       const featured = dynamicProjects.filter((p) => p.featured === true);
       return (featured.length > 0 ? featured : dynamicProjects).slice(0, 3);
     }
-    return [];
+    return defaultProjects.slice(0, 3);
   }, [projectsSec.assignedAssetIds, dynamicAssets, dynamicProjects]);
 
   // Active FAQs
