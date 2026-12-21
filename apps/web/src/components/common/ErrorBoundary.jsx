@@ -10,8 +10,29 @@ export default class ErrorBoundary extends React.Component {
     return { hasError: true, error }
   }
 
+  componentDidUpdate(prevProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, error: null })
+    }
+  }
+
   componentDidCatch(error, errorInfo) {
     console.error('ErrorBoundary caught an unhandled render error:', error, errorInfo)
+    const msg = String(error?.message || error || '')
+    const isChunkError =
+      error?.name === 'ChunkLoadError' ||
+      msg.includes('Failed to fetch dynamically imported module') ||
+      msg.includes('Importing a module script failed') ||
+      msg.includes('Loading chunk') ||
+      msg.includes('error loading dynamically imported module')
+
+    if (isChunkError && typeof window !== 'undefined') {
+      const lastReload = Number(sessionStorage.getItem('bb_chunk_reload_ts') || '0')
+      if (Date.now() - lastReload > 10000) {
+        sessionStorage.setItem('bb_chunk_reload_ts', String(Date.now()))
+        window.location.reload()
+      }
+    }
   }
 
   render() {
@@ -73,7 +94,7 @@ export default class ErrorBoundary extends React.Component {
                 onClick={() => window.location.reload()}
                 style={{
                   padding: '12px 24px',
-                  background: 'var(--primary-color, #c5a880)',
+                  background: 'var(--accent, #c5a880)',
                   color: '#0a0e17',
                   border: 'none',
                   borderRadius: '6px',
@@ -89,8 +110,8 @@ export default class ErrorBoundary extends React.Component {
                 style={{
                   padding: '12px 24px',
                   background: 'transparent',
-                  color: '#ffffff',
-                  border: '1px solid rgba(255,255,255,0.2)',
+                  color: 'var(--text-primary, #111827)',
+                  border: '1px solid var(--border-color, rgba(148,163,184,0.4))',
                   borderRadius: '6px',
                   fontWeight: 600,
                   fontSize: '14px',

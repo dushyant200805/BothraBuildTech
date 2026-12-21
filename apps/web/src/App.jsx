@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react'
-import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, Navigate, useLocation } from 'react-router-dom'
 import { PageTransitionProvider } from './context/PageTransitionContext.jsx'
 import SiteLayout from './components/layout/SiteLayout.jsx'
 import ErrorBoundary from './components/common/ErrorBoundary.jsx'
@@ -27,6 +27,11 @@ function getWebBasename() {
   return '';
 }
 
+function RouteErrorBoundary({ children }) {
+  const { pathname } = useLocation()
+  return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>
+}
+
 function App() {
   const basename = getWebBasename();
 
@@ -34,7 +39,7 @@ function App() {
     <BrowserRouter basename={basename}>
       <PageTransitionProvider>
         <SiteLayout>
-          <ErrorBoundary>
+          <RouteErrorBoundary>
             <Suspense fallback={<div className="route-loader" aria-label="Loading page" />}>
               <Routes>
               {/* Dedicated Specialized Application Pages */}
@@ -66,7 +71,7 @@ function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
-        </ErrorBoundary>
+        </RouteErrorBoundary>
       </SiteLayout>
       </PageTransitionProvider>
     </BrowserRouter>

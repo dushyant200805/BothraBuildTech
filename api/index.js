@@ -1921,6 +1921,27 @@ app.get('/api/v1/public/navigation-menus', async (req, res) => {
   }
 });
 
+app.get('/api/v1/public/navigation/:key', async (req, res) => {
+  try {
+    const key = String(req.params.key || '').toLowerCase();
+    const menus = await getNavigationMenus();
+    const matched = Array.isArray(menus)
+      ? menus.find((m) =>
+          String(m.location || '').toLowerCase() === key ||
+          String(m.slug || '').toLowerCase() === key ||
+          String(m.id || '').toLowerCase() === `nav_${key}` ||
+          String(m.name || '').toLowerCase() === key
+        )
+      : null;
+    return res.json({
+      success: true,
+      data: matched ? { ...matched, items: matched.items || [] } : { items: [] },
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 app.get('/api/v1/admin/navigation-menus', authenticateAdmin, async (req, res) => {
   try {
     return res.json({ success: true, data: await getNavigationMenus() });

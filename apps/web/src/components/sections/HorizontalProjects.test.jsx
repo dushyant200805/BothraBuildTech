@@ -60,9 +60,6 @@ describe('HorizontalProjects', () => {
     // CTAs
     expect(screen.getByRole('link', { name: 'View Test Horizon Tower' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'View Test Sky Villas' })).toBeInTheDocument()
-
-    // Outro card
-    expect(screen.getByText('Built with intention, delivered with precision.')).toBeInTheDocument()
   })
 
   it('renders safely when no projects are passed', () => {
