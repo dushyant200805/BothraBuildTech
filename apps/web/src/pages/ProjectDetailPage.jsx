@@ -108,8 +108,8 @@ export default function ProjectDetailPage() {
   }
 
   return (
-    <div style={bgColorStyle(project.bgColor)}>
-      <div className="project-detail-hero-wrap" style={{ position: 'relative', minHeight: '800px' }}>
+    <>
+      <div className="project-detail-hero-wrap" style={{ position: 'relative', minHeight: '800px', ...bgColorStyle(project.heroBgColor) }}>
         <Splide
           options={{
             type: slides.length > 1 ? 'loop' : 'slide',
@@ -138,7 +138,7 @@ export default function ProjectDetailPage() {
       </div>
 
       {/* Section 2: About the Project */}
-      <section className="section">
+      <section className="section" style={bgColorStyle(project.aboutBgColor)}>
         <div className="wrap" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '40px', alignItems: 'center' }}>
           <div>
             <img
@@ -175,7 +175,7 @@ export default function ProjectDetailPage() {
 
       {/* Section 3: Infrastructure */}
       {(project.infrastructureImage || project.infrastructureDescription || slides[1]?.image) && (
-        <section className="section" style={{ paddingTop: 0 }}>
+        <section className="section" style={{ paddingTop: 0, ...bgColorStyle(project.infrastructureBgColor) }}>
           <div className="wrap" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '40px', alignItems: 'center' }}>
             <div>
               <span className="eyebrow">INFRASTRUCTURE</span>
@@ -196,7 +196,7 @@ export default function ProjectDetailPage() {
       )}
 
       {/* Section 4: Project Location Map */}
-      <section className="section" style={{ paddingTop: 0 }}>
+      <section className="section" style={{ paddingTop: 0, ...bgColorStyle(project.mapBgColor) }}>
         <div className="wrap">
           {mapEmbedSrc ? (
             <div style={{ position: 'relative', borderRadius: '16px', overflow: 'hidden', border: '1px solid var(--border-subtle, rgba(15,23,42,0.1))' }}>
@@ -246,7 +246,7 @@ export default function ProjectDetailPage() {
         />
       )}
 
-      <section className="section" style={{ paddingTop: 0 }}>
+      <section className="section" style={{ paddingTop: 0, ...bgColorStyle(project.detailsBgColor) }}>
         <div className="wrap detail-layout">
           <div>
             {typeof (project.details || project.content) === 'string' && (project.details || project.content).trim() && (
@@ -357,6 +357,6 @@ export default function ProjectDetailPage() {
           </aside>
         </div>
       </section>
-    </div>
+    </>
   )
 }

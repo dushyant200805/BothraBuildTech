@@ -34,7 +34,11 @@ const EMPTY_FORM = {
   infrastructureImage: '',
   locationAddress: '',
   googleMapUrl: '',
-  bgColor: '',
+  heroBgColor: '',
+  aboutBgColor: '',
+  infrastructureBgColor: '',
+  mapBgColor: '',
+  detailsBgColor: '',
 };
 
 function normalizeProject(p) {
@@ -65,7 +69,11 @@ function normalizeProject(p) {
     infrastructureImage: p.infrastructureImage || '',
     locationAddress: p.locationAddress || p.location || '',
     googleMapUrl: p.googleMapUrl || '',
-    bgColor: p.bgColor || '',
+    heroBgColor: p.heroBgColor || '',
+    aboutBgColor: p.aboutBgColor || '',
+    infrastructureBgColor: p.infrastructureBgColor || '',
+    mapBgColor: p.mapBgColor || '',
+    detailsBgColor: p.detailsBgColor || '',
   };
 }
 
@@ -243,7 +251,11 @@ export default function ProjectsManagerPage() {
       infrastructureImage: form.infrastructureImage.trim(),
       locationAddress: form.locationAddress.trim() || form.location.trim(),
       googleMapUrl: form.googleMapUrl.trim(),
-      bgColor: form.bgColor || '',
+      heroBgColor: form.heroBgColor || '',
+      aboutBgColor: form.aboutBgColor || '',
+      infrastructureBgColor: form.infrastructureBgColor || '',
+      mapBgColor: form.mapBgColor || '',
+      detailsBgColor: form.detailsBgColor || '',
     };
 
     try {
@@ -541,42 +553,6 @@ export default function ProjectsManagerPage() {
           />
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-              Project Page Background Color
-            </label>
-            <div className="flex items-center gap-3">
-              <input
-                type="color"
-                value={form.bgColor || '#ffffff'}
-                onChange={(e) => handleChange('bgColor', e.target.value)}
-                className="w-10 h-10 rounded-lg border border-slate-300 dark:border-slate-700 cursor-pointer p-0.5"
-              />
-              <input
-                type="text"
-                value={form.bgColor}
-                onChange={(e) => handleChange('bgColor', e.target.value)}
-                className="flex-1 px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                placeholder="#ffffff or rgb(255,255,255)"
-              />
-              {form.bgColor && (
-                <button
-                  type="button"
-                  onClick={() => handleChange('bgColor', '')}
-                  className="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-            {form.bgColor && (
-              <div
-                className="mt-2 h-6 rounded-lg border border-slate-200 dark:border-slate-700"
-                style={{ backgroundColor: form.bgColor }}
-              />
-            )}
-          </div>
-
-          <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Tagline</label>
             <input
               type="text"
@@ -641,9 +617,9 @@ export default function ProjectsManagerPage() {
           <div className="pt-4 border-t border-slate-200 dark:border-slate-700 space-y-4">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Project Details Page Sections</h3>
 
-            <div>
+            <div className="space-y-4">
               <div className="flex items-center justify-between gap-3 mb-2">
-                <label className="block text-xs font-semibold text-slate-700">Hero Gallery Images</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400">Hero Gallery Images</label>
                 <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
                   <span>Upload Multiple Images</span>
                   <input
@@ -732,6 +708,15 @@ export default function ProjectsManagerPage() {
                     ))}
                 </div>
               )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Hero Background Color</label>
+                <div className="flex items-center gap-3">
+                  <input type="color" value={form.heroBgColor || '#ffffff'} onChange={(e) => handleChange('heroBgColor', e.target.value)} className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 cursor-pointer p-0.5" />
+                  <input type="text" value={form.heroBgColor} onChange={(e) => handleChange('heroBgColor', e.target.value)} className="flex-1 px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="#ffffff or rgb(255,255,255)" />
+                  {form.heroBgColor && <button type="button" onClick={() => handleChange('heroBgColor', '')} className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700 rounded hover:bg-slate-100 dark:hover:bg-slate-800">Clear</button>}
+                </div>
+                {form.heroBgColor && <div className="mt-1 h-4 rounded border border-slate-200 dark:border-slate-700" style={{ backgroundColor: form.heroBgColor }} />}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -762,6 +747,15 @@ export default function ProjectsManagerPage() {
                 placeholder="Project introduction copy..."
               />
             </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">About Section Background Color</label>
+              <div className="flex items-center gap-3">
+                <input type="color" value={form.aboutBgColor || '#ffffff'} onChange={(e) => handleChange('aboutBgColor', e.target.value)} className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 cursor-pointer p-0.5" />
+                <input type="text" value={form.aboutBgColor} onChange={(e) => handleChange('aboutBgColor', e.target.value)} className="flex-1 px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="#ffffff or rgb(255,255,255)" />
+                {form.aboutBgColor && <button type="button" onClick={() => handleChange('aboutBgColor', '')} className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700 rounded hover:bg-slate-100 dark:hover:bg-slate-800">Clear</button>}
+              </div>
+              {form.aboutBgColor && <div className="mt-1 h-4 rounded border border-slate-200 dark:border-slate-700" style={{ backgroundColor: form.aboutBgColor }} />}
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -791,6 +785,15 @@ export default function ProjectsManagerPage() {
                 placeholder="Describe infrastructure and amenities..."
               />
             </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Infrastructure Background Color</label>
+              <div className="flex items-center gap-3">
+                <input type="color" value={form.infrastructureBgColor || '#ffffff'} onChange={(e) => handleChange('infrastructureBgColor', e.target.value)} className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 cursor-pointer p-0.5" />
+                <input type="text" value={form.infrastructureBgColor} onChange={(e) => handleChange('infrastructureBgColor', e.target.value)} className="flex-1 px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="#ffffff or rgb(255,255,255)" />
+                {form.infrastructureBgColor && <button type="button" onClick={() => handleChange('infrastructureBgColor', '')} className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700 rounded hover:bg-slate-100 dark:hover:bg-slate-800">Clear</button>}
+              </div>
+              {form.infrastructureBgColor && <div className="mt-1 h-4 rounded border border-slate-200 dark:border-slate-700" style={{ backgroundColor: form.infrastructureBgColor }} />}
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -813,6 +816,24 @@ export default function ProjectsManagerPage() {
                   placeholder="https://www.google.com/maps/embed?..."
                 />
               </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Map Section Background Color</label>
+              <div className="flex items-center gap-3">
+                <input type="color" value={form.mapBgColor || '#ffffff'} onChange={(e) => handleChange('mapBgColor', e.target.value)} className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 cursor-pointer p-0.5" />
+                <input type="text" value={form.mapBgColor} onChange={(e) => handleChange('mapBgColor', e.target.value)} className="flex-1 px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="#ffffff or rgb(255,255,255)" />
+                {form.mapBgColor && <button type="button" onClick={() => handleChange('mapBgColor', '')} className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700 rounded hover:bg-slate-100 dark:hover:bg-slate-800">Clear</button>}
+              </div>
+              {form.mapBgColor && <div className="mt-1 h-4 rounded border border-slate-200 dark:border-slate-700" style={{ backgroundColor: form.mapBgColor }} />}
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Details & Specs Background Color</label>
+              <div className="flex items-center gap-3">
+                <input type="color" value={form.detailsBgColor || '#ffffff'} onChange={(e) => handleChange('detailsBgColor', e.target.value)} className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 cursor-pointer p-0.5" />
+                <input type="text" value={form.detailsBgColor} onChange={(e) => handleChange('detailsBgColor', e.target.value)} className="flex-1 px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="#ffffff or rgb(255,255,255)" />
+                {form.detailsBgColor && <button type="button" onClick={() => handleChange('detailsBgColor', '')} className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700 rounded hover:bg-slate-100 dark:hover:bg-slate-800">Clear</button>}
+              </div>
+              {form.detailsBgColor && <div className="mt-1 h-4 rounded border border-slate-200 dark:border-slate-700" style={{ backgroundColor: form.detailsBgColor }} />}
             </div>
           </div>
 
