@@ -10,8 +10,9 @@ import {
   isPostgresConfigured,
   getPostgresStore,
   savePostgresStore,
+  savePostgresCollection,
 } from './db.js';
-import { Project, Review, Blog, Media, Page, Inquiry, User, ContentVersion, Asset, AssetVersion } from './models.js';
+import { Project, Review, Blog, Media, Page, Inquiry, User, ContentVersion, Asset, AssetVersion, NavigationMenu } from './models.js';
 import { getSeedData } from './seed.js';
 
 const app = express();
@@ -66,6 +67,7 @@ async function getCollection(name) {
       case 'asset_versions': return AssetVersion;
       case 'inquiries': return Inquiry;
       case 'users': return User;
+      case 'navigationMenus': return NavigationMenu;
       default: return null;
     }
   }
@@ -160,20 +162,10 @@ function getLocalItems(key) {
 }
 
 async function setLocalItems(key, items) {
-  if (isPostgresConfigured()) {
-    try {
-      const fresh = await getPostgresStore();
-      if (fresh && typeof fresh === 'object') {
-        localData = fresh;
-      }
-    } catch (err) {
-      console.error('Postgres pre-write read error:', err.message);
-    }
-  }
   if (!localData) localData = getLocalStore() || {};
   localData[key] = items;
   if (isPostgresConfigured()) {
-    await savePostgresStore(localData).catch((err) => console.error('Postgres save error:', err.message));
+    await savePostgresCollection(key, items).catch((err) => console.error('Postgres save error:', err.message));
   } else {
     saveLocalStore(localData);
   }
@@ -1908,15 +1900,22 @@ app.post('/api/v1/admin/inquiries/:id/notes', authenticateAdmin, async (req, res
 });
 
 // Navigation Menus Public & Admin Endpoints
+async function getNavigationMenus() {
+  const NavMod = await getCollection('navigationMenus');
+  if (NavMod) {
+    const menus = await NavMod.find({}).lean();
+    if (menus.length) return menus;
+  }
+  if (isPostgresConfigured()) {
+    const fresh = await getPostgresStore();
+    if (fresh && Array.isArray(fresh.navigationMenus)) return fresh.navigationMenus;
+  }
+  return getLocalItems('navigationMenus');
+}
+
 app.get('/api/v1/public/navigation-menus', async (req, res) => {
   try {
-    if (isPostgresConfigured()) {
-      const fresh = await getPostgresStore();
-      if (fresh && Array.isArray(fresh.navigationMenus)) {
-        return res.json({ success: true, data: fresh.navigationMenus });
-      }
-    }
-    return res.json({ success: true, data: getLocalItems('navigationMenus') });
+    return res.json({ success: true, data: await getNavigationMenus() });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -1924,13 +1923,7 @@ app.get('/api/v1/public/navigation-menus', async (req, res) => {
 
 app.get('/api/v1/admin/navigation-menus', authenticateAdmin, async (req, res) => {
   try {
-    if (isPostgresConfigured()) {
-      const fresh = await getPostgresStore();
-      if (fresh && Array.isArray(fresh.navigationMenus)) {
-        return res.json({ success: true, data: fresh.navigationMenus });
-      }
-    }
-    return res.json({ success: true, data: getLocalItems('navigationMenus') });
+    return res.json({ success: true, data: await getNavigationMenus() });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -1939,8 +1932,16 @@ app.get('/api/v1/admin/navigation-menus', authenticateAdmin, async (req, res) =>
 app.post('/api/v1/admin/navigation-menus', authenticateAdmin, async (req, res) => {
   try {
     const body = req.body || {};
+    const menuId = body.id || `nav_${Date.now()}`;
+    const newMenu = { ...body, id: menuId, updatedAt: new Date() };
+
+    const NavMod = await getCollection('navigationMenus');
+    if (NavMod) {
+      const doc = await NavMod.create(newMenu);
+      return res.status(201).json({ success: true, data: doc, message: 'Menu created' });
+    }
+
     const list = getLocalItems('navigationMenus');
-    const newMenu = { ...body, id: body.id || `nav_${Date.now()}`, updatedAt: new Date() };
     list.push(newMenu);
     setLocalItems('navigationMenus', list);
     if (isPostgresConfigured()) await savePostgresStore(getLocalStore());
@@ -1954,6 +1955,17 @@ app.put(['/api/v1/admin/navigation-menus/:id', '/api/v1/admin/navigation-menus/:
   try {
     const { id } = req.params;
     const body = req.body || {};
+
+    const NavMod = await getCollection('navigationMenus');
+    if (NavMod) {
+      const updated = await NavMod.findOneAndUpdate(
+        { id },
+        { $set: { ...body, id, updatedAt: new Date() } },
+        { new: true, upsert: true, lean: true }
+      );
+      return res.json({ success: true, data: updated, message: 'Menu updated' });
+    }
+
     const list = getLocalItems('navigationMenus');
     const idx = list.findIndex((m) => m.id === id || m._id === id);
     if (idx === -1) {

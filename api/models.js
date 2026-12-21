@@ -220,6 +220,32 @@ const AssetVersionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// 11. Navigation Menus Schema
+const MenuItemSchema = new mongoose.Schema(
+  {
+    id: { type: String },
+    label: { type: String, required: true },
+    path: { type: String, default: '' },
+    url: { type: String, default: '' },
+    target: { type: String, default: '_self' },
+    icon: { type: String, default: '' },
+    order: { type: Number, default: 0 },
+    children: { type: Array, default: [] },
+  },
+  { _id: false, strict: false }
+);
+
+const NavigationMenuSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true, unique: true },
+    name: { type: String, required: true },
+    location: { type: String, default: 'header' },
+    items: [MenuItemSchema],
+    isActive: { type: Boolean, default: true },
+  },
+  { timestamps: true, strict: false }
+);
+
 // Avoid recompiling existing models in hot-reload or serverless
 export const Project = mongoose.models.Project || mongoose.model('Project', ProjectSchema);
 export const Review = mongoose.models.Review || mongoose.model('Review', ReviewSchema);
@@ -231,3 +257,4 @@ export const User = mongoose.models.User || mongoose.model('User', UserSchema);
 export const ContentVersion = mongoose.models.ContentVersion || mongoose.model('ContentVersion', ContentVersionSchema);
 export const Asset = mongoose.models.Asset || mongoose.model('Asset', AssetSchema);
 export const AssetVersion = mongoose.models.AssetVersion || mongoose.model('AssetVersion', AssetVersionSchema);
+export const NavigationMenu = mongoose.models.NavigationMenu || mongoose.model('NavigationMenu', NavigationMenuSchema);

@@ -157,3 +157,23 @@ export async function savePostgresStore(data) {
     return false;
   }
 }
+
+export async function savePostgresCollection(key, items) {
+  const pool = getPgPool();
+  if (!pool) return false;
+  try {
+    await ensureTable(pool);
+    await pool.query(
+      `INSERT INTO cms_store (id, data, updated_at)
+       VALUES ('default', jsonb_build_object($1::text, $2::jsonb), NOW())
+       ON CONFLICT (id) DO UPDATE
+         SET data = cms_store.data || jsonb_build_object($1::text, $2::jsonb),
+             updated_at = NOW()`,
+      [key, JSON.stringify(items)]
+    );
+    return true;
+  } catch (err) {
+    console.error(`Error saving Postgres collection '${key}':`, err.message);
+    return false;
+  }
+}
