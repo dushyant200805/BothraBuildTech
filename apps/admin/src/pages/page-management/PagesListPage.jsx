@@ -1545,8 +1545,19 @@ export default function PagesListPage() {
                             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Description</label>
                             <textarea
                               rows={6}
-                              value={data.description || data.content || ''}
-                              onChange={(e) => handleSectionFieldChange(idx, 'description', e.target.value)}
+                              value={data.description ?? data.content ?? data.subtitle ?? ''}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const nextSections = [...(activePage.sections || [])];
+                                const target = { ...(nextSections[idx] || {}) };
+                                const nextData = { ...(target.data || target.section_data || {}), description: val };
+                                if (nextData.content !== undefined) nextData.content = val;
+                                if (nextData.subtitle !== undefined) nextData.subtitle = val;
+                                target.data = nextData;
+                                target.section_data = nextData;
+                                nextSections[idx] = target;
+                                mutateActivePage({ ...activePage, sections: nextSections });
+                              }}
                               className="w-full min-h-[140px] resize-y px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
                               placeholder="Enter description..."
                             />
@@ -1837,9 +1848,20 @@ export default function PagesListPage() {
                                     </label>
                                     <textarea
                                       rows={3}
-                                      value={data.description || data.content || ''}
-                                      onChange={(e) => handleSectionFieldChange(idx, 'description', e.target.value)}
-                                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500 resize-none leading-relaxed"
+                                      value={data.description ?? data.content ?? data.subtitle ?? ''}
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        const nextSections = [...(activePage.sections || [])];
+                                        const target = { ...(nextSections[idx] || {}) };
+                                        const nextData = { ...(target.data || target.section_data || {}), description: val };
+                                        if (nextData.content !== undefined) nextData.content = val;
+                                        if (nextData.subtitle !== undefined) nextData.subtitle = val;
+                                        target.data = nextData;
+                                        target.section_data = nextData;
+                                        nextSections[idx] = target;
+                                        mutateActivePage({ ...activePage, sections: nextSections });
+                                      }}
+                                      className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500 resize-y leading-relaxed"
                                       placeholder="Section descriptive body copy..."
                                     />
                                   </div>
