@@ -2680,15 +2680,47 @@ export default function PagesListPage() {
                   <div className="space-y-4">
                     {(activePage.sections || []).map((section, idx) => {
                       const data = section.data || section.section_data || {};
+                      const secId = section.id || '';
+                      const secType = String(section.type || section.section_type || '').toLowerCase();
+                      const defaultImgMap = {
+                        sec_home_hero: '/city-office-skyline.jpg',
+                        sec_hero: '/city-office-skyline.jpg',
+                        sec_home_intro: '/architecture-curved-white-facade.jpg',
+                        sec_intro: '/architecture-curved-white-facade.jpg',
+                        sec_home_group: '/architecture-geometric-facade.jpg',
+                        sec_group: '/architecture-geometric-facade.jpg',
+                      };
                       const imgField = data.backgroundImage !== undefined ? 'backgroundImage' : 'imageUrl';
-                      const currentImg = data.backgroundImage || data.imageUrl || data.image || '';
+                      const currentImg = data.backgroundImage || data.imageUrl || data.image || defaultImgMap[secId] || '';
+                      const hasSecondaryImg =
+                        data.secondaryImageUrl !== undefined ||
+                        secId === 'sec_home_intro' ||
+                        secId === 'sec_intro';
+                      const secondaryImg =
+                        data.secondaryImageUrl ||
+                        (secId === 'sec_home_intro' || secId === 'sec_intro' ? '/blue-glass-tower-angle.jpg' : '');
+                      const supportsImage =
+                        Boolean(currentImg) ||
+                        hasSecondaryImg ||
+                        ['hero', 'hero-banner', 'split-content', 'about', 'group', 'image-gallery', 'gallery'].includes(secType) ||
+                        Boolean(defaultImgMap[secId]);
+
+                      if (!supportsImage) return null;
+
                       return (
-                        <div key={section.id || idx} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                        <div key={section.id || idx} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4">
                           <ImageFieldControl
                             label={data.heading || data.title || section.label || `Section ${idx + 1} Image`}
                             value={currentImg}
                             onChange={(url) => handleSectionFieldChange(idx, imgField, url)}
                           />
+                          {hasSecondaryImg && (
+                            <ImageFieldControl
+                              label={`${data.heading || data.title || section.label || `Section ${idx + 1}`} — Secondary Image`}
+                              value={secondaryImg}
+                              onChange={(url) => handleSectionFieldChange(idx, 'secondaryImageUrl', url)}
+                            />
+                          )}
                         </div>
                       );
                     })}
