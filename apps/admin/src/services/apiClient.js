@@ -53,7 +53,11 @@ export async function apiRequest(endpoint, options = {}) {
   }
 
   try {
-    const res = await fetch(url, { ...options, headers });
+    const res = await fetch(url, {
+      cache: !options.method || options.method.toUpperCase() === 'GET' ? 'no-store' : undefined,
+      ...options,
+      headers,
+    });
 
     if (res.ok) {
       const contentType = res.headers.get('content-type') || '';
