@@ -10,10 +10,9 @@ import navigationService from '../../services/navigationService.js'
 const DEFAULT_LINKS = [
   ['01', 'Home', '/'],
   ['02', 'About us', '/about-us'],
-  ['03', 'Founders', '/founders'],
-  ['04', 'Projects', '/projects'],
-  ['05', 'Other businesses', '/businesses'],
-  ['07', 'Contact', '/contact'],
+  ['03', 'Projects', '/projects'],
+  ['04', 'Other businesses', '/businesses'],
+  ['05', 'Contact', '/contact'],
 ]
 
 export default function FullscreenMenu({ open, onClose }) {
