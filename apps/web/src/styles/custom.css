@@ -3923,6 +3923,7 @@ body:has(.home-hero) .site-header:not(.is-scrolled) .wordmark {
   .testimonial-card.project-card {
     height: auto !important;
     min-height: 360px !important;
+    max-height: none !important;
     overflow: visible !important;
   }
   .testimonial-card .project-card-footer {

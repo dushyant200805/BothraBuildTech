@@ -1,4 +1,4 @@
-import React, { useRef, useState, useMemo, Fragment } from 'react'
+import React, { useRef, useState, useMemo, useEffect, Fragment } from 'react'
 import { ArrowUpRight, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { cubicBezier, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
@@ -33,6 +33,17 @@ export default function HomePage() {
   const [openFaq, setOpenFaq] = useState(0)
   const heroRef = useRef(null)
   const prefersReducedMotion = useReducedMotion()
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
+  )
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)')
+    const update = () => setIsMobile(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
 
   // Dynamic CMS Hydration Hook
   const {
@@ -261,11 +272,11 @@ export default function HomePage() {
     { ease: cinematicEase }
   )
 
-  // 3. Hero content moves upward smoothly
+  // 3. Hero content moves upward smoothly (disabled on mobile to avoid header overlap)
   const contentY = useTransform(
     scrollYProgress,
     [0, 1],
-    prefersReducedMotion ? ['0px', '0px'] : ['0px', '-90px'],
+    prefersReducedMotion || isMobile ? ['0px', '0px'] : ['0px', '-90px'],
     { ease: cinematicEase }
   )
 
