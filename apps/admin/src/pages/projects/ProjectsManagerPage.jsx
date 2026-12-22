@@ -77,6 +77,8 @@ function normalizeProject(p) {
   };
 }
 
+const createNewProjectId = () => `proj_${Date.now()}`;
+
 export default function ProjectsManagerPage() {
   const [projects, setProjects] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
@@ -181,7 +183,7 @@ export default function ProjectsManagerPage() {
     setSelectedId('new');
     setForm({
       ...EMPTY_FORM,
-      id: `proj_${Date.now()}`,
+      id: createNewProjectId(),
     });
   };
 

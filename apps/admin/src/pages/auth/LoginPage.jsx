@@ -11,13 +11,15 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const branding = useMemo(() => {
+  const [branding] = useState(() => {
     try {
       const stored = localStorage.getItem('bothra_site_branding');
       if (stored) return JSON.parse(stored);
-    } catch {}
+    } catch {
+      // ignore storage errors
+    }
     return {};
-  }, []);
+  });
 
   const logoSrc = branding?.mode === 'image' && branding?.logoImageUrl ? resolveImageUrl(branding.logoImageUrl) : '';
 

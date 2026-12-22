@@ -23,10 +23,9 @@ export default function ImageHistoryModal({
   currentValue,
   onSelectHistoricalImage,
 }) {
-  if (!isOpen || !section) return null;
-
   // Extract all historical images used in this section across all versions
   const historicalImages = useMemo(() => {
+    if (!isOpen || !section) return [];
     const list = [];
     const seenUrls = new Set();
 
@@ -58,7 +57,9 @@ export default function ImageHistoryModal({
     });
 
     return list;
-  }, [section, field, versions, currentValue]);
+  }, [isOpen, section, field, versions, currentValue]);
+
+  if (!isOpen || !section) return null;
 
   const currentMediaMeta = SEED_MEDIA.find((m) => m.url === currentValue) || {};
 

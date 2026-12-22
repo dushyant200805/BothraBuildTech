@@ -16,6 +16,7 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 import { mediaService } from '../../services/contentService';
+import apiClient from '../../services/apiClient';
 import { SEED_MEDIA } from '../../services/fallbackData';
 import { resolveImageUrl } from '../../utils/url';
 import { readCompressedImageAsDataUrl as readFileAsDataUrl } from '../../utils/imageCompression';

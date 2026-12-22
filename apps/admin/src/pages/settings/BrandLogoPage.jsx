@@ -173,8 +173,7 @@ export default function BrandLogoPage() {
             </div>
 
             {/* IMAGE LOGO FIELDS */}
-            {true && (
-              <div className="space-y-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <div className="space-y-4 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase">
                     Primary Logo Image (Light Theme & Header)
@@ -307,7 +306,6 @@ export default function BrandLogoPage() {
                   />
                 </div>
               </div>
-            )}
 
             {/* TYPOGRAPHY WORDMARK FIELDS */}
             <div className="space-y-4 pt-3 border-t border-slate-100 dark:border-slate-800">

@@ -1574,7 +1574,7 @@ export default function PagesListPage() {
                             type="button"
                             onClick={() => {
                               setActiveTab('sections');
-                              setExpandedSectionIdx(idx);
+                              setExpandedSections({ [idx]: true });
                             }}
                             className="text-xs font-semibold text-blue-600 hover:underline"
                           >
@@ -2905,7 +2905,7 @@ export default function PagesListPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setIsHistoryOpen(true)}
+                      onClick={() => setIsHistoryDrawerOpen(true)}
                       className="text-xs font-semibold text-blue-600 hover:underline"
                     >
                       Open Detailed Drawer
@@ -2930,7 +2930,7 @@ export default function PagesListPage() {
                           </div>
                           <button
                             type="button"
-                            onClick={() => handleRestoreVersion(ver)}
+                            onClick={() => promptRestoreVersion(ver)}
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
                           >
                             <RotateCcw className="w-3 h-3" />

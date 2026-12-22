@@ -16,6 +16,8 @@ import { Project, Review, Blog, Media, Page, Inquiry, User, ContentVersion, Asse
 import { getSeedData } from './seed.js';
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
 const ALLOWED_ORIGINS = [
   'https://bothrabuildtech-mxx9-ten.vercel.app',
@@ -24,14 +26,22 @@ const ALLOWED_ORIGINS = [
   'http://localhost:5173',
   'http://localhost:5174',
   'http://localhost:3000',
+  ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
   ...(process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean) : []),
 ];
 
 // Middlewares
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || ALLOWED_ORIGINS.includes(origin) || /\.vercel\.app$/.test(origin)) {
+      if (!origin || ALLOWED_ORIGINS.includes(origin)) {
         return callback(null, true);
       }
       return callback(new Error('Not allowed by CORS'));
@@ -39,6 +49,36 @@ app.use(
     credentials: true,
   })
 );
+
+function createRateLimiter({ windowMs, max, message }) {
+  const hits = new Map();
+  return (req, res, next) => {
+    const ip = req.ip || req.headers['x-forwarded-for'] || 'unknown';
+    const now = Date.now();
+    const record = hits.get(ip);
+    if (!record || now > record.resetAt) {
+      hits.set(ip, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+    record.count += 1;
+    if (record.count > max) {
+      return res.status(429).json({ success: false, message });
+    }
+    return next();
+  };
+}
+
+const loginRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  message: 'Too many login attempts. Please try again in 15 minutes.',
+});
+
+const inquiryRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: 'Too many inquiry submissions. Please try again later.',
+});
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(['/api/v1/public', '/api/v1/admin'], (req, res, next) => {
@@ -213,7 +253,7 @@ function authenticateAdmin(req, res, next) {
 // ==========================================
 // 1. AUTHENTICATION ROUTES
 // ==========================================
-app.post(['/api/v1/auth/login', '/api/v1/admin/auth/login'], async (req, res) => {
+app.post(['/api/v1/auth/login', '/api/v1/admin/auth/login'], loginRateLimiter, async (req, res) => {
   try {
     const { email, password } = req.body;
     if (!email || !password) {
@@ -376,6 +416,60 @@ const normalizeProjectRecord = (p) => {
   return { ...obj, image, featured_image: image, featuredImage: image, coverImage: image };
 };
 
+const isHeavyDataUri = (val) => typeof val === 'string' && val.startsWith('data:image/') && val.length > 4096;
+
+const stripHeavyBase64ForList = (p) => {
+  const norm = normalizeProjectRecord(p);
+  const key = encodeURIComponent(norm.id || norm._id || norm.slug || '');
+  if (!key) return norm;
+  const imageUrl = isHeavyDataUri(norm.image) ? `/api/v1/public/projects/${key}/image` : norm.image;
+  const gallery = Array.isArray(norm.gallery)
+    ? norm.gallery.map((g, idx) => (isHeavyDataUri(g) ? `/api/v1/public/projects/${key}/image?g=${idx}` : g))
+    : norm.gallery;
+  return {
+    ...norm,
+    image: imageUrl,
+    featured_image: imageUrl,
+    featuredImage: imageUrl,
+    coverImage: imageUrl,
+    gallery,
+  };
+};
+
+app.get(['/api/v1/public/projects/:id/image', '/api/v1/projects/:id/image'], async (req, res) => {
+  try {
+    const { id } = req.params;
+    const galleryIdx = req.query.g !== undefined ? Number(req.query.g) : null;
+    let project = null;
+    const ProjectMod = await getCollection('projects');
+    if (ProjectMod) {
+      const orQuery = [{ id }, { slug: id }];
+      if (/^[0-9a-fA-F]{24}$/.test(id)) orQuery.push({ _id: id });
+      project = await ProjectMod.findOne({ $or: orQuery });
+    } else {
+      project = (getLocalItems('projects') || []).find((p) => p.id === id || p._id === id || p.slug === id);
+    }
+    if (!project) return res.status(404).send('Not found');
+    const norm = normalizeProjectRecord(project);
+    const raw =
+      galleryIdx !== null && Number.isInteger(galleryIdx) && Array.isArray(norm.gallery)
+        ? norm.gallery[galleryIdx]
+        : norm.image;
+    if (!raw || typeof raw !== 'string') return res.status(404).send('Image not found');
+    if (raw.startsWith('data:image/')) {
+      const match = raw.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+      if (!match) return res.status(400).send('Invalid image data');
+      const buf = Buffer.from(match[2], 'base64');
+      res.set('Content-Type', match[1]);
+      res.set('Cache-Control', 'public, max-age=3600');
+      return res.send(buf);
+    }
+    return res.redirect(raw);
+  } catch (err) {
+    return res.status(500).send(err.message);
+  }
+});
+
 app.get(['/api/v1/public/projects', '/api/v1/projects'], async (req, res) => {
   try {
     const { category, status, search, featured } = req.query;
@@ -403,7 +497,7 @@ app.get(['/api/v1/public/projects', '/api/v1/projects'], async (req, res) => {
         ];
       }
       const list = await ProjectMod.find(query).sort({ order: 1, createdAt: -1 });
-      return res.json({ success: true, data: list.map(normalizeProjectRecord) });
+      return res.json({ success: true, data: list.map(stripHeavyBase64ForList) });
     }
 
     let list = getLocalItems('projects').filter(isProjectPublished);
@@ -415,7 +509,7 @@ app.get(['/api/v1/public/projects', '/api/v1/projects'], async (req, res) => {
       list = list.filter((p) => (p.name || '').toLowerCase().includes(q) || (p.location || '').toLowerCase().includes(q));
     }
     list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-    return res.json({ success: true, data: list.map(normalizeProjectRecord) });
+    return res.json({ success: true, data: list.map(stripHeavyBase64ForList) });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -534,7 +628,7 @@ app.get('/api/v1/public/pages/:slug', async (req, res) => {
 });
 
 // Inquiries Submission
-app.post(['/api/v1/public/inquiries', '/api/v1/inquiries'], async (req, res) => {
+app.post(['/api/v1/public/inquiries', '/api/v1/inquiries'], inquiryRateLimiter, async (req, res) => {
   try {
     const { name, email, phone, company, message, category, project, budget, location, subject, source, honeypot } = req.body;
     if (honeypot) return res.json({ success: true, message: 'Thank you for reaching out.' }); // Spam trap
