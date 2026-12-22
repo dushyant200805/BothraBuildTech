@@ -254,17 +254,24 @@ app.get(['/api/health', '/health'], async (req, res) => {
 // AUTH MIDDLEWARE
 // ==========================================
 function authenticateAdmin(req, res, next) {
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
   const authHeader = req.headers['authorization'];
-  if (!authHeader) {
-    // In local dev/fallback mode, grant administrator privileges
-    req.user = { id: 'admin_local', role: 'super_admin', email: 'admin@bothrabuildtech.com' };
-    return next();
+  const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+
+  if (!token) {
+    if (!isProd && process.env.ALLOW_DEV_AUTH_BYPASS === 'true') {
+      req.user = { id: 'admin_local', role: 'super_admin', email: 'admin@bothrabuildtech.com' };
+      return next();
+    }
+    return res.status(401).json({ success: false, message: 'Authentication required. Please log in.' });
   }
 
-  const token = authHeader.split(' ')[1];
-  if (!token || token.startsWith('offline-admin-session-token') || token === 'dev-token') {
-    req.user = { id: 'admin_local', role: 'super_admin', email: 'admin@bothrabuildtech.com' };
-    return next();
+  if (token.startsWith('offline-admin-session-token') || token === 'dev-token') {
+    if (!isProd && process.env.ALLOW_DEV_AUTH_BYPASS === 'true') {
+      req.user = { id: 'admin_local', role: 'super_admin', email: 'admin@bothrabuildtech.com' };
+      return next();
+    }
+    return res.status(401).json({ success: false, message: 'Invalid or expired token. Please log in again.' });
   }
 
   try {
