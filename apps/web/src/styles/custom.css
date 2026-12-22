@@ -3946,4 +3946,10 @@ body:has(.home-hero) .site-header:not(.is-scrolled) .wordmark {
     padding-inline: 14px !important;
     flex-shrink: 0 !important;
   }
+
+  /* Left-align direct contact channel pills so icons and text line up vertically */
+  .contact-pill-item {
+    justify-content: flex-start !important;
+    text-align: left !important;
+  }
 }
