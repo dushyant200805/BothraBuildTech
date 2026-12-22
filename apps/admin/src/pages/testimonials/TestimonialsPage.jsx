@@ -28,7 +28,7 @@ export default function TestimonialsPage() {
   const loadTestimonials = async () => {
     setLoading(true);
     try {
-      let res = await apiClient.get('/admin/reviews');
+      let res = await apiClient.get('/admin/testimonials');
       if (!res?.success || !Array.isArray(res.data) || res.data.length === 0) {
         res = await apiClient.get('/public/testimonials');
       }
@@ -86,8 +86,8 @@ export default function TestimonialsPage() {
       };
 
       const res = editing.id
-        ? await apiClient.put(`/admin/reviews/${editing.id}`, payload)
-        : await apiClient.post('/admin/reviews', payload);
+        ? await apiClient.put(`/admin/testimonials/${editing.id}`, payload)
+        : await apiClient.post('/admin/testimonials', payload);
 
       if (res && res.success === false) {
         throw new Error(res.message || 'Failed to save testimonial.');
@@ -107,7 +107,7 @@ export default function TestimonialsPage() {
     const id = item.id || item._id;
     const nextActive = item.isActive === false;
     try {
-      const res = await apiClient.put(`/admin/reviews/${id}`, { approved: nextActive });
+      const res = await apiClient.put(`/admin/testimonials/${id}`, { approved: nextActive });
       if (res && res.success === false) throw new Error(res.message);
       setItems((prev) => prev.map((t) => ((t.id || t._id) === id ? { ...t, isActive: nextActive } : t)));
       showToast('success', `Testimonial ${nextActive ? 'activated' : 'hidden'}.`);
@@ -120,7 +120,7 @@ export default function TestimonialsPage() {
     if (!window.confirm(`Delete testimonial from "${item.title || 'this client'}"?`)) return;
     const id = item.id || item._id;
     try {
-      const res = await apiClient.delete(`/admin/reviews/${id}`);
+      const res = await apiClient.delete(`/admin/testimonials/${id}`);
       if (res && res.success === false) throw new Error(res.message);
       setItems((prev) => prev.filter((t) => (t.id || t._id) !== id));
       showToast('success', 'Testimonial deleted.');
