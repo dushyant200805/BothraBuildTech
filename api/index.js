@@ -211,16 +211,42 @@ async function setLocalItems(key, items) {
   }
 }
 
-// System Health & MongoDB Status Endpoint
-app.get(['/api/health', '/health'], (req, res) => {
-  res.json({
-    success: true,
-    status: 'healthy',
-    database: isMongoConfigured() ? 'MongoDB (Atlas Cluster)' : 'MongoDB (Driver Connected)',
-    databaseEngine: 'MongoDB (Mongoose ODM)',
+// System Health & Database Status Endpoint
+app.get(['/api/health', '/health'], async (req, res) => {
+  const mongoConfigured = isMongoConfigured();
+  const pgConfigured = isPostgresConfigured();
+  let dbConnected = false;
+  let activeStore = 'local-json-ephemeral';
+  let dbDetail = 'WARNING: Ephemeral local store (data resets on Vercel redeploy). Set MONGODB_URI or POSTGRES_URL.';
+
+  if (mongoConfigured) {
+    const conn = await connectDB();
+    dbConnected = Boolean(conn);
+    activeStore = dbConnected ? 'mongodb' : 'mongodb-disconnected';
+    dbDetail = dbConnected ? 'MongoDB connected' : 'MONGODB_URI is set but connection failed';
+  } else if (pgConfigured) {
+    try {
+      const data = await getPostgresStore();
+      dbConnected = true;
+      activeStore = 'postgres';
+      dbDetail = data ? 'Supabase Postgres connected (cms_store row found)' : 'Supabase Postgres connected (empty cms_store)';
+    } catch (err) {
+      dbConnected = false;
+      activeStore = 'postgres-error';
+      dbDetail = `Postgres error: ${err.message}`;
+    }
+  }
+
+  res.status(dbConnected || !process.env.VERCEL ? 200 : 503).json({
+    success: dbConnected || !process.env.VERCEL,
+    status: dbConnected ? 'healthy' : 'degraded',
+    activeStore,
+    database: dbDetail,
+    mongoConfigured,
+    postgresConfigured: pgConfigured,
     runtime: `Node.js ${process.version}`,
     framework: 'Express.js 5.x REST API',
-    serverless: true,
+    serverless: Boolean(process.env.VERCEL),
   });
 });
 
@@ -380,7 +406,7 @@ app.put('/api/v1/admin/profile', authenticateAdmin, async (req, res) => {
     if (phone !== undefined) user.phone = String(phone).trim();
     if (designation) user.role_name = String(designation).trim();
     users[idx] = user;
-    setLocalItems('users', users);
+    await setLocalItems('users', users);
 
     return res.json({
       success: true,
@@ -668,7 +694,7 @@ app.post(['/api/v1/public/inquiries', '/api/v1/inquiries'], inquiryRateLimiter, 
     } else {
       const inquiries = getLocalItems('inquiries') || [];
       inquiries.unshift(item);
-      setLocalItems('inquiries', inquiries);
+      await setLocalItems('inquiries', inquiries);
     }
 
     return res.status(201).json({
@@ -868,7 +894,7 @@ app.post('/api/v1/admin/testimonials', authenticateAdmin, async (req, res) => {
 
     const list = getLocalItems('reviews');
     list.push(newRev);
-    setLocalItems('reviews', list);
+    await setLocalItems('reviews', list);
     return res.status(201).json({ success: true, data: newRev, message: 'Review added successfully' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -889,7 +915,7 @@ app.put('/api/v1/admin/testimonials/:id', authenticateAdmin, async (req, res) =>
     const index = list.findIndex((r) => r.id === id || r._id === id);
     if (index === -1) return res.status(404).json({ success: false, message: 'Review not found' });
     list[index] = { ...list[index], ...body, updatedAt: new Date() };
-    setLocalItems('reviews', list);
+    await setLocalItems('reviews', list);
     return res.json({ success: true, data: list[index], message: 'Review updated' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -907,7 +933,7 @@ app.delete('/api/v1/admin/testimonials/:id', authenticateAdmin, async (req, res)
 
     let list = getLocalItems('reviews');
     list = list.filter((r) => r.id !== id && r._id !== id);
-    setLocalItems('reviews', list);
+    await setLocalItems('reviews', list);
     return res.json({ success: true, message: 'Review deleted' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -988,7 +1014,7 @@ app.post('/api/v1/admin/media', authenticateAdmin, async (req, res) => {
 
     const list = getLocalItems('media');
     list.unshift(newMedia);
-    setLocalItems('media', list);
+    await setLocalItems('media', list);
     return res.status(201).json({ success: true, data: newMedia, message: 'Image added to media library' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -1105,7 +1131,7 @@ app.post('/api/v1/admin/pages', authenticateAdmin, async (req, res) => {
 
     const list = getLocalItems('pages');
     list.push(newPage);
-    setLocalItems('pages', list);
+    await setLocalItems('pages', list);
     return res.status(201).json({ success: true, data: newPage, message: 'Page created successfully' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -1154,7 +1180,7 @@ app.put('/api/v1/admin/pages/:id', authenticateAdmin, async (req, res) => {
     const index = list.findIndex((p) => p.id === id || p._id === id || p.slug === id);
     if (index === -1) return res.status(404).json({ success: false, message: 'Page not found' });
     list[index] = { ...list[index], ...body, updatedAt: new Date() };
-    setLocalItems('pages', list);
+    await setLocalItems('pages', list);
     return res.json({ success: true, data: list[index], message: 'Page updated successfully' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -1217,7 +1243,7 @@ app.post('/api/v1/admin/pages/:id/versions', authenticateAdmin, async (req, res)
 
     const allVers = getLocalItems('versions') || [];
     allVers.unshift(newVersion);
-    setLocalItems('versions', allVers);
+    await setLocalItems('versions', allVers);
     return res.status(201).json({ success: true, data: newVersion, message: 'Version snapshot saved' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -1351,7 +1377,7 @@ app.post('/api/v1/admin/pages/:id/sections', authenticateAdmin, async (req, res)
     if (!page.sections) page.sections = [];
     page.sections.push(newSection);
     page.sections.sort((a, b) => a.order - b.order);
-    setLocalItems('pages', list);
+    await setLocalItems('pages', list);
     return res.status(201).json({ success: true, data: page, message: 'Section added to page' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -1388,7 +1414,7 @@ app.put('/api/v1/admin/pages/:id/sections/:sectionId', authenticateAdmin, async 
     if (resolvedData !== undefined) { sec.data = resolvedData; sec.section_data = resolvedData; }
     if (resolvedVisible !== undefined) { sec.isVisible = resolvedVisible; sec.is_enabled = resolvedVisible; }
     if (resolvedOrder !== undefined) { sec.order = resolvedOrder; sec.display_order = resolvedOrder; }
-    setLocalItems('pages', list);
+    await setLocalItems('pages', list);
     return res.json({ success: true, data: page, message: 'Section updated successfully' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -1412,7 +1438,7 @@ app.delete('/api/v1/admin/pages/:id/sections/:sectionId', authenticateAdmin, asy
     const page = list.find((p) => p.id === id || p._id === id);
     if (!page) return res.status(404).json({ success: false, message: 'Page not found' });
     page.sections = (page.sections || []).filter((s) => s.id !== sectionId);
-    setLocalItems('pages', list);
+    await setLocalItems('pages', list);
     return res.json({ success: true, data: page, message: 'Section removed' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -1717,7 +1743,7 @@ app.post('/api/v1/admin/assets/:id/duplicate', authenticateAdmin, async (req, re
 
     const list = getLocalItems('assets') || [];
     list.unshift(cloneData);
-    setLocalItems('assets', list);
+    await setLocalItems('assets', list);
     return res.status(201).json({ success: true, data: cloneData, message: 'Asset duplicated successfully' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -1815,7 +1841,7 @@ app.post('/api/v1/admin/assets/:id/restore-version', authenticateAdmin, async (r
       const list = getLocalItems('assets') || [];
       const idx = list.findIndex((a) => a.id === id || a._id === id);
       if (idx !== -1) list[idx] = restoredData;
-      setLocalItems('assets', list);
+      await setLocalItems('assets', list);
 
       const verList = getLocalItems('asset_versions') || [];
       const nextVer = verList.filter((v) => v.assetId === id).length + 1;
@@ -1830,7 +1856,7 @@ app.post('/api/v1/admin/assets/:id/restore-version', authenticateAdmin, async (r
         author: req.user?.name || 'Administrator',
         createdAt: new Date().toISOString(),
       });
-      setLocalItems('asset_versions', verList);
+      await setLocalItems('asset_versions', verList);
     }
 
     return res.json({ success: true, data: restoredData, message: `Restored to Version ${targetVersion.versionNumber}` });
@@ -1914,7 +1940,7 @@ app.post('/api/v1/admin/inquiries', authenticateAdmin, async (req, res) => {
     }
     const list = getLocalItems('inquiries') || [];
     list.unshift(item);
-    setLocalItems('inquiries', list);
+    await setLocalItems('inquiries', list);
     return res.status(201).json({ success: true, data: item });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -1939,7 +1965,7 @@ app.put('/api/v1/admin/inquiries/:id', authenticateAdmin, async (req, res) => {
     const index = list.findIndex((i) => i.id === id || i._id === id);
     if (index === -1) return res.status(404).json({ success: false, message: 'Inquiry not found' });
     list[index] = { ...list[index], status: status || list[index].status, ...rest };
-    setLocalItems('inquiries', list);
+    await setLocalItems('inquiries', list);
     return res.json({ success: true, data: list[index] });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -1956,7 +1982,7 @@ app.delete('/api/v1/admin/inquiries/:id', authenticateAdmin, async (req, res) =>
     }
     const list = getLocalItems('inquiries') || [];
     const filtered = list.filter((i) => i.id !== id && i._id !== id);
-    setLocalItems('inquiries', filtered);
+    await setLocalItems('inquiries', filtered);
     return res.json({ success: true });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -1989,7 +2015,7 @@ app.post('/api/v1/admin/inquiries/:id/notes', authenticateAdmin, async (req, res
     if (idx === -1) return res.status(404).json({ success: false, message: 'Inquiry not found' });
     list[idx].notes = list[idx].notes || [];
     list[idx].notes.push(newNote);
-    setLocalItems('inquiries', list);
+    await setLocalItems('inquiries', list);
     return res.json({ success: true, data: list[idx] });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -2061,7 +2087,7 @@ app.post('/api/v1/admin/navigation-menus', authenticateAdmin, async (req, res) =
 
     const list = getLocalItems('navigationMenus');
     list.push(newMenu);
-    setLocalItems('navigationMenus', list);
+    await setLocalItems('navigationMenus', list);
     if (isPostgresConfigured()) await savePostgresStore(getLocalStore());
     return res.status(201).json({ success: true, data: newMenu, message: 'Menu created' });
   } catch (err) {
@@ -2089,12 +2115,12 @@ app.put(['/api/v1/admin/navigation-menus/:id', '/api/v1/admin/navigation-menus/:
     if (idx === -1) {
       const created = { id, ...body, updatedAt: new Date() };
       list.push(created);
-      setLocalItems('navigationMenus', list);
+      await setLocalItems('navigationMenus', list);
       if (isPostgresConfigured()) await savePostgresStore(getLocalStore());
       return res.json({ success: true, data: created, message: 'Menu saved' });
     }
     list[idx] = { ...list[idx], ...body, id, updatedAt: new Date() };
-    setLocalItems('navigationMenus', list);
+    await setLocalItems('navigationMenus', list);
     if (isPostgresConfigured()) await savePostgresStore(getLocalStore());
     return res.json({ success: true, data: list[idx], message: 'Menu updated' });
   } catch (err) {
