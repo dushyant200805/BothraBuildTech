@@ -343,8 +343,13 @@ export default function HomePage() {
               (visibleText.length < lineStart + line.length ||
                 (index === heroHeadingLines.length - 1 && visibleText.length === lineStart + line.length))
             return (
-              <span className="home-hero__typed-line" key={line + index} aria-hidden="true">
-                {index === 1 ? <em>{text}</em> : text}
+              <span
+                className="home-hero__typed-line"
+                key={line + index}
+                aria-hidden="true"
+                style={{ display: 'inline' }}
+              >
+                {index > 0 ? ' ' : ''}{index === 1 ? <em>{text}</em> : text}
                 {isTypingLine && <span className="typewriter-cursor" />}
               </span>
             )
