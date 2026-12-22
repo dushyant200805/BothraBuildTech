@@ -97,10 +97,17 @@ export default function MediaPickerModal({ isOpen, onClose, onSelect, currentUrl
       setUploading(false);
 
       if (res && res.success && res.data) {
-        const newUrl = res.data.url || dataUrl;
+        const newItem = { ...res.data, url: res.data.url || dataUrl };
+        const newUrl = newItem.url;
+        setSearch('');
         setSelected(newUrl);
-        setMediaList((prev) => [res.data, ...prev.filter((m) => m.id !== res.data.id && m.url !== newUrl)]);
-        loadMedia();
+        setMediaList((prev) => [newItem, ...prev.filter((m) => m.id !== newItem.id && m.url !== newUrl)]);
+      } else {
+        const msg =
+          res?.status === 401
+            ? 'Your admin session expired. Please log out and log back in, then upload again.'
+            : res?.message || 'Failed to upload image. Please try again.';
+        alert(msg);
       }
     } catch (err) {
       setUploading(false);
