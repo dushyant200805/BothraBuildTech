@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { MessageSquareQuote, Plus, Trash2, Edit3, Eye, EyeOff, Save, X, CheckCircle2, AlertCircle } from 'lucide-react';
-import assetsService from '../../services/assetsService';
+import apiClient from '../../services/apiClient';
 import ImageFieldControl from '../../components/ui/ImageFieldControl';
 import { resolveImageUrl } from '../../utils/url';
 
@@ -28,9 +28,22 @@ export default function TestimonialsPage() {
   const loadTestimonials = async () => {
     setLoading(true);
     try {
-      const res = await assetsService.getAssets({ type: 'testimonial' });
-      const list = res?.success && Array.isArray(res.data) ? res.data.filter((a) => a.type === 'testimonial') : [];
-      setItems(list);
+      let res = await apiClient.get('/admin/reviews');
+      if (!res?.success || !Array.isArray(res.data) || res.data.length === 0) {
+        res = await apiClient.get('/public/testimonials');
+      }
+      const list = res?.success && Array.isArray(res.data) ? res.data : [];
+      setItems(
+        list.map((r) => ({
+          ...r,
+          id: r.id || r._id,
+          title: r.author || r.name || r.title || '',
+          subtitle: r.role || r.designation || r.subtitle || '',
+          description: r.content || r.quote || r.description || '',
+          image: r.image || r.projectImage || r.avatar || '',
+          isActive: r.approved !== false && r.isActive !== false,
+        }))
+      );
     } catch {
       setItems([]);
     } finally {
@@ -61,25 +74,20 @@ export default function TestimonialsPage() {
     setSaving(true);
     try {
       const payload = {
-        type: 'testimonial',
-        title: editing.clientName.trim(),
-        subtitle: editing.designation.trim(),
-        category: editing.designation.trim() || 'Client',
-        description: editing.quote.trim(),
+        author: editing.clientName.trim(),
+        role: editing.designation.trim(),
+        content: editing.quote.trim(),
+        company: editing.company || '',
+        project: editing.project || '',
+        projectImage: editing.image,
         image: editing.image,
-        imageUrl: editing.image,
-        isActive: editing.isActive,
-        assignedPages: ['Home', 'Projects', 'Contact Us'],
-        data: {
-          author: editing.clientName.trim(),
-          role: editing.designation.trim(),
-          quote: editing.quote.trim(),
-        },
+        approved: editing.isActive,
+        featured: true,
       };
 
       const res = editing.id
-        ? await assetsService.updateAsset(editing.id, payload)
-        : await assetsService.createAsset(payload);
+        ? await apiClient.put(`/admin/reviews/${editing.id}`, payload)
+        : await apiClient.post('/admin/reviews', payload);
 
       if (res && res.success === false) {
         throw new Error(res.message || 'Failed to save testimonial.');
@@ -99,7 +107,7 @@ export default function TestimonialsPage() {
     const id = item.id || item._id;
     const nextActive = item.isActive === false;
     try {
-      const res = await assetsService.updateAsset(id, { ...item, isActive: nextActive });
+      const res = await apiClient.put(`/admin/reviews/${id}`, { approved: nextActive });
       if (res && res.success === false) throw new Error(res.message);
       setItems((prev) => prev.map((t) => ((t.id || t._id) === id ? { ...t, isActive: nextActive } : t)));
       showToast('success', `Testimonial ${nextActive ? 'activated' : 'hidden'}.`);
@@ -112,7 +120,7 @@ export default function TestimonialsPage() {
     if (!window.confirm(`Delete testimonial from "${item.title || 'this client'}"?`)) return;
     const id = item.id || item._id;
     try {
-      const res = await assetsService.deleteAsset(id);
+      const res = await apiClient.delete(`/admin/reviews/${id}`);
       if (res && res.success === false) throw new Error(res.message);
       setItems((prev) => prev.filter((t) => (t.id || t._id) !== id));
       showToast('success', 'Testimonial deleted.');
