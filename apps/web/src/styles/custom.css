@@ -55,6 +55,15 @@
 .section-bg-dark { background-color: #141c33 !important; color: #ffffff !important; }
 .section-bg-dark h1, .section-bg-dark h2, .section-bg-dark h3, .section-bg-dark h4 { color: #ffffff !important; }
 .section-bg-dark p, .section-bg-dark li { color: rgba(255, 255, 255, 0.82) !important; }
+/* Adaptive custom bgColor from Admin panel (light color in light mode, matching dark shade in dark mode) */
+:root:not([data-theme="dark"]) [style*="--section-bg-light"] {
+  background-color: var(--section-bg-light) !important;
+  color: var(--section-text-light, inherit);
+}
+[data-theme="dark"] [style*="--section-bg-dark"] {
+  background-color: var(--section-bg-dark) !important;
+  color: #eceef3 !important;
+}
 [data-theme="dark"] .section-bg-light,
 [data-theme="dark"] .section-bg-light > section,
 [data-theme="dark"] .section-bg-light > div { background-color: #0f172a !important; color: #ffffff !important; }
