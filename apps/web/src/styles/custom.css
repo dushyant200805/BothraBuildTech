@@ -55,6 +55,24 @@
 .section-bg-dark { background-color: #141c33 !important; color: #ffffff !important; }
 .section-bg-dark h1, .section-bg-dark h2, .section-bg-dark h3, .section-bg-dark h4 { color: #ffffff !important; }
 .section-bg-dark p, .section-bg-dark li { color: rgba(255, 255, 255, 0.82) !important; }
+[data-theme="dark"] .section-bg-light,
+[data-theme="dark"] .section-bg-light > section,
+[data-theme="dark"] .section-bg-light > div { background-color: #0f172a !important; color: #ffffff !important; }
+[data-theme="dark"] .section-bg-grey,
+[data-theme="dark"] .section-bg-grey > section,
+[data-theme="dark"] .section-bg-grey > div { background-color: #162036 !important; color: #ffffff !important; }
+[data-theme="dark"] .section-bg-cream,
+[data-theme="dark"] .section-bg-cream > section,
+[data-theme="dark"] .section-bg-cream > div { background-color: #141c33 !important; color: #ffffff !important; }
+[data-theme="dark"] .section-bg-dark,
+[data-theme="dark"] .section-bg-dark > section,
+[data-theme="dark"] .section-bg-dark > div { background-color: #0b1120 !important; color: #ffffff !important; }
+[data-theme="dark"] .section-bg-light h1, [data-theme="dark"] .section-bg-light h2, [data-theme="dark"] .section-bg-light h3, [data-theme="dark"] .section-bg-light h4,
+[data-theme="dark"] .section-bg-grey h1, [data-theme="dark"] .section-bg-grey h2, [data-theme="dark"] .section-bg-grey h3, [data-theme="dark"] .section-bg-grey h4,
+[data-theme="dark"] .section-bg-cream h1, [data-theme="dark"] .section-bg-cream h2, [data-theme="dark"] .section-bg-cream h3, [data-theme="dark"] .section-bg-cream h4 { color: #ffffff !important; }
+[data-theme="dark"] .section-bg-light p, [data-theme="dark"] .section-bg-grey p, [data-theme="dark"] .section-bg-cream p,
+[data-theme="dark"] .section-bg-light li, [data-theme="dark"] .section-bg-grey li, [data-theme="dark"] .section-bg-cream li { color: rgba(255, 255, 255, 0.82) !important; }
+[data-theme="dark"] .section-bg-light .showcase-pill, [data-theme="dark"] .section-bg-grey .showcase-pill, [data-theme="dark"] .section-bg-cream .showcase-pill { background: rgba(255, 255, 255, 0.08) !important; color: #ffffff !important; border-color: rgba(255, 255, 255, 0.16) !important; }
 :root:not([data-theme="dark"]) .section-bg-light h1, :root:not([data-theme="dark"]) .section-bg-light h2, :root:not([data-theme="dark"]) .section-bg-light h3,
 :root:not([data-theme="dark"]) .section-bg-grey h1, :root:not([data-theme="dark"]) .section-bg-grey h2, :root:not([data-theme="dark"]) .section-bg-grey h3,
 :root:not([data-theme="dark"]) .section-bg-cream h1, :root:not([data-theme="dark"]) .section-bg-cream h2, :root:not([data-theme="dark"]) .section-bg-cream h3 { color: #0f172a !important; }
