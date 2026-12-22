@@ -84,6 +84,14 @@ export default function ProjectDetailPage() {
       : mapAddress
         ? `https://maps.google.com/maps?q=${encodeURIComponent(mapAddress)}&t=&z=14&ie=UTF8&iwloc=&output=embed`
         : ''
+  // Where a click on the map should take the user: the real Google Maps page for this location
+  const mapLinkUrl = rawGoogleMap && !rawGoogleMap.includes('/maps/embed')
+    ? rawGoogleMap
+    : coordsMatch
+      ? `https://www.google.com/maps/search/?api=1&query=${coordsMatch[1]},${coordsMatch[2]}`
+      : mapAddress
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapAddress)}`
+        : 'https://www.google.com/maps'
 
   if (!project) {
     return (
@@ -194,48 +202,6 @@ export default function ProjectDetailPage() {
           </div>
         </section>
       )}
-
-      {/* Section 4: Project Location Map */}
-      <section className="section" style={{ paddingTop: 0, ...bgColorStyle(project.mapBgColor) }}>
-        <div className="wrap">
-          {mapEmbedSrc ? (
-            <div style={{ position: 'relative', borderRadius: '16px', overflow: 'hidden', border: '1px solid var(--border-subtle, rgba(15,23,42,0.1))' }}>
-              <iframe
-                title={`${project.name} Location Map`}
-                src={mapEmbedSrc}
-                style={{ width: '100%', height: '380px', border: 0, display: 'block' }}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
-              <div
-                style={{
-                  position: 'absolute',
-                  left: '20px',
-                  bottom: '20px',
-                  maxWidth: '320px',
-                  background: 'rgba(255,255,255,0.96)',
-                  color: '#0f172a',
-                  padding: '16px 20px',
-                  borderRadius: '12px',
-                  boxShadow: '0 10px 30px rgba(15,23,42,0.12)',
-                }}
-              >
-                <span className="eyebrow" style={{ display: 'block', marginBottom: '4px' }}>LOCATION</span>
-                <h3 style={{ margin: '0 0 6px 0', fontSize: '1.05rem', fontWeight: 700 }}>Prime Location</h3>
-                <p style={{ margin: 0, fontSize: '0.88rem', color: '#475569', display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
-                  <MapPin size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
-                  <span>{mapAddress || `${project.latitude}, ${project.longitude}`}</span>
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div style={{ padding: '24px', borderRadius: '12px', border: '1px solid var(--border-subtle, rgba(15,23,42,0.1))' }}>
-              <span className="eyebrow">LOCATION</span>
-              <p style={{ margin: '8px 0 0 0', color: 'var(--text-secondary)' }}>Location details are not available for this project yet.</p>
-            </div>
-          )}
-        </div>
-      </section>
 
       {/* Section 5: Testimonials */}
       {Array.isArray(project.testimonials) && project.testimonials.length > 0 && (
@@ -355,6 +321,54 @@ export default function ProjectDetailPage() {
                 ))}
             </div>
           </aside>
+        </div>
+      </section>
+
+      {/* Project Location Map — placed at the bottom, just before the footer */}
+      <section className="section" style={{ paddingTop: 0, ...bgColorStyle(project.mapBgColor) }}>
+        <div className="wrap">
+          {mapEmbedSrc ? (
+            <a
+              href={mapLinkUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Open ${project.name} location in Google Maps`}
+              style={{ position: 'relative', display: 'block', borderRadius: '16px', overflow: 'hidden', border: '1px solid var(--border-subtle, rgba(15,23,42,0.1))', cursor: 'pointer', textDecoration: 'none' }}
+            >
+              <iframe
+                title={`${project.name} Location Map`}
+                src={mapEmbedSrc}
+                style={{ width: '100%', height: '380px', border: 0, display: 'block', pointerEvents: 'none' }}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  left: '20px',
+                  bottom: '20px',
+                  maxWidth: '320px',
+                  background: 'rgba(255,255,255,0.96)',
+                  color: '#0f172a',
+                  padding: '16px 20px',
+                  borderRadius: '12px',
+                  boxShadow: '0 10px 30px rgba(15,23,42,0.12)',
+                }}
+              >
+                <span className="eyebrow" style={{ display: 'block', marginBottom: '4px' }}>LOCATION</span>
+                <h3 style={{ margin: '0 0 6px 0', fontSize: '1.05rem', fontWeight: 700 }}>Prime Location</h3>
+                <p style={{ margin: 0, fontSize: '0.88rem', color: '#475569', display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
+                  <MapPin size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
+                  <span>{mapAddress || `${project.latitude}, ${project.longitude}`}</span>
+                </p>
+              </div>
+            </a>
+          ) : (
+            <div style={{ padding: '24px', borderRadius: '12px', border: '1px solid var(--border-subtle, rgba(15,23,42,0.1))' }}>
+              <span className="eyebrow">LOCATION</span>
+              <p style={{ margin: '8px 0 0 0', color: 'var(--text-secondary)' }}>Location details are not available for this project yet.</p>
+            </div>
+          )}
         </div>
       </section>
     </>

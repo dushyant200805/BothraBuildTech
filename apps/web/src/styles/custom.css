@@ -106,8 +106,10 @@
 
 .project-detail-hero-wrap .page-hero__bottom-feather { display: none !important; }
 .project-detail-hero-wrap .page-hero { min-height: 800px !important; }
-.project-detail-hero-wrap .page-hero__bg-image { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center !important; }
-.project-detail-hero-wrap .page-hero__overlay { opacity: 0.35 !important; }
+/* Show the full project image (not cropped); a blurred cover copy fills the empty space */
+.project-detail-hero-wrap .page-hero__bg-image { width: 100% !important; height: 100% !important; background-size: contain !important; background-position: center !important; background-repeat: no-repeat !important; }
+.project-detail-hero-wrap .page-hero::before { opacity: 1; filter: blur(28px) brightness(0.5); transform: scale(1.12); }
+.project-detail-hero-wrap .page-hero__overlay { opacity: 0.28 !important; }
 .page-hero__bottom-feather {
   position: absolute;
   bottom: 0;

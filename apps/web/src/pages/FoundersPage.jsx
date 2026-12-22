@@ -312,14 +312,21 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
         )
       }
       case 'sec_fnd_showcase': {
-        const bgTheme = (section.data || section.section_data || {}).backgroundTheme
+        const scData = section.data || section.section_data || {}
+        const bgTheme = scData.backgroundTheme
         const bgClass = bgTheme && bgTheme !== 'default' ? `section-bg-${bgTheme}` : ''
+        const scHeading = scData.heading || 'Built on integrity. Guided by experience.'
+        const scSubheading = scData.subheading || 'Architectural governance'
+        const scDescription =
+          scData.description ||
+          'Our founders unite strategic capital allocation with architectural and civil engineering rigor. Every square foot is planned to maximize longevity, community value, and capital efficiency.'
+        const scImage = scData.backgroundImage || scData.image || '/dark-office-tower.jpg'
         return (
           <section className={`founders-showcase-section ${bgClass}`.trim()} key="sec_fnd_showcase">
             <div className="wrap">
               <div className="founders-showcase-grid">
                 <ParallaxRevealImage
-                  src="/dark-office-tower.jpg"
+                  src={scImage}
                   alt="Bothra Buildtech executive development tower"
                   className="founders-showcase-image image-frame"
                   parallaxStrength={55}
@@ -327,10 +334,10 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
                   <span className="image-caption">Disciplined governance, landmark architecture</span>
                 </ParallaxRevealImage>
                 <div className="founders-showcase-copy" data-aos="fade-left">
-                  <span className="eyebrow">Architectural governance</span>
-                  <h2>Built on integrity. Guided by experience.</h2>
+                  <span className="eyebrow">{scSubheading}</span>
+                  <h2>{scHeading}</h2>
                   <p>
-                    Our founders unite strategic capital allocation with architectural and civil engineering rigor. Every square foot is planned to maximize longevity, community value, and capital efficiency.
+                    {scDescription}
                   </p>
                   <div className="founders-showcase-pills">
                     <span className="showcase-pill">Sustainable Engineering</span>
