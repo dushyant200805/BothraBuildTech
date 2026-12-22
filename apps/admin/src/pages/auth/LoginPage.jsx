@@ -41,13 +41,13 @@ export default function LoginPage() {
   const fillCredentials = (role) => {
     if (role === 'admin') {
       setEmail('admin@bothrabuildtech.com');
-      setPassword('Admin@12345');
+      setPassword('');
     } else if (role === 'editor') {
       setEmail('editor@bothrabuildtech.com');
-      setPassword('Editor@12345');
+      setPassword('');
     } else if (role === 'viewer') {
       setEmail('viewer@bothrabuildtech.com');
-      setPassword('Viewer@12345');
+      setPassword('');
     }
   };
 

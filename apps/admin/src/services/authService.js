@@ -10,36 +10,16 @@ export const authService = {
         localStorage.setItem('bothra_admin_user', JSON.stringify(res.user));
         return res;
       }
-    } catch (err) {
-      // Handled by resilient fallback below
-    }
-
-    // Resilient fallback for verified administrator credentials
-    if (
-      (cleanEmail === 'admin@bothrabuildtech.com' || cleanEmail === 'dushyant@bothrabuildtech.com') &&
-      (password === 'admin123' || password === 'Admin@12345')
-    ) {
-      const fallbackUser = {
-        id: 'admin-local-1',
-        name: 'Dushyant Bothra (Administrator)',
-        email: cleanEmail,
-        role: 'super_admin',
-        permissions: ['*'],
-      };
-      const fallbackToken = 'offline-admin-session-token-' + Date.now();
-      localStorage.setItem('bothra_admin_token', fallbackToken);
-      localStorage.setItem('bothra_admin_user', JSON.stringify(fallbackUser));
       return {
-        success: true,
-        token: fallbackToken,
-        user: fallbackUser,
+        success: false,
+        message: res?.message || 'Invalid administrative credentials.',
+      };
+    } catch (err) {
+      return {
+        success: false,
+        message: err?.message || 'Unable to reach authentication server.',
       };
     }
-
-    return {
-      success: false,
-      message: 'Invalid administrative credentials.',
-    };
   },
 
   async getMe() {
@@ -73,7 +53,8 @@ export const authService = {
   },
 
   isAuthenticated() {
-    return !!localStorage.getItem('bothra_admin_token');
+    const token = localStorage.getItem('bothra_admin_token');
+    return Boolean(token && !token.startsWith('offline-admin-session-token'));
   },
 
   hasPermission(permission) {
