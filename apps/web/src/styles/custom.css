@@ -3918,13 +3918,14 @@ body:has(.home-hero) .site-header:not(.is-scrolled) .wordmark {
     line-height: 1.08 !important;
   }
 
-  /* Prevent testimonial card footer text/badges from clipping at the bottom */
+  /* Uniform testimonial card height on mobile; the flexible image absorbs
+     text-length differences so the footer never clips or overflows */
   .testimonial-card,
   .testimonial-card.project-card {
-    height: auto !important;
-    min-height: 360px !important;
-    max-height: none !important;
-    overflow: visible !important;
+    height: 420px !important;
+    min-height: 420px !important;
+    max-height: 420px !important;
+    overflow: hidden !important;
   }
   .testimonial-card .project-card-footer {
     flex-wrap: wrap !important;

@@ -64,11 +64,10 @@ function TestimonialCard({ testimonial, index = 0 }) {
         maxHeight: '410px',
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'space-between',
         gap: '14px',
       }}
     >
-      <div className="project-card-head">
+      <div className="project-card-head" style={{ flexShrink: 0 }}>
         <span className="project-num">{number}</span>
         <h3>{name}</h3>
         <p
@@ -86,23 +85,21 @@ function TestimonialCard({ testimonial, index = 0 }) {
         className="project-thumb image-frame"
         style={{
           width: '100%',
-          height: '160px',
-          minHeight: '160px',
-          maxHeight: '160px',
+          flex: '1 1 auto',
+          minHeight: '120px',
           aspectRatio: 'auto',
           overflow: 'hidden',
           borderRadius: '10px',
-          flexShrink: 0,
         }}
       >
         <img
           src={projectImg}
           alt={project}
           loading="lazy"
-          style={{ width: '100%', height: '160px', maxHeight: '160px', objectFit: 'cover', display: 'block' }}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
       </div>
-      <div className="project-card-footer" style={{ marginTop: 'auto', paddingTop: '8px' }}>
+      <div className="project-card-footer" style={{ flexShrink: 0, paddingTop: '8px' }}>
         <span className="project-card-tag">{role}</span>
         <span className="project-status-tag">{project}</span>
       </div>
