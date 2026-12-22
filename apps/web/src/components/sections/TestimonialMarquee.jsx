@@ -176,7 +176,7 @@ export default function TestimonialMarquee({ items, title = 'Client perspectives
             type: 'loop',
             drag: 'free',
             perPage: 3,
-            gap: '1.5rem',
+            gap: '2.25rem',
             arrows: false,
             pagination: false,
             autoScroll: {
@@ -184,8 +184,8 @@ export default function TestimonialMarquee({ items, title = 'Client perspectives
               pauseOnHover: true,
             },
             breakpoints: {
-              1024: { perPage: 2 },
-              640: { perPage: 1 },
+              1024: { perPage: 2, gap: '2rem' },
+              640: { perPage: 1, gap: '1.75rem' },
             },
           }}
         >
