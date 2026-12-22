@@ -3919,30 +3919,32 @@ body:has(.home-hero) .site-header:not(.is-scrolled) .wordmark {
   }
 
   /* Prevent testimonial card footer text/badges from clipping at the bottom */
-  .testimonial-card {
+  .testimonial-card,
+  .testimonial-card.project-card {
     height: auto !important;
     min-height: 360px !important;
     overflow: visible !important;
   }
-  .testimonial-card__footer,
-  .testimonial-footer {
+  .testimonial-card .project-card-footer {
     flex-wrap: wrap !important;
     gap: 8px !important;
     align-items: center !important;
   }
+  .testimonial-card .project-status-tag {
+    white-space: normal !important;
+    line-height: 1.25 !important;
+  }
 
   /* Keep project filter tabs on a single horizontal row on mobile */
-  .project-filters,
-  .projects-filter-tabs,
-  .filter-tabs {
+  .projects-status-tabs {
+    display: flex !important;
     flex-wrap: nowrap !important;
     overflow-x: auto !important;
     -webkit-overflow-scrolling: touch;
     white-space: nowrap !important;
+    max-width: 100% !important;
   }
-  .project-filters button,
-  .projects-filter-tabs button,
-  .filter-tabs button {
+  .projects-tab-btn {
     padding-inline: 14px !important;
     flex-shrink: 0 !important;
   }
