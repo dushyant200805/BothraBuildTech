@@ -468,13 +468,34 @@ const stripHeavyBase64ForList = (p) => {
       isHeavyDataUri(g) ? `/api/v1/public/projects/${key}/image?g=${idx}` : g
     );
   }
+  if (Array.isArray(result.brochurePages)) {
+    result.brochurePages = result.brochurePages.map((pg, idx) =>
+      isHeavyDataUri(pg) ? `/api/v1/public/projects/${key}/image?b=${idx}` : pg
+    );
+  }
   return result;
+};
+
+// Keep raw project fields but serve heavy base64 brochure pages through the image
+// proxy so the detail JSON stays small; other fields are returned unchanged.
+const proxyBrochureForDetail = (p) => {
+  const norm = normalizeProjectRecord(p);
+  if (!norm || !Array.isArray(norm.brochurePages)) return norm;
+  const key = encodeURIComponent(norm.id || norm._id || norm.slug || '');
+  if (!key) return norm;
+  return {
+    ...norm,
+    brochurePages: norm.brochurePages.map((pg, idx) =>
+      isHeavyDataUri(pg) ? `/api/v1/public/projects/${key}/image?b=${idx}` : pg
+    ),
+  };
 };
 
 app.get(['/api/v1/public/projects/:id/image', '/api/v1/projects/:id/image'], async (req, res) => {
   try {
     const { id } = req.params;
     const galleryIdx = req.query.g !== undefined ? Number(req.query.g) : null;
+    const brochureIdx = req.query.b !== undefined ? Number(req.query.b) : null;
     const fieldName = typeof req.query.field === 'string' ? req.query.field : null;
     let project = null;
     const ProjectMod = await getCollection('projects');
@@ -488,11 +509,13 @@ app.get(['/api/v1/public/projects/:id/image', '/api/v1/projects/:id/image'], asy
     if (!project) return res.status(404).send('Not found');
     const norm = normalizeProjectRecord(project);
     const raw =
-      galleryIdx !== null && Number.isInteger(galleryIdx) && Array.isArray(norm.gallery)
-        ? norm.gallery[galleryIdx]
-        : fieldName
-          ? norm[fieldName]
-          : norm.image;
+      brochureIdx !== null && Number.isInteger(brochureIdx) && Array.isArray(norm.brochurePages)
+        ? norm.brochurePages[brochureIdx]
+        : galleryIdx !== null && Number.isInteger(galleryIdx) && Array.isArray(norm.gallery)
+          ? norm.gallery[galleryIdx]
+          : fieldName
+            ? norm[fieldName]
+            : norm.image;
     if (!raw || typeof raw !== 'string') return res.status(404).send('Image not found');
     if (raw.startsWith('data:image/')) {
       const match = raw.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
@@ -566,12 +589,12 @@ app.get(['/api/v1/public/projects/:slug', '/api/v1/projects/:slug'], async (req,
         ],
       });
       if (!project) return res.status(404).json({ success: false, message: 'Project not found' });
-      return res.json({ success: true, data: normalizeProjectRecord(project) });
+      return res.json({ success: true, data: proxyBrochureForDetail(project) });
     }
 
     const project = getLocalItems('projects').find((p) => p.slug === slug && isProjectPublished(p));
     if (!project) return res.status(404).json({ success: false, message: 'Project not found' });
-    return res.json({ success: true, data: normalizeProjectRecord(project) });
+    return res.json({ success: true, data: proxyBrochureForDetail(project) });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

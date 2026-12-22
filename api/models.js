@@ -27,7 +27,9 @@ const ProjectSchema = new mongoose.Schema(
     featured: { type: Boolean, default: false },
     order: { type: Number, default: 0 },
   },
-  { timestamps: true }
+  // strict:false so admin-managed custom fields (aboutImage, infrastructureImage,
+  // galleryHeadings, section background colors, brochurePages, etc.) persist in MongoDB
+  { timestamps: true, strict: false }
 );
 
 // 2. Reviews / Testimonials Schema

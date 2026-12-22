@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, CheckCircle2, MapPin } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, BookOpen, CheckCircle2, MapPin } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { Splide, SplideSlide } from '@splidejs/react-splide'
 import '@splidejs/react-splide/css'
 import PageHero from '../components/ui/PageHero.jsx'
 import Button from '../components/ui/Button.jsx'
 import ParallaxRevealImage from '../components/ui/ParallaxRevealImage.jsx'
+import BrochureViewer from '../components/ui/BrochureViewer.jsx'
 import TestimonialMarquee from '../components/sections/TestimonialMarquee.jsx'
 import { projects } from '../data/projects.js'
 import apiClient from '../services/apiClient.js'
@@ -27,6 +28,7 @@ export default function ProjectDetailPage() {
     }
     return projects.find((entry) => entry.slug === slug);
   })
+  const [brochureOpen, setBrochureOpen] = useState(false)
 
   useEffect(() => {
     let mounted = true
@@ -74,6 +76,7 @@ export default function ProjectDetailPage() {
     : project?.image
       ? [{ image: project.image, heading: project.name }]
       : []
+  const brochurePages = Array.isArray(project?.brochurePages) ? project.brochurePages.filter(Boolean) : []
   const mapAddress = project?.locationAddress || project?.location || ''
   const rawGoogleMap = (project?.googleMapUrl || '').trim()
   const coordsMatch = rawGoogleMap.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)
@@ -182,7 +185,7 @@ export default function ProjectDetailPage() {
       </section>
 
       {/* Section 3: Infrastructure */}
-      {(project.infrastructureImage || project.infrastructureDescription || slides[1]?.image) && (
+      {(project.infrastructureImage || project.infrastructureDescription || slides[1]?.image || brochurePages.length > 0) && (
         <section className="section" style={{ paddingTop: 0, ...bgColorStyle(project.infrastructureBgColor) }}>
           <div className="wrap" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '40px', alignItems: 'center' }}>
             <div>
@@ -191,6 +194,29 @@ export default function ProjectDetailPage() {
               <p className="project-detail-desc">
                 {project.infrastructureDescription || project.tagline || project.description}
               </p>
+              {brochurePages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setBrochureOpen(true)}
+                  style={{
+                    marginTop: '24px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    padding: '14px 28px',
+                    borderRadius: '10px',
+                    border: 'none',
+                    background: 'var(--primary-color, #B07A3C)',
+                    color: '#fff',
+                    fontWeight: 700,
+                    fontSize: '14px',
+                    letterSpacing: '0.02em',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <BookOpen size={18} /> View Brochure
+                </button>
+              )}
             </div>
             <div>
               <img
@@ -371,6 +397,13 @@ export default function ProjectDetailPage() {
           )}
         </div>
       </section>
+
+      <BrochureViewer
+        pages={brochurePages}
+        open={brochureOpen}
+        onClose={() => setBrochureOpen(false)}
+        title={`${project.name} Brochure`}
+      />
     </>
   )
 }

@@ -32,6 +32,7 @@ const EMPTY_FORM = {
   infrastructureHeading: 'World-Class Infrastructure',
   infrastructureDescription: '',
   infrastructureImage: '',
+  brochurePages: [],
   locationAddress: '',
   googleMapUrl: '',
   heroBgColor: '',
@@ -67,6 +68,7 @@ function normalizeProject(p) {
     infrastructureHeading: p.infrastructureHeading || 'World-Class Infrastructure',
     infrastructureDescription: p.infrastructureDescription || '',
     infrastructureImage: p.infrastructureImage || '',
+    brochurePages: Array.isArray(p.brochurePages) ? p.brochurePages : [],
     locationAddress: p.locationAddress || p.location || '',
     googleMapUrl: p.googleMapUrl || '',
     heroBgColor: p.heroBgColor || '',
@@ -86,7 +88,7 @@ export default function ProjectsManagerPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
-  const [expandedSections, setExpandedSections] = useState({ hero: true, about: false, infrastructure: false, map: false, details: false });
+  const [expandedSections, setExpandedSections] = useState({ hero: true, about: false, infrastructure: false, brochure: false, map: false, details: false });
   const [statusOrder, setStatusOrder] = useState(() => {
     try {
       const stored = localStorage.getItem('bothra_project_status_order');
@@ -252,6 +254,7 @@ export default function ProjectsManagerPage() {
       infrastructureHeading: form.infrastructureHeading.trim() || 'World-Class Infrastructure',
       infrastructureDescription: form.infrastructureDescription.trim(),
       infrastructureImage: form.infrastructureImage.trim(),
+      brochurePages: Array.isArray(form.brochurePages) ? form.brochurePages.filter(Boolean) : [],
       locationAddress: form.locationAddress.trim() || form.location.trim(),
       googleMapUrl: form.googleMapUrl.trim(),
       heroBgColor: form.heroBgColor || '',
@@ -827,6 +830,101 @@ export default function ProjectsManagerPage() {
                 </div>
                 {form.infrastructureBgColor && <div className="mt-1 h-4 rounded border border-slate-200 dark:border-slate-700" style={{ backgroundColor: form.infrastructureBgColor }} />}
               </div>
+            </SectionPanel>
+
+            <SectionPanel sectionKey="brochure" icon={Layers} title="Brochure" subtitle={(form.brochurePages && form.brochurePages.length) ? `${form.brochurePages.length} page${form.brochurePages.length > 1 ? 's' : ''}` : 'No pages'}>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Upload the brochure as a series of page images. Visitors open the brochure on the project page and flip through these pages with the arrows. Pages appear in the order shown below.</p>
+              <div className="flex items-center justify-between gap-3">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400">Brochure Pages</label>
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
+                  <span>Upload Pages</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={async (e) => {
+                      const files = Array.from(e.target.files || []);
+                      if (files.length === 0) return;
+                      const compressImageFile = (file) =>
+                        new Promise((resolve) => {
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            const img = new window.Image();
+                            img.onload = () => {
+                              const maxW = 1400;
+                              const scale = img.width > maxW ? maxW / img.width : 1;
+                              const canvas = document.createElement('canvas');
+                              canvas.width = Math.round(img.width * scale);
+                              canvas.height = Math.round(img.height * scale);
+                              const ctx = canvas.getContext('2d');
+                              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                              resolve(canvas.toDataURL('image/webp', 0.75));
+                            };
+                            img.onerror = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+                            img.src = reader.result;
+                          };
+                          reader.onerror = () => resolve('');
+                          reader.readAsDataURL(file);
+                        });
+                      const urls = (await Promise.all(files.map(compressImageFile))).filter(Boolean);
+                      if (urls.length > 0) {
+                        handleChange('brochurePages', [...(form.brochurePages || []), ...urls]);
+                      }
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+              {Array.isArray(form.brochurePages) && form.brochurePages.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {form.brochurePages.map((imgUrl, idx) => (
+                    <div key={idx} className="rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 flex flex-col">
+                      <div className="relative h-28">
+                        <img src={imgUrl} alt={`Brochure page ${idx + 1}`} className="w-full h-full object-cover" />
+                        <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-slate-900/70 text-white text-[10px] font-semibold">Page {idx + 1}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleChange('brochurePages', (form.brochurePages || []).filter((_, i) => i !== idx))}
+                          className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-semibold opacity-90 hover:opacity-100"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <div className="flex items-center justify-between gap-1 px-1.5 py-1 border-t border-slate-200 dark:border-slate-700">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => {
+                            if (idx === 0) return;
+                            const next = [...(form.brochurePages || [])];
+                            [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                            handleChange('brochurePages', next);
+                          }}
+                          className="px-1.5 py-0.5 rounded text-[10px] font-semibold text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700 disabled:opacity-40"
+                        >
+                          ← Move
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === form.brochurePages.length - 1}
+                          onClick={() => {
+                            if (idx === form.brochurePages.length - 1) return;
+                            const next = [...(form.brochurePages || [])];
+                            [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
+                            handleChange('brochurePages', next);
+                          }}
+                          className="px-1.5 py-0.5 rounded text-[10px] font-semibold text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700 disabled:opacity-40"
+                        >
+                          Move →
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400 dark:text-slate-500">No brochure pages yet. Upload page images to enable the brochure button on the project page.</p>
+              )}
             </SectionPanel>
 
             <SectionPanel sectionKey="map" icon={MapPin} title="Location & Map" subtitle={form.locationAddress || 'No address set'}>
