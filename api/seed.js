@@ -544,23 +544,6 @@ By implementing strict BIM coordination, anti-corrosive epoxy rebar coatings, an
         }
       },
       {
-        "id": "sec_faq",
-        "type": "faq",
-        "section_type": "faq",
-        "order": 7,
-        "display_order": 7,
-        "isVisible": true,
-        "is_enabled": true,
-        "data": {
-          "heading": "Good to know.",
-          "subheading": "A few answers"
-        },
-        "section_data": {
-          "heading": "Good to know.",
-          "subheading": "A few answers"
-        }
-      },
-      {
         "id": "sec_testimonials",
         "type": "testimonials",
         "section_type": "testimonials",

@@ -24,7 +24,6 @@ const DEFAULT_HOME_SECTIONS = [
   { id: 'sec_home_projects', section_type: 'featured_projects', is_enabled: true },
   { id: 'sec_home_process', section_type: 'timeline', is_enabled: true },
   { id: 'sec_home_group', section_type: 'business_showcase', is_enabled: true },
-  { id: 'sec_home_faq', section_type: 'faq', is_enabled: true },
   { id: 'sec_home_testimonials', section_type: 'testimonials', is_enabled: true },
   { id: 'sec_home_cta', section_type: 'cta', is_enabled: true },
 ]
@@ -641,7 +640,7 @@ export default function HomePage() {
       case 'sec_home_faq':
       case 'sec_faq':
       case 'sec_7':
-        return renderFaqSection();
+        return null;
       case 'sec_home_testimonials':
       case 'sec_testimonials':
       case 'sec_8':

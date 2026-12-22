@@ -511,20 +511,6 @@ export const SEED_PAGES = [
         },
       },
       {
-        id: 'sec_home_faq',
-        section_type: 'faq',
-        label: 'Frequently Asked Questions',
-        is_enabled: true,
-        display_order: 7,
-        section_data: {
-          heading: 'Good to know.',
-          subheading: 'A few answers',
-          description: 'We’ll add company-specific answers as information is confirmed.',
-          buttonLabel: 'Ask a question',
-          buttonUrl: '/contact',
-        },
-      },
-      {
         id: 'sec_home_testimonials',
         section_type: 'testimonials',
         label: 'Client Perspectives Marquee',

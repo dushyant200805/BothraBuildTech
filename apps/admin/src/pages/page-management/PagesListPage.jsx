@@ -97,16 +97,6 @@ const DEFAULT_HOME_SECTION_COPY = {
     buttonLabel: 'View all business references',
     buttonUrl: '/other-businesses',
   },
-  sec_faq: {
-    description: 'We’ll add company-specific answers as information is confirmed.',
-    buttonLabel: 'Ask a question',
-    buttonUrl: '/contact',
-  },
-  sec_home_faq: {
-    description: 'We’ll add company-specific answers as information is confirmed.',
-    buttonLabel: 'Ask a question',
-    buttonUrl: '/contact',
-  },
   sec_testimonials: {
     description: 'Shared with permission.',
   },
@@ -138,7 +128,12 @@ function normalizeSection(s) {
 
 function normalizePage(p) {
   if (!p || !Array.isArray(p.sections)) return p;
-  return { ...p, sections: p.sections.map(normalizeSection) };
+  const filtered = p.sections.filter((s) => {
+    const id = String(s.id || '').toLowerCase();
+    const type = String(s.section_type || s.type || '').toLowerCase();
+    return id !== 'sec_home_faq' && id !== 'sec_faq' && type !== 'faq';
+  });
+  return { ...p, sections: filtered.map(normalizeSection) };
 }
 
 const ensureLegalDefaultSections = (page) => {
