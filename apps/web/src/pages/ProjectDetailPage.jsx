@@ -196,7 +196,7 @@ export default function ProjectDetailPage() {
               <img
                 src={normalizeImageField(project.infrastructureImage) || slides[1]?.image || project.image}
                 alt={project.infrastructureHeading || 'World-Class Infrastructure'}
-                style={{ width: '100%', height: 'auto', maxHeight: '520px', objectFit: 'cover', borderRadius: '16px', display: 'block' }}
+                style={{ width: '100%', height: 'auto', maxHeight: '640px', objectFit: 'contain', borderRadius: '16px', display: 'block' }}
               />
             </div>
           </div>
