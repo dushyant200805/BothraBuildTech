@@ -3902,3 +3902,48 @@ body:has(.home-hero) .site-header:not(.is-scrolled) .wordmark {
   max-width: 100% !important;
   margin: 0 !important;
 }
+
+/* Mobile UI fixes (<= 768px) */
+@media (max-width: 768px) {
+  /* Prevent hero heading from overlapping the fixed header logo on mobile */
+  .home-hero,
+  .home-hero .hero-content {
+    padding-top: 120px !important;
+  }
+  .home-hero .hero-content {
+    padding-top: 0 !important;
+  }
+  .home-hero h1 {
+    font-size: clamp(2.1rem, 9vw, 3rem) !important;
+    line-height: 1.08 !important;
+  }
+
+  /* Prevent testimonial card footer text/badges from clipping at the bottom */
+  .testimonial-card {
+    height: auto !important;
+    min-height: 360px !important;
+    overflow: visible !important;
+  }
+  .testimonial-card__footer,
+  .testimonial-footer {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    align-items: center !important;
+  }
+
+  /* Keep project filter tabs on a single horizontal row on mobile */
+  .project-filters,
+  .projects-filter-tabs,
+  .filter-tabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    white-space: nowrap !important;
+  }
+  .project-filters button,
+  .projects-filter-tabs button,
+  .filter-tabs button {
+    padding-inline: 14px !important;
+    flex-shrink: 0 !important;
+  }
+}
