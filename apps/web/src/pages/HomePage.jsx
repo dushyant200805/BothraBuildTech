@@ -229,27 +229,8 @@ export default function HomePage() {
     return defaultFaqItems;
   }, [faqSec.items, faqSec.faqs, faqSec.assignedAssetIds, dynamicAssets, dynamicFaqs]);
 
-  // Active Testimonials
-  const activeTestimonials = useMemo(() => {
-    if (testimonialsSec.assignedAssetIds && Array.isArray(testimonialsSec.assignedAssetIds) && dynamicAssets) {
-      const assigned = testimonialsSec.assignedAssetIds
-        .map((id) => dynamicAssets.find((a) => a.id === id && a.isActive !== false))
-        .filter(Boolean)
-        .map((a) => ({
-          name: a.title,
-          role: a.data?.designation || a.data?.role || 'Client',
-          company: a.data?.company || '',
-          quote: a.description || a.data?.content || '',
-          rating: a.data?.rating || 5,
-          project: a.data?.project || '',
-          projectImage: a.data?.projectImage || a.image || '',
-          avatar: a.data?.avatar || '',
-          sample: false,
-        }));
-      if (assigned.length > 0) return assigned;
-    }
-    return undefined;
-  }, [testimonialsSec.assignedAssetIds, dynamicAssets]);
+  // Active Testimonials — let TestimonialMarquee fetch live /public/testimonials directly
+  const activeTestimonials = undefined;
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
