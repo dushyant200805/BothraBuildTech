@@ -455,24 +455,27 @@ const stripHeavyBase64ForList = (p) => {
   const norm = normalizeProjectRecord(p);
   const key = encodeURIComponent(norm.id || norm._id || norm.slug || '');
   if (!key) return norm;
-  const imageUrl = isHeavyDataUri(norm.image) ? `/api/v1/public/projects/${key}/image` : norm.image;
-  const gallery = Array.isArray(norm.gallery)
-    ? norm.gallery.map((g, idx) => (isHeavyDataUri(g) ? `/api/v1/public/projects/${key}/image?g=${idx}` : g))
-    : norm.gallery;
-  return {
-    ...norm,
-    image: imageUrl,
-    featured_image: imageUrl,
-    featuredImage: imageUrl,
-    coverImage: imageUrl,
-    gallery,
-  };
+  const result = { ...norm };
+  for (const [field, val] of Object.entries(result)) {
+    if (isHeavyDataUri(val)) {
+      result[field] = ['image', 'featured_image', 'featuredImage', 'coverImage'].includes(field)
+        ? `/api/v1/public/projects/${key}/image`
+        : `/api/v1/public/projects/${key}/image?field=${encodeURIComponent(field)}`;
+    }
+  }
+  if (Array.isArray(result.gallery)) {
+    result.gallery = result.gallery.map((g, idx) =>
+      isHeavyDataUri(g) ? `/api/v1/public/projects/${key}/image?g=${idx}` : g
+    );
+  }
+  return result;
 };
 
 app.get(['/api/v1/public/projects/:id/image', '/api/v1/projects/:id/image'], async (req, res) => {
   try {
     const { id } = req.params;
     const galleryIdx = req.query.g !== undefined ? Number(req.query.g) : null;
+    const fieldName = typeof req.query.field === 'string' ? req.query.field : null;
     let project = null;
     const ProjectMod = await getCollection('projects');
     if (ProjectMod) {
@@ -487,7 +490,9 @@ app.get(['/api/v1/public/projects/:id/image', '/api/v1/projects/:id/image'], asy
     const raw =
       galleryIdx !== null && Number.isInteger(galleryIdx) && Array.isArray(norm.gallery)
         ? norm.gallery[galleryIdx]
-        : norm.image;
+        : fieldName
+          ? norm[fieldName]
+          : norm.image;
     if (!raw || typeof raw !== 'string') return res.status(404).send('Image not found');
     if (raw.startsWith('data:image/')) {
       const match = raw.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
