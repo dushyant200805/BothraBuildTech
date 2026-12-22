@@ -10,6 +10,7 @@ import {
   Eye,
 } from 'lucide-react';
 import MediaPickerModal from '../../components/ui/MediaPickerModal';
+import apiClient from '../../services/apiClient';
 import { resolveImageUrl, getPublicWebsiteUrl } from '../../utils/url';
 
 const DEFAULT_BRANDING = {
@@ -62,7 +63,25 @@ export default function BrandLogoPage() {
     setLogoLoadError(false);
   }, [brandingConfig.logoImageUrl]);
 
-  const handleSave = (e) => {
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get('/public/settings')
+      .then((res) => {
+        if (!active || !res?.success || !res?.data?.site_branding) return;
+        const merged = { ...DEFAULT_BRANDING, ...res.data.site_branding };
+        setBrandingConfig(merged);
+        try {
+          localStorage.setItem('bothra_site_branding', JSON.stringify(merged));
+        } catch {}
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSave = async (e) => {
     e.preventDefault();
     try {
       localStorage.setItem('bothra_site_branding', JSON.stringify(brandingConfig));
@@ -76,6 +95,9 @@ export default function BrandLogoPage() {
           })
         );
       }
+    } catch {}
+    try {
+      await apiClient.put('/admin/settings', { site_branding: brandingConfig });
     } catch {}
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import apiClient from '../services/apiClient.js';
 
 export const DEFAULT_BRANDING = {
   mode: 'text', // 'text' | 'image'
@@ -23,6 +24,24 @@ export function useSiteBranding() {
     } catch {}
     return DEFAULT_BRANDING;
   });
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get('/public/settings')
+      .then((res) => {
+        if (!active || !res?.success || !res?.data?.site_branding) return;
+        const merged = { ...DEFAULT_BRANDING, ...res.data.site_branding };
+        setBranding(merged);
+        try {
+          localStorage.setItem('bothra_site_branding', JSON.stringify(merged));
+        } catch {}
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const handleUpdate = () => {

@@ -2034,6 +2034,60 @@ app.post('/api/v1/admin/inquiries/:id/notes', authenticateAdmin, async (req, res
   }
 });
 
+// Public & Admin Site Settings (including Brand Logo)
+app.get('/api/v1/public/settings', async (req, res) => {
+  try {
+    if (isPostgresConfigured()) {
+      const fresh = await getPostgresStore();
+      if (fresh && fresh.site_settings) {
+        return res.json({ success: true, data: fresh.site_settings });
+      }
+    }
+    const stored = getLocalItems('site_settings');
+    const data = stored && !Array.isArray(stored) ? stored : {};
+    return res.json({ success: true, data });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/v1/admin/settings', authenticateAdmin, async (req, res) => {
+  try {
+    if (isPostgresConfigured()) {
+      const fresh = await getPostgresStore();
+      if (fresh && fresh.site_settings) {
+        return res.json({ success: true, data: fresh.site_settings });
+      }
+    }
+    const stored = getLocalItems('site_settings');
+    const data = stored && !Array.isArray(stored) ? stored : {};
+    return res.json({ success: true, data });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/v1/admin/settings', authenticateAdmin, async (req, res) => {
+  try {
+    const incoming = req.body || {};
+    const existingRaw = isPostgresConfigured()
+      ? (await getPostgresStore())?.site_settings
+      : getLocalItems('site_settings');
+    const existing = existingRaw && !Array.isArray(existingRaw) ? existingRaw : {};
+    const updated = {
+      ...existing,
+      ...incoming,
+      site_branding: incoming.site_branding
+        ? { ...(existing.site_branding || {}), ...incoming.site_branding }
+        : existing.site_branding,
+    };
+    await setLocalItems('site_settings', updated);
+    return res.json({ success: true, data: updated, message: 'Settings saved to database' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // Navigation Menus Public & Admin Endpoints
 async function getNavigationMenus() {
   const NavMod = await getCollection('navigationMenus');
