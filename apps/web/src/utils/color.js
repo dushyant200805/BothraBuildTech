@@ -25,14 +25,14 @@ function darkenForDarkMode(hex) {
   const g = parseInt(h.slice(2, 4), 16)
   const b = parseInt(h.slice(4, 6), 16)
 
-  // Map light colors (0..255) into a balanced dark-navy surface range while preserving subtle tint
-  const scale = 0.08
-  const dr = Math.round(14 + (r - 128) * scale + 6)
-  const dg = Math.round(20 + (g - 128) * scale + 6)
-  const db = Math.round(36 + (b - 128) * scale + 6)
-  const clamp = (v) => Math.max(8, Math.min(44, v))
-  const toHex = (v) => clamp(v).toString(16).padStart(2, '0')
-  return `#${toHex(dr)}${toHex(dg)}${toHex(db)}`
+  // Map light colors (0..255) into the site's indigo-navy dark surface palette
+  const scale = 0.05
+  const dr = Math.round(16 + (r - 235) * scale)
+  const dg = Math.round(23 + (g - 235) * scale)
+  const db = Math.round(42 + (b - 235) * scale)
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v))
+  const toHex = (v) => v.toString(16).padStart(2, '0')
+  return `#${toHex(clamp(dr, 12, 28))}${toHex(clamp(dg, 18, 36))}${toHex(clamp(db, 34, 58))}`
 }
 
 function relativeLuminance(hex) {
