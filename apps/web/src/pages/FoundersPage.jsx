@@ -320,7 +320,7 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
         const scDescription =
           scData.description ||
           'Our founders unite strategic capital allocation with architectural and civil engineering rigor. Every square foot is planned to maximize longevity, community value, and capital efficiency.'
-        const scImage = scData.backgroundImage || scData.image || '/dark-office-tower.jpg'
+        const scImage = resolveImageUrl(scData.imageUrl || scData.backgroundImage || scData.image || '/dark-office-tower.jpg')
         return (
           <section className={`founders-showcase-section ${bgClass}`.trim()} key="sec_fnd_showcase">
             <div className="wrap">
