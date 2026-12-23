@@ -1,0 +1,37 @@
+name: Keep API warm
+
+# Vercel's Hobby plan only runs crons once per day, which can't keep the
+# serverless function warm. This scheduled workflow pings the health endpoint
+# every ~10 minutes instead, so the API function and its MongoDB connection stay
+# warm and the admin avoids cold-start stalls.
+#
+# The target URL defaults to the production alias below. If your production
+# domain differs (e.g. a custom domain), add a repository variable named
+# KEEP_WARM_URL (Settings -> Secrets and variables -> Actions -> Variables) with
+# the full health URL, e.g. https://yourdomain.com/api/health — it overrides the
+# default without editing this file.
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: keep-warm
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /api/health
+        env:
+          URL: ${{ vars.KEEP_WARM_URL || 'https://bothrabuildtech-mxx9-ten.vercel.app/api/health' }}
+        run: |
+          echo "Pinging $URL"
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$URL" || echo "000")
+          echo "Response: HTTP $code"
+          # Keep-warm is best-effort: never fail the run on a transient non-200,
+          # so it doesn't send noisy failure notifications.

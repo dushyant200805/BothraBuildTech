@@ -79,11 +79,5 @@
         "service": "web"
       }
     }
-  ],
-  "crons": [
-    {
-      "path": "/api/health",
-      "schedule": "*/15 * * * *"
-    }
   ]
 }
