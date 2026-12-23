@@ -27,6 +27,9 @@ export default function BrochureViewer({ fileUrl = '', fileName = '', pages = []
   const [index, setIndex] = useState(0)
   const hasFile = Boolean(fileUrl)
   const count = pages.length
+  // Uploaded slide/page images take precedence: if they exist, show the
+  // flip-through gallery even when a document file is also attached.
+  const showPages = count > 0
 
   useEffect(() => {
     if (open) setIndex(0)
@@ -44,8 +47,8 @@ export default function BrochureViewer({ fileUrl = '', fileName = '', pages = []
     if (!open) return
     const onKey = (e) => {
       if (e.key === 'Escape') onClose?.()
-      else if (!hasFile && e.key === 'ArrowLeft') goPrev()
-      else if (!hasFile && e.key === 'ArrowRight') goNext()
+      else if (showPages && e.key === 'ArrowLeft') goPrev()
+      else if (showPages && e.key === 'ArrowRight') goNext()
     }
     window.addEventListener('keydown', onKey)
     const prevOverflow = document.body.style.overflow
@@ -54,7 +57,7 @@ export default function BrochureViewer({ fileUrl = '', fileName = '', pages = []
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = prevOverflow
     }
-  }, [open, hasFile, goPrev, goNext, onClose])
+  }, [open, showPages, goPrev, goNext, onClose])
 
   if (!open) return null
   if (!hasFile && count === 0) return null
@@ -97,10 +100,10 @@ export default function BrochureViewer({ fileUrl = '', fileName = '', pages = []
       >
         <span style={{ fontSize: '13px', letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.85, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {!hasFile && count > 1 && (
+          {showPages && count > 1 && (
             <span style={{ fontSize: '14px', fontWeight: 600 }}>{index + 1} / {count}</span>
           )}
-          {hasFile && (
+          {!showPages && hasFile && (
             <a
               href={fileUrl}
               target="_blank"
@@ -148,7 +151,7 @@ export default function BrochureViewer({ fileUrl = '', fileName = '', pages = []
       {/* Document mode: PDF renders inline directly; PPT/DOC can't be shown
           natively in a browser, so offer a clean open/download card instead of
           an unreliable third-party embed. */}
-      {hasFile && kind === 'pdf' ? (
+      {!showPages && hasFile && kind === 'pdf' ? (
         <iframe
           onClick={(e) => e.stopPropagation()}
           title={`${title} document`}
@@ -162,7 +165,7 @@ export default function BrochureViewer({ fileUrl = '', fileName = '', pages = []
             boxShadow: '0 24px 60px rgba(0,0,0,0.5)',
           }}
         />
-      ) : hasFile ? (
+      ) : !showPages && hasFile ? (
         <div
           onClick={(e) => e.stopPropagation()}
           style={{
