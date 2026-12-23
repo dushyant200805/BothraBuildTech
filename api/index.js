@@ -450,6 +450,7 @@ const normalizeProjectRecord = (p) => {
 };
 
 const isHeavyDataUri = (val) => typeof val === 'string' && val.startsWith('data:image/') && val.length > 4096;
+const isHeavyDataUriAny = (val) => typeof val === 'string' && val.startsWith('data:') && val.length > 4096;
 
 const stripHeavyBase64ForList = (p) => {
   const norm = normalizeProjectRecord(p);
@@ -473,22 +474,29 @@ const stripHeavyBase64ForList = (p) => {
       isHeavyDataUri(pg) ? `/api/v1/public/projects/${key}/image?b=${idx}` : pg
     );
   }
+  if (isHeavyDataUriAny(result.brochureFile)) {
+    result.brochureFile = `/api/v1/public/projects/${key}/brochure-file`;
+  }
   return result;
 };
 
-// Keep raw project fields but serve heavy base64 brochure pages through the image
+// Keep raw project fields but serve heavy base64 brochure pages/document through a
 // proxy so the detail JSON stays small; other fields are returned unchanged.
 const proxyBrochureForDetail = (p) => {
   const norm = normalizeProjectRecord(p);
-  if (!norm || !Array.isArray(norm.brochurePages)) return norm;
+  if (!norm) return norm;
   const key = encodeURIComponent(norm.id || norm._id || norm.slug || '');
   if (!key) return norm;
-  return {
-    ...norm,
-    brochurePages: norm.brochurePages.map((pg, idx) =>
+  const result = { ...norm };
+  if (Array.isArray(result.brochurePages)) {
+    result.brochurePages = result.brochurePages.map((pg, idx) =>
       isHeavyDataUri(pg) ? `/api/v1/public/projects/${key}/image?b=${idx}` : pg
-    ),
-  };
+    );
+  }
+  if (isHeavyDataUriAny(result.brochureFile)) {
+    result.brochureFile = `/api/v1/public/projects/${key}/brochure-file`;
+  }
+  return result;
 };
 
 app.get(['/api/v1/public/projects/:id/image', '/api/v1/projects/:id/image'], async (req, res) => {
@@ -522,6 +530,39 @@ app.get(['/api/v1/public/projects/:id/image', '/api/v1/projects/:id/image'], asy
       if (!match) return res.status(400).send('Invalid image data');
       const buf = Buffer.from(match[2], 'base64');
       res.set('Content-Type', match[1]);
+      res.set('Cache-Control', 'public, max-age=3600');
+      return res.send(buf);
+    }
+    return res.redirect(raw);
+  } catch (err) {
+    return res.status(500).send(err.message);
+  }
+});
+
+// Serve a project's brochure document (PDF / PPT / DOC) from its stored base64
+app.get(['/api/v1/public/projects/:id/brochure-file', '/api/v1/projects/:id/brochure-file'], async (req, res) => {
+  try {
+    const { id } = req.params;
+    let project = null;
+    const ProjectMod = await getCollection('projects');
+    if (ProjectMod) {
+      const orQuery = [{ id }, { slug: id }];
+      if (/^[0-9a-fA-F]{24}$/.test(id)) orQuery.push({ _id: id });
+      project = await ProjectMod.findOne({ $or: orQuery });
+    } else {
+      project = (getLocalItems('projects') || []).find((p) => p.id === id || p._id === id || p.slug === id);
+    }
+    if (!project) return res.status(404).send('Not found');
+    const norm = normalizeProjectRecord(project);
+    const raw = norm.brochureFile;
+    if (!raw || typeof raw !== 'string') return res.status(404).send('Brochure not found');
+    if (raw.startsWith('data:')) {
+      const match = raw.match(/^data:([a-zA-Z0-9.+/-]+);base64,(.+)$/);
+      if (!match) return res.status(400).send('Invalid brochure data');
+      const buf = Buffer.from(match[2], 'base64');
+      const fname = (norm.brochureFileName || 'brochure').replace(/[^\w.-]+/g, '_');
+      res.set('Content-Type', match[1]);
+      res.set('Content-Disposition', `inline; filename="${fname}"`);
       res.set('Cache-Control', 'public, max-age=3600');
       return res.send(buf);
     }

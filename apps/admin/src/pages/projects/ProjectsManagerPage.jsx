@@ -33,6 +33,8 @@ const EMPTY_FORM = {
   infrastructureDescription: '',
   infrastructureImage: '',
   brochurePages: [],
+  brochureFile: '',
+  brochureFileName: '',
   locationAddress: '',
   googleMapUrl: '',
   heroBgColor: '',
@@ -69,6 +71,8 @@ function normalizeProject(p) {
     infrastructureDescription: p.infrastructureDescription || '',
     infrastructureImage: p.infrastructureImage || '',
     brochurePages: Array.isArray(p.brochurePages) ? p.brochurePages : [],
+    brochureFile: p.brochureFile || '',
+    brochureFileName: p.brochureFileName || '',
     locationAddress: p.locationAddress || p.location || '',
     googleMapUrl: p.googleMapUrl || '',
     heroBgColor: p.heroBgColor || '',
@@ -255,6 +259,8 @@ export default function ProjectsManagerPage() {
       infrastructureDescription: form.infrastructureDescription.trim(),
       infrastructureImage: form.infrastructureImage.trim(),
       brochurePages: Array.isArray(form.brochurePages) ? form.brochurePages.filter(Boolean) : [],
+      brochureFile: form.brochureFile || '',
+      brochureFileName: form.brochureFileName || '',
       locationAddress: form.locationAddress.trim() || form.location.trim(),
       googleMapUrl: form.googleMapUrl.trim(),
       heroBgColor: form.heroBgColor || '',
@@ -832,10 +838,50 @@ export default function ProjectsManagerPage() {
               </div>
             </SectionPanel>
 
-            <SectionPanel sectionKey="brochure" icon={Layers} title="Brochure" subtitle={(form.brochurePages && form.brochurePages.length) ? `${form.brochurePages.length} page${form.brochurePages.length > 1 ? 's' : ''}` : 'No pages'}>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Upload the brochure as a series of page images. Visitors open the brochure on the project page and flip through these pages with the arrows. Pages appear in the order shown below.</p>
+            <SectionPanel sectionKey="brochure" icon={Layers} title="Brochure" subtitle={form.brochureFile ? (form.brochureFileName || 'Document uploaded') : (form.brochurePages && form.brochurePages.length) ? `${form.brochurePages.length} page${form.brochurePages.length > 1 ? 's' : ''}` : 'No brochure'}>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Upload the brochure as a single document (PDF, PPT, PPTX, DOC or DOCX), or as a series of page images. Visitors open the brochure on the project page and page through it. A document takes priority if both are provided.</p>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-700 p-3 space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400">Brochure Document (PDF / PPT / DOC)</label>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
+                    <span>Upload Document</span>
+                    <input
+                      type="file"
+                      accept=".pdf,.ppt,.pptx,.doc,.docx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = (e.target.files || [])[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          handleChange('brochureFile', typeof reader.result === 'string' ? reader.result : '');
+                          handleChange('brochureFileName', file.name);
+                        };
+                        reader.readAsDataURL(file);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
+                {form.brochureFile ? (
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="truncate text-slate-700 dark:text-slate-300">📄 {form.brochureFileName || 'Brochure document'}</span>
+                    <button
+                      type="button"
+                      onClick={() => { handleChange('brochureFile', ''); handleChange('brochureFileName', ''); }}
+                      className="px-2 py-0.5 rounded bg-red-600 text-white text-[10px] font-semibold"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500">No document uploaded. PDFs preview inline; PPT and DOC files preview through the Microsoft Office viewer on the published site.</p>
+                )}
+              </div>
+
               <div className="flex items-center justify-between gap-3">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400">Brochure Pages</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400">Brochure Pages (images)</label>
                 <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
                   <span>Upload Pages</span>
                   <input

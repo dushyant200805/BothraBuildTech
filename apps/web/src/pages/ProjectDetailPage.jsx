@@ -77,6 +77,9 @@ export default function ProjectDetailPage() {
       ? [{ image: project.image, heading: project.name }]
       : []
   const brochurePages = Array.isArray(project?.brochurePages) ? project.brochurePages.filter(Boolean) : []
+  const brochureFile = project?.brochureFile || ''
+  const brochureFileName = project?.brochureFileName || ''
+  const hasBrochure = Boolean(brochureFile) || brochurePages.length > 0
   const mapAddress = project?.locationAddress || project?.location || ''
   const rawGoogleMap = (project?.googleMapUrl || '').trim()
   const coordsMatch = rawGoogleMap.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)
@@ -185,7 +188,7 @@ export default function ProjectDetailPage() {
       </section>
 
       {/* Section 3: Infrastructure */}
-      {(project.infrastructureImage || project.infrastructureDescription || slides[1]?.image || brochurePages.length > 0) && (
+      {(project.infrastructureImage || project.infrastructureDescription || slides[1]?.image || hasBrochure) && (
         <section className="section" style={{ paddingTop: 0, ...bgColorStyle(project.infrastructureBgColor) }}>
           <div className="wrap" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '40px', alignItems: 'center' }}>
             <div>
@@ -194,7 +197,7 @@ export default function ProjectDetailPage() {
               <p className="project-detail-desc">
                 {project.infrastructureDescription || project.tagline || project.description}
               </p>
-              {brochurePages.length > 0 && (
+              {hasBrochure && (
                 <button
                   type="button"
                   onClick={() => setBrochureOpen(true)}
@@ -399,6 +402,8 @@ export default function ProjectDetailPage() {
       </section>
 
       <BrochureViewer
+        fileUrl={brochureFile}
+        fileName={brochureFileName}
         pages={brochurePages}
         open={brochureOpen}
         onClose={() => setBrochureOpen(false)}

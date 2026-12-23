@@ -1,17 +1,39 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react'
 import { resolveImageUrl } from '../../utils/url.js'
 
+// Work out whether the uploaded document is a PDF (renders inline) or an Office
+// file (PPT/DOC — rendered through the Microsoft Office online viewer).
+function getDocKind(fileUrl = '', fileName = '') {
+  const name = String(fileName || '').toLowerCase()
+  const ext = name.includes('.') ? name.split('.').pop() : ''
+  const head = String(fileUrl).slice(0, 80).toLowerCase()
+  if (ext === 'pdf' || head.startsWith('data:application/pdf')) return 'pdf'
+  if (['ppt', 'pptx', 'doc', 'docx'].includes(ext)) return 'office'
+  if (/officedocument|ms-powerpoint|msword/.test(head)) return 'office'
+  const uext = String(fileUrl).split('?')[0].split('.').pop().toLowerCase()
+  if (uext === 'pdf') return 'pdf'
+  if (['ppt', 'pptx', 'doc', 'docx'].includes(uext)) return 'office'
+  return 'pdf'
+}
+
+function toAbsolute(url = '') {
+  if (/^https?:|^data:/i.test(url)) return url
+  if (typeof window !== 'undefined') return window.location.origin + url
+  return url
+}
+
 /**
- * Full-screen brochure viewer. Shows one page image at a time and lets the
- * visitor move through pages with the on-screen arrows or the keyboard.
+ * Full-screen brochure viewer. Shows an uploaded document (PDF inline, or
+ * PPT/DOC through the Office online viewer) when a file is provided; otherwise
+ * shows uploaded page images one at a time with on-screen / keyboard arrows.
  */
-export default function BrochureViewer({ pages = [], open = false, onClose, title = 'Brochure' }) {
+export default function BrochureViewer({ fileUrl = '', fileName = '', pages = [], open = false, onClose, title = 'Brochure' }) {
   const [index, setIndex] = useState(0)
+  const hasFile = Boolean(fileUrl)
   const count = pages.length
 
-  // Reset to the first page each time the viewer is opened
   useEffect(() => {
     if (open) setIndex(0)
   }, [open])
@@ -24,13 +46,12 @@ export default function BrochureViewer({ pages = [], open = false, onClose, titl
     setIndex((i) => (count ? (i + 1) % count : 0))
   }, [count])
 
-  // Keyboard navigation + lock background scroll while open
   useEffect(() => {
     if (!open) return
     const onKey = (e) => {
       if (e.key === 'Escape') onClose?.()
-      else if (e.key === 'ArrowLeft') goPrev()
-      else if (e.key === 'ArrowRight') goNext()
+      else if (!hasFile && e.key === 'ArrowLeft') goPrev()
+      else if (!hasFile && e.key === 'ArrowRight') goNext()
     }
     window.addEventListener('keydown', onKey)
     const prevOverflow = document.body.style.overflow
@@ -39,9 +60,13 @@ export default function BrochureViewer({ pages = [], open = false, onClose, titl
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = prevOverflow
     }
-  }, [open, goPrev, goNext, onClose])
+  }, [open, hasFile, goPrev, goNext, onClose])
 
-  if (!open || count === 0) return null
+  if (!open) return null
+  if (!hasFile && count === 0) return null
+
+  const kind = hasFile ? getDocKind(fileUrl, fileName) : null
+  const officeSrc = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(toAbsolute(fileUrl))}`
 
   return createPortal(
     <div
@@ -61,7 +86,7 @@ export default function BrochureViewer({ pages = [], open = false, onClose, titl
         padding: '24px',
       }}
     >
-      {/* Top bar: title, page counter, close */}
+      {/* Top bar: title, page counter (image mode), open/download, close */}
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
@@ -72,71 +97,103 @@ export default function BrochureViewer({ pages = [], open = false, onClose, titl
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '18px 22px',
+          gap: '12px',
+          padding: '16px 20px',
           color: '#fff',
         }}
       >
-        <span style={{ fontSize: '13px', letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.85 }}>{title}</span>
-        <span style={{ fontSize: '14px', fontWeight: 600 }}>{index + 1} / {count}</span>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close brochure"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '40px',
-            height: '40px',
-            borderRadius: '50%',
-            border: '1px solid rgba(255,255,255,0.25)',
-            background: 'rgba(255,255,255,0.08)',
-            color: '#fff',
-            cursor: 'pointer',
-          }}
-        >
-          <X size={20} />
-        </button>
+        <span style={{ fontSize: '13px', letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.85, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {!hasFile && count > 1 && (
+            <span style={{ fontSize: '14px', fontWeight: 600 }}>{index + 1} / {count}</span>
+          )}
+          {hasFile && (
+            <a
+              href={fileUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open brochure in a new tab"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '7px',
+                padding: '8px 14px',
+                borderRadius: '8px',
+                border: '1px solid rgba(255,255,255,0.25)',
+                background: 'rgba(255,255,255,0.08)',
+                color: '#fff',
+                fontSize: '13px',
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              <Download size={16} /> Open / Download
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close brochure"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '40px',
+              height: '40px',
+              borderRadius: '50%',
+              border: '1px solid rgba(255,255,255,0.25)',
+              background: 'rgba(255,255,255,0.08)',
+              color: '#fff',
+              cursor: 'pointer',
+            }}
+          >
+            <X size={20} />
+          </button>
+        </div>
       </div>
 
-      {/* Previous */}
-      {count > 1 && (
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); goPrev() }}
-          aria-label="Previous page"
-          style={navBtnStyle('left')}
-        >
-          <ChevronLeft size={26} />
-        </button>
-      )}
-
-      {/* Page image */}
-      <img
-        key={index}
-        onClick={(e) => e.stopPropagation()}
-        src={resolveImageUrl(pages[index])}
-        alt={`${title} page ${index + 1}`}
-        style={{
-          maxWidth: 'min(1100px, 92vw)',
-          maxHeight: '84vh',
-          objectFit: 'contain',
-          borderRadius: '8px',
-          boxShadow: '0 24px 60px rgba(0,0,0,0.5)',
-          background: '#fff',
-        }}
-      />
-
-      {/* Next */}
-      {count > 1 && (
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); goNext() }}
-          aria-label="Next page"
-          style={navBtnStyle('right')}
-        >
-          <ChevronRight size={26} />
-        </button>
+      {/* Document mode: PDF inline, Office via online viewer */}
+      {hasFile ? (
+        <iframe
+          onClick={(e) => e.stopPropagation()}
+          title={`${title} document`}
+          src={kind === 'office' ? officeSrc : fileUrl}
+          style={{
+            width: 'min(1100px, 94vw)',
+            height: '86vh',
+            border: 0,
+            borderRadius: '8px',
+            background: '#fff',
+            boxShadow: '0 24px 60px rgba(0,0,0,0.5)',
+          }}
+        />
+      ) : (
+        <>
+          {count > 1 && (
+            <button type="button" onClick={(e) => { e.stopPropagation(); goPrev() }} aria-label="Previous page" style={navBtnStyle('left')}>
+              <ChevronLeft size={26} />
+            </button>
+          )}
+          <img
+            key={index}
+            onClick={(e) => e.stopPropagation()}
+            src={resolveImageUrl(pages[index])}
+            alt={`${title} page ${index + 1}`}
+            style={{
+              maxWidth: 'min(1100px, 92vw)',
+              maxHeight: '84vh',
+              objectFit: 'contain',
+              borderRadius: '8px',
+              boxShadow: '0 24px 60px rgba(0,0,0,0.5)',
+              background: '#fff',
+            }}
+          />
+          {count > 1 && (
+            <button type="button" onClick={(e) => { e.stopPropagation(); goNext() }} aria-label="Next page" style={navBtnStyle('right')}>
+              <ChevronRight size={26} />
+            </button>
+          )}
+        </>
       )}
     </div>,
     document.body,
