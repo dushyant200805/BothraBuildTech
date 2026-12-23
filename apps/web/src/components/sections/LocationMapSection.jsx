@@ -7,13 +7,13 @@ export default function LocationMapSection({ address = MAP_ADDRESS }) {
 
   return (
     <section className="w-full" aria-label="Office location map" style={{ width: '100%', padding: 0, margin: 0 }}>
-      <div style={{ position: 'relative', width: '100%', height: '450px', overflow: 'hidden' }}>
+      <div style={{ position: 'relative', width: '100%', height: '420px', overflow: 'hidden' }}>
         <iframe
           title="Bothra International Location Map"
           src={mapSrc}
           width="100%"
           height="100%"
-          style={{ border: 0, display: 'block', width: '100%', height: '100%', pointerEvents: 'none' }}
+          style={{ position: 'absolute', inset: 0, border: 0, display: 'block', width: '100%', height: '100%', pointerEvents: 'none' }}
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
           allowFullScreen

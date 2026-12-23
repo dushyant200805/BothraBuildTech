@@ -3979,7 +3979,11 @@ body:has(.home-hero) .site-header:not(.is-scrolled) .wordmark {
   /* Ensure embedded Google Maps always fill their container on mobile */
   iframe[src*="google.com/maps"],
   iframe[src*="maps.google.com"] {
+    position: absolute !important;
+    inset: 0 !important;
     width: 100% !important;
+    min-width: 100% !important;
+    max-width: none !important;
     height: 100% !important;
     min-height: 320px !important;
     display: block !important;
