@@ -115,6 +115,13 @@ function getPgPool() {
     connectionString,
     ssl: { rejectUnauthorized: false },
     max: 5,
+    // Serverless cold-start hardening for the production Postgres (Supabase):
+    // fail a stuck connection attempt fast instead of hanging ~a minute, keep
+    // sockets alive so warm connections aren't dropped mid-idle, and release
+    // idle clients so the pooler doesn't hand back a dead connection.
+    connectionTimeoutMillis: 8000,
+    idleTimeoutMillis: 30000,
+    keepAlive: true,
   });
   return pgPool;
 }
