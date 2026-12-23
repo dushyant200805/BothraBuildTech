@@ -13,7 +13,7 @@ export default function LocationMapSection({ address = MAP_ADDRESS }) {
           src={mapSrc}
           width="100%"
           height="100%"
-          style={{ border: 0, display: 'block', width: '100%', pointerEvents: 'none' }}
+          style={{ border: 0, display: 'block', width: '100%', height: '100%', pointerEvents: 'none' }}
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
           allowFullScreen
