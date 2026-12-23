@@ -36,6 +36,13 @@ export async function connectDB() {
       bufferCommands: false,
       maxPoolSize: 10,
       serverSelectionTimeoutMS: 5000,
+      // Cold-start hardening for serverless: cap how long a fresh connection can
+      // stall on TCP/TLS or a hung socket, and prefer IPv4 so the Atlas SRV/DNS
+      // lookup doesn't wait on IPv6 resolution (a common multi-second stall on a
+      // cold Lambda). Without these a first request could hang ~a minute.
+      connectTimeoutMS: 8000,
+      socketTimeoutMS: 45000,
+      family: 4,
     };
 
     cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongooseInstance) => {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Building, Plus, Save, Trash2, CheckCircle2, AlertCircle, ChevronUp, ChevronDown, ChevronRight, Image, MapPin, Info, Layers, BarChart3 } from 'lucide-react';
 import ImageFieldControl from '../../components/ui/ImageFieldControl';
 import apiClient from '../../services/apiClient';
@@ -93,6 +93,12 @@ export default function ProjectsManagerPage() {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
   const [brochureBusy, setBrochureBusy] = useState(false);
+  const [formLoading, setFormLoading] = useState(false);
+  // True only when the form holds a project's COMPLETE record (full base64), so we
+  // never save a lightweight list item (which omits galleries/brochures) and wipe
+  // those fields. New projects start complete; opening one flips it until loaded.
+  const [formComplete, setFormComplete] = useState(true);
+  const selectReqRef = useRef(0);
   const [expandedSections, setExpandedSections] = useState({ hero: true, about: false, infrastructure: false, brochure: false, map: false, details: false });
   const [statusOrder, setStatusOrder] = useState(() => {
     try {
@@ -149,9 +155,8 @@ export default function ProjectsManagerPage() {
         const list = res?.data?.data || res?.data || [];
         if (mounted && Array.isArray(list) && list.length > 0) {
           setProjects(list);
-          setSelectedId(list[0].id || list[0]._id || list[0].slug);
-          setForm(normalizeProject(list[0]));
           setLoading(false);
+          selectProject(list[0]);
           return;
         }
       } catch {
@@ -180,14 +185,42 @@ export default function ProjectsManagerPage() {
     };
   }, []);
 
-  const handleSelect = (proj) => {
+  // Opening a project loads its FULL record (the admin list is lightweight and
+  // omits galleries, brochure pages/files and section images). The light list item
+  // is shown instantly, then the full record replaces it once fetched. A request
+  // counter guards against a slower earlier fetch overwriting a newer selection.
+  const selectProject = async (proj) => {
     const id = proj.id || proj._id || proj.slug;
+    const reqId = ++selectReqRef.current;
     setSelectedId(id);
     setForm(normalizeProject(proj));
+    if (!id || id === 'new') { setFormComplete(true); return; }
+    setFormLoading(true);
+    setFormComplete(false);
+    try {
+      const res = await projectsService.getProject(id);
+      const d = res?.data;
+      const full = d && (d.name || d.title || d.slug) ? d : (d?.data || null);
+      if (selectReqRef.current !== reqId) return;
+      if (full) {
+        setForm(normalizeProject(full));
+        setFormComplete(true);
+      }
+    } catch {
+      // Keep the lightweight form but leave it marked incomplete so saving is
+      // blocked — saving now would wipe the fields the list omits.
+    } finally {
+      if (selectReqRef.current === reqId) setFormLoading(false);
+    }
   };
 
+  const handleSelect = (proj) => { selectProject(proj); };
+
   const handleNew = () => {
+    selectReqRef.current += 1; // cancel any in-flight full-record fetch
     setSelectedId('new');
+    setFormLoading(false);
+    setFormComplete(true);
     setForm({
       ...EMPTY_FORM,
       id: createNewProjectId(),
@@ -263,6 +296,14 @@ export default function ProjectsManagerPage() {
     e.preventDefault();
     if (!form.name.trim() || !form.slug.trim()) {
       showToast('error', 'Project name and slug are required.');
+      return;
+    }
+    if (formLoading) {
+      showToast('error', "Still loading this project's full details — please wait a moment before saving.");
+      return;
+    }
+    if (!formComplete) {
+      showToast('error', "Couldn't load this project's full details, so saving is disabled to avoid wiping images. Click the project in the list again to reload.");
       return;
     }
 
@@ -1082,11 +1123,11 @@ export default function ProjectsManagerPage() {
 
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || formLoading || !formComplete}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
             >
               <Save className="w-4 h-4" />
-              {saving ? 'Saving...' : 'Save Project Details'}
+              {saving ? 'Saving...' : formLoading ? 'Loading details…' : !formComplete ? 'Reopen to edit' : 'Save Project Details'}
             </button>
           </div>
         </form>
