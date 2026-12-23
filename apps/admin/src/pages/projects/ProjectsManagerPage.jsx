@@ -884,7 +884,7 @@ export default function ProjectsManagerPage() {
             </SectionPanel>
 
             <SectionPanel sectionKey="brochure" icon={Layers} title="Brochure" subtitle={form.brochureFile ? (form.brochureFileName || 'Document uploaded') : (form.brochurePages && form.brochurePages.length) ? `${form.brochurePages.length} page${form.brochurePages.length > 1 ? 's' : ''}` : 'No brochure'}>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Upload the brochure as a single document (PDF, PPT, PPTX, DOC or DOCX), or as a series of page images. Visitors open the brochure on the project page and page through it. A document takes priority if both are provided.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Upload the brochure as a single document (PDF, PPT, PPTX, DOC or DOCX), or as a series of page images. Visitors open the brochure on the project page and page through it. If you add page images, they are shown as a flip-through and take priority over any uploaded document.</p>
 
               <div className="rounded-lg border border-slate-200 dark:border-slate-700 p-3 space-y-2">
                 <div className="flex items-center justify-between gap-3">
