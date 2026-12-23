@@ -552,6 +552,107 @@ const restoreProxiedProjectFields = (payload, existingDoc) => {
   return out;
 };
 
+// ---------------------------------------------------------------------------
+// Generic lightweight-list support for media & assets (and any CMS record with
+// heavy base64 nested at arbitrary depth, e.g. asset.data.*). The admin list is
+// stripped: every heavy data: URI is replaced with a proxy URL that encodes the
+// JSON path to the value, so the admin loads fast and thumbnails resolve on
+// demand. On save, proxy URLs are swapped back to the stored base64 by reading
+// the unchanged record at the encoded path — correct even after reordering,
+// because the proxy travels with its value and always points at the original
+// location in the stored record. Freshly uploaded data: URIs pass through.
+// ---------------------------------------------------------------------------
+const getByPath = (obj, segs) => segs.reduce((o, s) => (o == null ? undefined : o[s]), obj);
+
+const buildCmsProxyUrl = (collection, id, segs) =>
+  `/api/v1/public/cms/${collection}/${encodeURIComponent(String(id))}/raw?p=${encodeURIComponent(segs.join('.'))}`;
+
+const deepStripBase64ToProxy = (value, collection, id, segs = []) => {
+  if (typeof value === 'string') {
+    return isHeavyDataUriAny(value) ? buildCmsProxyUrl(collection, id, segs) : value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((v, i) => deepStripBase64ToProxy(v, collection, id, [...segs, i]));
+  }
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = deepStripBase64ToProxy(v, collection, id, [...segs, k]);
+    return out;
+  }
+  return value;
+};
+
+const stripCmsRecordForList = (collection) => (record) => {
+  if (!record) return record;
+  const obj = typeof record.toObject === 'function' ? record.toObject() : record;
+  const id = obj.id || obj._id;
+  if (!id) return obj;
+  return deepStripBase64ToProxy(obj, collection, id);
+};
+
+const deepRestoreProxyBase64 = (value, existing, prefix) => {
+  if (typeof value === 'string') {
+    if (value.startsWith(prefix)) {
+      const q = value.indexOf('?p=');
+      if (q !== -1) {
+        const raw = decodeURIComponent(value.slice(q + 3).split('&')[0]);
+        const segs = raw.split('.').map((s) => (/^\d+$/.test(s) ? Number(s) : s));
+        const orig = getByPath(existing, segs);
+        if (typeof orig === 'string') return orig;
+      }
+    }
+    return value;
+  }
+  if (Array.isArray(value)) return value.map((v) => deepRestoreProxyBase64(v, existing, prefix));
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = deepRestoreProxyBase64(v, existing, prefix);
+    return out;
+  }
+  return value;
+};
+
+// Restore stripped proxy URLs in `payload` against the stored `existing` record.
+const restoreCmsRecord = (payload, existingDoc, collection, id) => {
+  if (!existingDoc || !id) return payload;
+  const ex = typeof existingDoc.toObject === 'function' ? existingDoc.toObject() : existingDoc;
+  const prefix = `/api/v1/public/cms/${collection}/${encodeURIComponent(String(id))}/raw`;
+  return deepRestoreProxyBase64(payload, ex, prefix);
+};
+
+const CMS_RAW_COLLECTIONS = { media: 'media', assets: 'assets' };
+
+// Serve a single heavy base64 value (image) referenced by a stripped proxy URL.
+app.get('/api/v1/public/cms/:collection/:id/raw', async (req, res) => {
+  try {
+    const { collection, id } = req.params;
+    const modelKey = CMS_RAW_COLLECTIONS[collection];
+    if (!modelKey) return res.status(404).send('Not found');
+    const p = typeof req.query.p === 'string' ? req.query.p : '';
+    const segs = p ? p.split('.').map((s) => (/^\d+$/.test(s) ? Number(s) : s)) : [];
+    let record = null;
+    const Mod = await getCollection(modelKey);
+    if (Mod) {
+      const orQuery = [{ id }];
+      if (/^[0-9a-fA-F]{24}$/.test(id)) orQuery.push({ _id: id });
+      record = await Mod.findOne({ $or: orQuery }).lean();
+    } else {
+      record = (getLocalItems(modelKey) || []).find((r) => r.id === id || r._id === id);
+    }
+    if (!record) return res.status(404).send('Not found');
+    const raw = getByPath(record, segs);
+    if (typeof raw !== 'string' || !raw.startsWith('data:')) return res.status(404).send('Not found');
+    const match = raw.match(/^data:([a-zA-Z0-9.+/-]+);base64,(.+)$/);
+    if (!match) return res.status(400).send('Invalid data');
+    const buf = Buffer.from(match[2], 'base64');
+    res.set('Content-Type', match[1]);
+    res.set('Cache-Control', 'public, max-age=3600');
+    return res.send(buf);
+  } catch (err) {
+    return res.status(500).send(err.message);
+  }
+});
+
 app.get(['/api/v1/public/projects/:id/image', '/api/v1/projects/:id/image'], async (req, res) => {
   try {
     const { id } = req.params;
@@ -1140,7 +1241,7 @@ app.get('/api/v1/admin/media', authenticateAdmin, async (req, res) => {
       }
     }
 
-    return res.json({ success: true, data: merged });
+    return res.json({ success: true, data: merged.map(stripCmsRecordForList('media')) });
   } catch (err) {
     console.error('Error in GET /api/v1/admin/media:', err);
     return res.json({ success: true, data: getLocalItems('media') });
@@ -1186,19 +1287,23 @@ app.put('/api/v1/admin/media/:id', authenticateAdmin, async (req, res) => {
     const MediaMod = await getCollection('media');
     if (MediaMod) {
       const query = /^[0-9a-fA-F]{24}$/.test(id) ? { $or: [{ _id: id }, { id }] } : { id };
+      const existing = await MediaMod.findOne(query).lean();
+      const restored = restoreCmsRecord(body, existing, 'media', existing?.id || existing?._id || id);
       const updated = await MediaMod.findOneAndUpdate(
         query,
-        { $set: body },
+        { $set: restored },
         { new: true }
       );
       if (!updated) return res.status(404).json({ success: false, message: 'Media asset not found' });
-      return res.json({ success: true, data: updated, message: 'Media asset updated' });
+      return res.json({ success: true, data: stripCmsRecordForList('media')(updated), message: 'Media asset updated' });
     }
     if (isPostgresConfigured()) {
       const fresh = await getPostgresStore();
       if (fresh) localData = fresh;
     }
-    const list = (getLocalItems('media') || []).map((m) => (m.id === id || m._id === id ? { ...m, ...body } : m));
+    const existingLocal = (getLocalItems('media') || []).find((m) => m.id === id || m._id === id);
+    const restoredLocal = restoreCmsRecord(body, existingLocal, 'media', existingLocal?.id || existingLocal?._id || id);
+    const list = (getLocalItems('media') || []).map((m) => (m.id === id || m._id === id ? { ...m, ...restoredLocal } : m));
     await setLocalItems('media', list);
     const updatedItem = list.find((m) => m.id === id || m._id === id) || body;
     return res.json({ success: true, data: updatedItem, message: 'Media asset updated' });
@@ -1697,7 +1802,7 @@ app.get('/api/v1/admin/assets', authenticateAdmin, async (req, res) => {
         ];
       }
       const list = await AssetMod.find(filter).sort({ order: 1, createdAt: -1 });
-      return res.json({ success: true, data: list });
+      return res.json({ success: true, data: list.map(stripCmsRecordForList('assets')) });
     }
 
     if (isPostgresConfigured()) {
@@ -1718,7 +1823,7 @@ app.get('/api/v1/admin/assets', authenticateAdmin, async (req, res) => {
       );
     }
     list.sort((a, b) => (a.order || 0) - (b.order || 0));
-    return res.json({ success: true, data: list });
+    return res.json({ success: true, data: list.map(stripCmsRecordForList('assets')) });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -1809,7 +1914,8 @@ app.put('/api/v1/admin/assets/:id', authenticateAdmin, async (req, res) => {
       if (!existing) {
         updated = await AssetMod.create({ id, ...payload });
       } else {
-        updated = await AssetMod.findOneAndUpdate({ id: existing.id }, payload, { new: true });
+        const restored = restoreCmsRecord(payload, existing, 'assets', existing.id);
+        updated = await AssetMod.findOneAndUpdate({ id: existing.id }, restored, { new: true });
       }
 
       // Record Version Snapshot
@@ -1842,7 +1948,8 @@ app.put('/api/v1/admin/assets/:id', authenticateAdmin, async (req, res) => {
       merged = { id, ...payload };
       list.push(merged);
     } else {
-      merged = { ...list[idx], ...payload };
+      const restoredLocal = restoreCmsRecord(payload, list[idx], 'assets', list[idx]?.id || id);
+      merged = { ...list[idx], ...restoredLocal };
       list[idx] = merged;
     }
     await setLocalItems('assets', list);
