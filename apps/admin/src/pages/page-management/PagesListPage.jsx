@@ -848,21 +848,25 @@ export default function PagesListPage() {
         });
         setTimeout(() => setStatusMessage(null), 3500);
 
-        // 3. Record recoverable version snapshot in the background (non-blocking)
-        pagesService
-          .createVersion(activePage.id, {
-            snapshot: payload,
-            status: targetStatus,
-            summary: summary || (targetStatus === 'draft' ? 'Saved draft revision' : 'Published content revision'),
-            changes: changes || [],
-            author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
-          })
-          .then((verRes) => {
-            if (verRes?.success && verRes?.data) {
-              setVersions((prev) => [verRes.data, ...(Array.isArray(prev) ? prev : [])].slice(0, 15));
-            }
-          })
-          .catch((verErr) => console.warn('Background version snapshot failed:', verErr));
+        // 3. Record a recoverable version snapshot in the background (non-blocking).
+        //    Only published revisions are kept in Version History — draft saves no
+        //    longer create snapshots.
+        if (targetStatus !== 'draft') {
+          pagesService
+            .createVersion(activePage.id, {
+              snapshot: payload,
+              status: targetStatus,
+              summary: summary || 'Published content revision',
+              changes: changes || [],
+              author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
+            })
+            .then((verRes) => {
+              if (verRes?.success && verRes?.data) {
+                setVersions((prev) => [verRes.data, ...(Array.isArray(prev) ? prev : [])].slice(0, 15));
+              }
+            })
+            .catch((verErr) => console.warn('Background version snapshot failed:', verErr));
+        }
       } else {
         setStatusMessage({
           type: 'error',

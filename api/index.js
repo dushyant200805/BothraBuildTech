@@ -1458,11 +1458,13 @@ app.get('/api/v1/admin/pages/:id/versions', authenticateAdmin, async (req, res) 
     const { id } = req.params;
     const VerMod = await getCollection('versions');
     if (VerMod) {
-      const versions = await VerMod.find({ pageId: id }).sort({ versionNumber: -1 }).limit(15);
+      // Only published/restored revisions are kept in Version History; draft
+      // snapshots are excluded (and no longer created).
+      const versions = await VerMod.find({ pageId: id, status: { $ne: 'draft' } }).sort({ versionNumber: -1 }).limit(15);
       return res.json({ success: true, data: versions });
     }
     const versions = (getLocalItems('versions') || [])
-      .filter((v) => v.pageId === id)
+      .filter((v) => v.pageId === id && v.status !== 'draft')
       .sort((a, b) => b.versionNumber - a.versionNumber)
       .slice(0, 15);
     return res.json({ success: true, data: versions });
@@ -1475,6 +1477,10 @@ app.post('/api/v1/admin/pages/:id/versions', authenticateAdmin, async (req, res)
   try {
     const { id } = req.params;
     const body = req.body;
+    // Draft revisions are not kept in Version History.
+    if (body.status === 'draft') {
+      return res.json({ success: true, data: null, message: 'Draft revisions are not versioned' });
+    }
     const VerMod = await getCollection('versions');
 
     let highestVer = 0;
