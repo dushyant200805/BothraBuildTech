@@ -147,6 +147,19 @@ export async function getPostgresStore() {
   return rows[0]?.data || null;
 }
 
+// Read a single collection (e.g. 'projects') out of the store instead of the
+// whole JSONB blob. Postgres extracts the sub-document server-side via the `->`
+// path operator, so only that collection crosses the wire — much lighter than
+// getPostgresStore() when the request only needs one list. Returns the parsed
+// value (array/object) or null if the store row or key is absent.
+export async function getPostgresCollection(key) {
+  const pool = getPgPool();
+  if (!pool) return null;
+  await ensureTable(pool);
+  const { rows } = await pool.query('SELECT data -> $2 AS col FROM cms_store WHERE id = $1', ['default', key]);
+  return rows[0]?.col ?? null;
+}
+
 export async function savePostgresStore(data) {
   const pool = getPgPool();
   if (!pool) return false;

@@ -9,6 +9,7 @@ import {
   saveLocalStore,
   isPostgresConfigured,
   getPostgresStore,
+  getPostgresCollection,
   savePostgresStore,
   savePostgresCollection,
 } from './db.js';
@@ -985,17 +986,18 @@ app.get('/api/v1/admin/dashboard', authenticateAdmin, async (req, res) => {
 // Projects Admin CRUD
 app.get('/api/v1/admin/projects', authenticateAdmin, async (req, res) => {
   // Return lightweight records: heavy base64 images/brochures are replaced with
-  // proxy URLs so the admin list loads fast. The full base64 is loaded only when a
-  // single project is opened (GET /admin/projects/:id) and preserved on save.
+  // proxy URLs so the admin list loads fast. On save, restoreProxiedProjectFields
+  // swaps those proxy URLs back to the stored base64 so nothing is wiped.
   const ProjectMod = await getCollection('projects');
   if (ProjectMod) {
     const list = await ProjectMod.find().sort({ order: 1, createdAt: -1 });
     return res.json({ success: true, data: list.map(stripHeavyBase64ForList) });
   }
   if (isPostgresConfigured()) {
-    const fresh = await getPostgresStore();
-    if (fresh && Array.isArray(fresh.projects)) {
-      return res.json({ success: true, data: fresh.projects.map(stripHeavyBase64ForList) });
+    // Pull only the projects collection from Postgres, not the entire CMS store.
+    const projects = await getPostgresCollection('projects');
+    if (Array.isArray(projects)) {
+      return res.json({ success: true, data: projects.map(stripHeavyBase64ForList) });
     }
   }
   return res.json({ success: true, data: getLocalItems('projects').map(stripHeavyBase64ForList) });
@@ -1812,8 +1814,12 @@ app.get('/api/v1/admin/assets', authenticateAdmin, async (req, res) => {
     }
 
     if (isPostgresConfigured()) {
-      const fresh = await getPostgresStore();
-      if (fresh) localData = fresh;
+      // Refresh only the assets collection from Postgres, not the whole store.
+      const assets = await getPostgresCollection('assets');
+      if (Array.isArray(assets)) {
+        if (!localData) localData = {};
+        localData.assets = assets;
+      }
     }
     let list = (getLocalItems('assets') || []).filter((a) => a.type !== 'stat' && a.type !== 'config');
     if (type && type !== 'all') list = list.filter((a) => a.type === type);
