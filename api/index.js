@@ -449,13 +449,6 @@ const normalizeProjectRecord = (p) => {
   return { ...obj, image, featured_image: image, featuredImage: image, coverImage: image };
 };
 
-// Fields that hold the bulk of a project's base64 weight (multi-image galleries,
-// brochure pages/documents, and section images). They are excluded from the admin
-// list query so MongoDB doesn't ship them on every list load; the full record is
-// fetched when a single project is opened. The cover image is deliberately NOT in
-// this list so list/selector thumbnails still resolve (via the proxy URL).
-const PROJECT_LIST_EXCLUDE_FIELDS = '-gallery -brochureFile -brochurePages -aboutImage -infrastructureImage';
-
 const isHeavyDataUri = (val) => typeof val === 'string' && val.startsWith('data:image/') && val.length > 4096;
 const isHeavyDataUriAny = (val) => typeof val === 'string' && val.startsWith('data:') && val.length > 4096;
 
@@ -996,15 +989,7 @@ app.get('/api/v1/admin/projects', authenticateAdmin, async (req, res) => {
   // single project is opened (GET /admin/projects/:id) and preserved on save.
   const ProjectMod = await getCollection('projects');
   if (ProjectMod) {
-    // Load the list WITHOUT the heavy base64 fields so MongoDB never has to send
-    // galleries, brochure pages/files or section images over the wire. The single
-    // cover image is kept (proxied below) for list/selector thumbnails; the full
-    // record — including everything excluded here — is loaded on demand when a
-    // project is opened (GET /admin/projects/:id) and preserved on save.
-    const list = await ProjectMod.find()
-      .select(PROJECT_LIST_EXCLUDE_FIELDS)
-      .sort({ order: 1, createdAt: -1 })
-      .lean();
+    const list = await ProjectMod.find().sort({ order: 1, createdAt: -1 });
     return res.json({ success: true, data: list.map(stripHeavyBase64ForList) });
   }
   if (isPostgresConfigured()) {
