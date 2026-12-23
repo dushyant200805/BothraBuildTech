@@ -843,7 +843,7 @@ export default function ProjectsManagerPage() {
 
               <div className="rounded-lg border border-slate-200 dark:border-slate-700 p-3 space-y-2">
                 <div className="flex items-center justify-between gap-3">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400">Brochure Document (PDF / PPT / DOC, max 3 MB)</label>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400">Brochure Document (PDF / PPT / DOC, max 2.5 MB)</label>
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
                     <span>Upload Document</span>
                     <input
@@ -853,9 +853,9 @@ export default function ProjectsManagerPage() {
                       onChange={(e) => {
                         const file = (e.target.files || [])[0];
                         if (!file) return;
-                        const MAX_BYTES = 3 * 1024 * 1024;
+                        const MAX_BYTES = 2.5 * 1024 * 1024;
                         if (file.size > MAX_BYTES) {
-                          showToast('error', `"${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)} MB. Brochure files must be 3 MB or smaller — please compress it (e.g. export to a compressed PDF) and try again.`);
+                          showToast('error', `"${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)} MB. Brochure files must be 2.5 MB or smaller (the hosting limit for uploads) — please compress it (e.g. a compressed PDF) and try again.`);
                           e.target.value = '';
                           return;
                         }
@@ -882,7 +882,7 @@ export default function ProjectsManagerPage() {
                     </button>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500">No document uploaded. Keep the file under 3 MB. <strong>Upload a PDF</strong> to display the brochure directly on the site (export PPT/DOC to PDF — PowerPoint &amp; Word can&apos;t be shown inline and open as a download instead).</p>
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500">No document uploaded. Keep the file under 2.5 MB. <strong>Upload a PDF</strong> to display the brochure directly on the site (export PPT/DOC to PDF — PowerPoint &amp; Word can&apos;t be shown inline and open as a download instead).</p>
                 )}
               </div>
 
