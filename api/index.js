@@ -499,6 +499,59 @@ const proxyBrochureForDetail = (p) => {
   return result;
 };
 
+// When the admin edits a project, image/brochure fields it did not change arrive
+// as the lightweight proxy URLs that stripHeavyBase64ForList produced (because the
+// admin now loads the lightweight list, not the full base64). Before persisting,
+// swap any such proxy URL back to the heavy base64 already stored on the record so
+// nothing is lost. Freshly uploaded files arrive as real data: URIs and pass through.
+const PROJECT_PROXY_PREFIX = '/api/v1/public/projects/';
+const isProjectProxyUrl = (v) => typeof v === 'string' && v.startsWith(PROJECT_PROXY_PREFIX);
+const restoreProxiedProjectFields = (payload, existingDoc) => {
+  if (!existingDoc) return payload;
+  const ex = typeof existingDoc.toObject === 'function' ? existingDoc.toObject() : existingDoc;
+  const out = { ...payload };
+  // Scalar fields (image, aboutImage, infrastructureImage, brochureFile, ...).
+  // Resolve each proxy URL to the field it stands for so cover-image aliases and
+  // ?field= proxies all map back to the right stored value.
+  for (const [k, v] of Object.entries(out)) {
+    if (!isProjectProxyUrl(v)) continue;
+    const path = v.split('?')[0];
+    const fieldMatch = /[?&]field=([^&]+)/.exec(v);
+    if (fieldMatch) {
+      const f = decodeURIComponent(fieldMatch[1]);
+      if (ex[f] !== undefined && ex[f] !== null) out[k] = ex[f];
+    } else if (/\/brochure-file$/.test(path)) {
+      if (ex.brochureFile !== undefined && ex.brochureFile !== null) out[k] = ex.brochureFile;
+    } else if (/\/image$/.test(path)) {
+      // Cover-image proxy (image / featured_image / featuredImage / coverImage).
+      if (ex.image !== undefined && ex.image !== null) out[k] = ex.image;
+    } else if (ex[k] !== undefined && ex[k] !== null) {
+      out[k] = ex[k];
+    }
+  }
+  // Gallery array: proxy URLs carry ?g=<index> back to the stored entry.
+  if (Array.isArray(out.gallery) && Array.isArray(ex.gallery)) {
+    out.gallery = out.gallery.map((g) => {
+      if (isProjectProxyUrl(g)) {
+        const m = /[?&]g=(\d+)/.exec(g);
+        if (m && ex.gallery[Number(m[1])] != null) return ex.gallery[Number(m[1])];
+      }
+      return g;
+    });
+  }
+  // Brochure page images: proxy URLs carry ?b=<index>.
+  if (Array.isArray(out.brochurePages) && Array.isArray(ex.brochurePages)) {
+    out.brochurePages = out.brochurePages.map((p) => {
+      if (isProjectProxyUrl(p)) {
+        const m = /[?&]b=(\d+)/.exec(p);
+        if (m && ex.brochurePages[Number(m[1])] != null) return ex.brochurePages[Number(m[1])];
+      }
+      return p;
+    });
+  }
+  return out;
+};
+
 app.get(['/api/v1/public/projects/:id/image', '/api/v1/projects/:id/image'], async (req, res) => {
   try {
     const { id } = req.params;
@@ -830,18 +883,42 @@ app.get('/api/v1/admin/dashboard', authenticateAdmin, async (req, res) => {
 
 // Projects Admin CRUD
 app.get('/api/v1/admin/projects', authenticateAdmin, async (req, res) => {
+  // Return lightweight records: heavy base64 images/brochures are replaced with
+  // proxy URLs so the admin list loads fast. The full base64 is loaded only when a
+  // single project is opened (GET /admin/projects/:id) and preserved on save.
   const ProjectMod = await getCollection('projects');
   if (ProjectMod) {
     const list = await ProjectMod.find().sort({ order: 1, createdAt: -1 });
-    return res.json({ success: true, data: list });
+    return res.json({ success: true, data: list.map(stripHeavyBase64ForList) });
   }
   if (isPostgresConfigured()) {
     const fresh = await getPostgresStore();
     if (fresh && Array.isArray(fresh.projects)) {
-      return res.json({ success: true, data: fresh.projects });
+      return res.json({ success: true, data: fresh.projects.map(stripHeavyBase64ForList) });
     }
   }
-  return res.json({ success: true, data: getLocalItems('projects') });
+  return res.json({ success: true, data: getLocalItems('projects').map(stripHeavyBase64ForList) });
+});
+
+// Full single project (with base64) for the admin editor.
+app.get('/api/v1/admin/projects/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const ProjectMod = await getCollection('projects');
+    if (ProjectMod) {
+      let project = null;
+      try { project = await ProjectMod.findById(id); } catch { project = null; }
+      if (!project) project = await ProjectMod.findOne({ $or: [{ id }, { slug: id }] });
+      if (!project) return res.status(404).json({ success: false, message: 'Project not found' });
+      return res.json({ success: true, data: normalizeProjectRecord(project) });
+    }
+    const list = getLocalItems('projects');
+    const found = list.find((p) => p.id === id || p._id === id || p.slug === id);
+    if (!found) return res.status(404).json({ success: false, message: 'Project not found' });
+    return res.json({ success: true, data: normalizeProjectRecord(found) });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 const resolveGoogleMapUrl = async (rawUrl) => {
@@ -911,17 +988,22 @@ app.put('/api/v1/admin/projects/:id', authenticateAdmin, async (req, res) => {
     }
 
     if (ProjectMod) {
-      const updated = await ProjectMod.findByIdAndUpdate(id, updatePayload, { new: true });
+      let existing = null;
+      try { existing = await ProjectMod.findById(id); } catch { existing = null; }
+      if (!existing) existing = await ProjectMod.findOne({ $or: [{ id }, { slug: id }] });
+      const preserved = restoreProxiedProjectFields(updatePayload, existing);
+      const updated = await ProjectMod.findByIdAndUpdate(id, preserved, { new: true });
       if (!updated) return res.status(404).json({ success: false, message: 'Project not found' });
-      return res.json({ success: true, data: normalizeProjectRecord(updated), message: 'Project updated successfully' });
+      return res.json({ success: true, data: stripHeavyBase64ForList(updated), message: 'Project updated successfully' });
     }
 
     const list = getLocalItems('projects');
     const index = list.findIndex((p) => p.id === id || p._id === id || p.slug === id);
     if (index === -1) return res.status(404).json({ success: false, message: 'Project not found' });
-    list[index] = { ...list[index], ...updatePayload, updatedAt: new Date() };
+    const preserved = restoreProxiedProjectFields(updatePayload, list[index]);
+    list[index] = { ...list[index], ...preserved, updatedAt: new Date() };
     await setLocalItems('projects', list);
-    return res.json({ success: true, data: normalizeProjectRecord(list[index]), message: 'Project updated successfully' });
+    return res.json({ success: true, data: stripHeavyBase64ForList(list[index]), message: 'Project updated successfully' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
