@@ -843,7 +843,7 @@ export default function ProjectsManagerPage() {
 
               <div className="rounded-lg border border-slate-200 dark:border-slate-700 p-3 space-y-2">
                 <div className="flex items-center justify-between gap-3">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400">Brochure Document (PDF / PPT / DOC)</label>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400">Brochure Document (PDF / PPT / DOC, max 3 MB)</label>
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
                     <span>Upload Document</span>
                     <input
@@ -853,6 +853,12 @@ export default function ProjectsManagerPage() {
                       onChange={(e) => {
                         const file = (e.target.files || [])[0];
                         if (!file) return;
+                        const MAX_BYTES = 3 * 1024 * 1024;
+                        if (file.size > MAX_BYTES) {
+                          showToast('error', `"${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)} MB. Brochure files must be 3 MB or smaller — please compress it (e.g. export to a compressed PDF) and try again.`);
+                          e.target.value = '';
+                          return;
+                        }
                         const reader = new FileReader();
                         reader.onload = () => {
                           handleChange('brochureFile', typeof reader.result === 'string' ? reader.result : '');
@@ -876,7 +882,7 @@ export default function ProjectsManagerPage() {
                     </button>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500">No document uploaded. PDFs preview inline; PPT and DOC files preview through the Microsoft Office viewer on the published site.</p>
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500">No document uploaded. Keep the file under 3 MB (compress or export to PDF if larger). PDFs preview inline; PPT and DOC files preview through the Microsoft Office viewer on the published site.</p>
                 )}
               </div>
 
