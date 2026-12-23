@@ -1731,8 +1731,12 @@ app.get('/api/v1/public/project-status-order', async (req, res) => {
       return res.json({ success: true, data: order });
     }
     if (isPostgresConfigured()) {
-      const fresh = await getPostgresStore();
-      if (fresh) localData = fresh;
+      // Pull only the status-order key, not the whole store.
+      const order = await getPostgresCollection('project_status_order');
+      if (order != null) {
+        if (!localData) localData = {};
+        localData.project_status_order = order;
+      }
     }
     const items = getLocalItems('project_status_order');
     const order = Array.isArray(items) && items.length === 3 ? items : DEFAULT_PROJECT_STATUS_ORDER;
@@ -1778,8 +1782,12 @@ app.get('/api/v1/public/assets', async (req, res) => {
     }
 
     if (!AssetMod && isPostgresConfigured()) {
-      const fresh = await getPostgresStore();
-      if (fresh) localData = fresh;
+      // Refresh only the assets collection from Postgres, not the whole store.
+      const assets = await getPostgresCollection('assets');
+      if (Array.isArray(assets)) {
+        if (!localData) localData = {};
+        localData.assets = assets;
+      }
     }
     let list = (getLocalItems('assets') || []).filter((a) => a.type !== 'stat' && a.type !== 'config' && a.isActive !== false);
     if (type && type !== 'all') {
@@ -2303,9 +2311,9 @@ app.post('/api/v1/admin/inquiries/:id/notes', authenticateAdmin, async (req, res
 app.get('/api/v1/public/settings', async (req, res) => {
   try {
     if (isPostgresConfigured()) {
-      const fresh = await getPostgresStore();
-      if (fresh && fresh.site_settings) {
-        return res.json({ success: true, data: fresh.site_settings });
+      const siteSettings = await getPostgresCollection('site_settings');
+      if (siteSettings && !Array.isArray(siteSettings)) {
+        return res.json({ success: true, data: siteSettings });
       }
     }
     const stored = getLocalItems('site_settings');
@@ -2361,8 +2369,8 @@ async function getNavigationMenus() {
     if (menus.length) return menus;
   }
   if (isPostgresConfigured()) {
-    const fresh = await getPostgresStore();
-    if (fresh && Array.isArray(fresh.navigationMenus)) return fresh.navigationMenus;
+    const menus = await getPostgresCollection('navigationMenus');
+    if (Array.isArray(menus)) return menus;
   }
   return getLocalItems('navigationMenus');
 }
