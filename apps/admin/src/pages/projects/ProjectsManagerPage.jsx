@@ -92,6 +92,7 @@ export default function ProjectsManagerPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
+  const [brochureBusy, setBrochureBusy] = useState(false);
   const [expandedSections, setExpandedSections] = useState({ hero: true, about: false, infrastructure: false, brochure: false, map: false, details: false });
   const [statusOrder, setStatusOrder] = useState(() => {
     try {
@@ -205,6 +206,50 @@ export default function ProjectsManagerPage() {
       }
       return next;
     });
+  };
+
+  const readAsDataUri = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => reject(new Error('Could not read the file'));
+      reader.readAsDataURL(file);
+    });
+
+  // Brochure upload: PDFs over the limit are auto-compressed in the browser (pdf.js
+  // + pdf-lib, loaded on demand) so large decks still fit under the upload cap.
+  const handleBrochureUpload = async (e) => {
+    const file = (e.target.files || [])[0];
+    if (!file) return;
+    const MB = 1024 * 1024;
+    const MAX_BYTES = 2.5 * MB;
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    try {
+      if (isPdf && file.size > MAX_BYTES) {
+        setBrochureBusy(true);
+        const { compressPdfToDataUri } = await import('../../utils/pdf.js');
+        const res = await compressPdfToDataUri(file, MAX_BYTES);
+        if (res.bytes > MAX_BYTES) {
+          showToast('error', `This PDF is still ${(res.bytes / MB).toFixed(1)} MB after compression (too many high-resolution pages). Please split it or remove some pages.`);
+          return;
+        }
+        handleChange('brochureFile', res.dataUri);
+        handleChange('brochureFileName', file.name.replace(/\.[^.]+$/, '') + '.pdf');
+        showToast('success', `PDF compressed from ${(file.size / MB).toFixed(1)} MB to ${(res.bytes / MB).toFixed(1)} MB.`);
+      } else if (file.size > MAX_BYTES) {
+        showToast('error', `"${file.name}" is ${(file.size / MB).toFixed(1)} MB. PowerPoint/Word can't be compressed here — keep them under 2.5 MB, or export to PDF (PDFs are auto-compressed).`);
+        return;
+      } else {
+        const dataUri = await readAsDataUri(file);
+        handleChange('brochureFile', dataUri);
+        handleChange('brochureFileName', file.name);
+      }
+    } catch (err) {
+      showToast('error', `Could not process this file: ${err?.message || 'unknown error'}`);
+    } finally {
+      setBrochureBusy(false);
+      if (e.target) e.target.value = '';
+    }
   };
 
   const syncLocalStorage = (updatedList) => {
@@ -843,30 +888,15 @@ export default function ProjectsManagerPage() {
 
               <div className="rounded-lg border border-slate-200 dark:border-slate-700 p-3 space-y-2">
                 <div className="flex items-center justify-between gap-3">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400">Brochure Document (PDF / PPT / DOC, max 2.5 MB)</label>
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
-                    <span>Upload Document</span>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-400">Brochure Document (PDF auto-compressed; PPT/DOC max 2.5 MB)</label>
+                  <label className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-white text-xs font-semibold ${brochureBusy ? 'bg-indigo-400 cursor-wait' : 'bg-indigo-600 hover:bg-indigo-700 cursor-pointer'}`}>
+                    <span>{brochureBusy ? 'Compressing…' : 'Upload Document'}</span>
                     <input
                       type="file"
                       accept=".pdf,.ppt,.pptx,.doc,.docx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                       className="hidden"
-                      onChange={(e) => {
-                        const file = (e.target.files || [])[0];
-                        if (!file) return;
-                        const MAX_BYTES = 2.5 * 1024 * 1024;
-                        if (file.size > MAX_BYTES) {
-                          showToast('error', `"${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)} MB. Brochure files must be 2.5 MB or smaller (the hosting limit for uploads) — please compress it (e.g. a compressed PDF) and try again.`);
-                          e.target.value = '';
-                          return;
-                        }
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                          handleChange('brochureFile', typeof reader.result === 'string' ? reader.result : '');
-                          handleChange('brochureFileName', file.name);
-                        };
-                        reader.readAsDataURL(file);
-                        e.target.value = '';
-                      }}
+                      disabled={brochureBusy}
+                      onChange={handleBrochureUpload}
                     />
                   </label>
                 </div>
@@ -882,7 +912,7 @@ export default function ProjectsManagerPage() {
                     </button>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500">No document uploaded. Keep the file under 2.5 MB. <strong>Upload a PDF</strong> to display the brochure directly on the site (export PPT/DOC to PDF — PowerPoint &amp; Word can&apos;t be shown inline and open as a download instead).</p>
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500">No document uploaded. <strong>Upload a PDF</strong> to display the brochure directly on the site — large PDFs are compressed automatically to fit. (PPT/DOC can&apos;t be shown inline or compressed here; keep them under 2.5 MB or export to PDF.)</p>
                 )}
               </div>
 
