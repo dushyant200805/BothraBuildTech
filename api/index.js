@@ -2327,9 +2327,9 @@ app.get('/api/v1/public/settings', async (req, res) => {
 app.get('/api/v1/admin/settings', authenticateAdmin, async (req, res) => {
   try {
     if (isPostgresConfigured()) {
-      const fresh = await getPostgresStore();
-      if (fresh && fresh.site_settings) {
-        return res.json({ success: true, data: fresh.site_settings });
+      const siteSettings = await getPostgresCollection('site_settings');
+      if (siteSettings && !Array.isArray(siteSettings)) {
+        return res.json({ success: true, data: siteSettings });
       }
     }
     const stored = getLocalItems('site_settings');
@@ -2344,7 +2344,7 @@ app.put('/api/v1/admin/settings', authenticateAdmin, async (req, res) => {
   try {
     const incoming = req.body || {};
     const existingRaw = isPostgresConfigured()
-      ? (await getPostgresStore())?.site_settings
+      ? await getPostgresCollection('site_settings')
       : getLocalItems('site_settings');
     const existing = existingRaw && !Array.isArray(existingRaw) ? existingRaw : {};
     const updated = {
