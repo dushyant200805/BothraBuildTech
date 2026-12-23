@@ -882,7 +882,7 @@ export default function ProjectsManagerPage() {
                     </button>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500">No document uploaded. Keep the file under 3 MB (compress or export to PDF if larger). PDFs preview inline; PPT and DOC files preview through the Microsoft Office viewer on the published site.</p>
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500">No document uploaded. Keep the file under 3 MB. <strong>Upload a PDF</strong> to display the brochure directly on the site (export PPT/DOC to PDF — PowerPoint &amp; Word can&apos;t be shown inline and open as a download instead).</p>
                 )}
               </div>
 

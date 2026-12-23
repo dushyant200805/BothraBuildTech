@@ -18,12 +18,6 @@ function getDocKind(fileUrl = '', fileName = '') {
   return 'pdf'
 }
 
-function toAbsolute(url = '') {
-  if (/^https?:|^data:/i.test(url)) return url
-  if (typeof window !== 'undefined') return window.location.origin + url
-  return url
-}
-
 /**
  * Full-screen brochure viewer. Shows an uploaded document (PDF inline, or
  * PPT/DOC through the Office online viewer) when a file is provided; otherwise
@@ -66,7 +60,6 @@ export default function BrochureViewer({ fileUrl = '', fileName = '', pages = []
   if (!hasFile && count === 0) return null
 
   const kind = hasFile ? getDocKind(fileUrl, fileName) : null
-  const officeSrc = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(toAbsolute(fileUrl))}`
 
   return createPortal(
     <div
@@ -152,12 +145,14 @@ export default function BrochureViewer({ fileUrl = '', fileName = '', pages = []
         </div>
       </div>
 
-      {/* Document mode: PDF inline, Office via online viewer */}
-      {hasFile ? (
+      {/* Document mode: PDF renders inline directly; PPT/DOC can't be shown
+          natively in a browser, so offer a clean open/download card instead of
+          an unreliable third-party embed. */}
+      {hasFile && kind === 'pdf' ? (
         <iframe
           onClick={(e) => e.stopPropagation()}
           title={`${title} document`}
-          src={kind === 'office' ? officeSrc : fileUrl}
+          src={fileUrl}
           style={{
             width: 'min(1100px, 94vw)',
             height: '86vh',
@@ -167,6 +162,44 @@ export default function BrochureViewer({ fileUrl = '', fileName = '', pages = []
             boxShadow: '0 24px 60px rgba(0,0,0,0.5)',
           }}
         />
+      ) : hasFile ? (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            width: 'min(560px, 92vw)',
+            background: '#fff',
+            borderRadius: '14px',
+            padding: '40px 32px',
+            textAlign: 'center',
+            boxShadow: '0 24px 60px rgba(0,0,0,0.5)',
+          }}
+        >
+          <div style={{ fontSize: '15px', fontWeight: 700, color: '#0f1729', marginBottom: '8px', wordBreak: 'break-word' }}>
+            {fileName || 'Brochure document'}
+          </div>
+          <p style={{ fontSize: '13.5px', lineHeight: 1.6, color: '#475569', margin: '0 0 22px' }}>
+            This brochure is a PowerPoint/Word file, which browsers can't display inline. Click below to open or download it.
+          </p>
+          <a
+            href={fileUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '11px 22px',
+              borderRadius: '10px',
+              background: 'var(--primary-color, #B07A3C)',
+              color: '#fff',
+              fontSize: '14px',
+              fontWeight: 600,
+              textDecoration: 'none',
+            }}
+          >
+            <Download size={17} /> Open brochure
+          </a>
+        </div>
       ) : (
         <>
           {count > 1 && (
