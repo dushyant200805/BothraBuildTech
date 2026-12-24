@@ -799,6 +799,40 @@ app.get(['/api/v1/public/projects/:slug', '/api/v1/projects/:slug'], async (req,
 // Founders & Leadership
 app.get(['/api/v1/public/founders', '/api/v1/founders'], async (req, res) => {
   try {
+    // 1. Prefer live founder assets managed in Admin
+    const AssetMod = await getCollection('assets');
+    if (AssetMod) {
+      const founderAssets = await AssetMod.find({ type: 'founder', isActive: { $ne: false } }).sort({ order: 1, createdAt: 1 });
+      if (founderAssets.length > 0) {
+        return res.json({
+          success: true,
+          data: founderAssets.map((f) => ({
+            id: f.id || f._id,
+            name: f.title || f.name,
+            designation: f.data?.designation || f.data?.role || f.subtitle || '',
+            role: f.data?.role || f.data?.designation || f.subtitle || '',
+            image_url: f.image || f.imageUrl || '',
+            biography: f.description || f.data?.biography || '',
+          })),
+        });
+      }
+    } else {
+      const localFounderAssets = (getLocalItems('assets') || []).filter((a) => a.type === 'founder' && a.isActive !== false);
+      if (localFounderAssets.length > 0) {
+        return res.json({
+          success: true,
+          data: localFounderAssets.map((f) => ({
+            id: f.id || f._id,
+            name: f.title || f.name,
+            designation: f.data?.designation || f.data?.role || f.subtitle || '',
+            role: f.data?.role || f.data?.designation || f.subtitle || '',
+            image_url: f.image || f.imageUrl || '',
+            biography: f.description || f.data?.biography || '',
+          })),
+        });
+      }
+    }
+
     const FoundersMod = await getCollection('pages');
     if (FoundersMod) {
       const foundersPage = await FoundersMod.findOne({ id: 'pg_founders' });
