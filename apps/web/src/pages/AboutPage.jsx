@@ -22,6 +22,7 @@ const DEFAULT_ABOUT_SECTIONS = [
 
 export default function AboutPage() {
   const { page, getSectionData, isSectionVisible } = useCmsPage('/about-us')
+  const { page: foundersPage } = useCmsPage('/about-us/founders')
 
   const heroSec = getSectionData('sec_about_hero', {
     subheading: 'About Bothra Buildtech',
@@ -158,11 +159,16 @@ export default function AboutPage() {
     return mergePageSections(page?.sections, DEFAULT_ABOUT_SECTIONS, isSectionVisible)
   }, [page?.sections, isSectionVisible])
 
+  const founderSectionIds = useMemo(
+    () => new Set((foundersPage?.sections || []).map((s) => s.id).filter(Boolean)),
+    [foundersPage?.sections]
+  )
+
   return (
     <>
       <FoundersPage embedded hideSkills />
       {sectionsToRender
-        .filter((s) => !['sec_about_hero', 'sec_about_vision', 'sec_about_next'].includes(s.id))
+        .filter((s) => !['sec_about_hero', 'sec_about_vision', 'sec_about_next'].includes(s.id) && !founderSectionIds.has(s.id))
         .map((section, idx) => (
           <Fragment key={section.id || `about_sec_${idx}`}>
             {(section.id === 'sec_about_values' || section.section_type === 'values') && (

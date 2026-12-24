@@ -417,7 +417,8 @@ export default function PagesListPage() {
           p.path?.toLowerCase().replace(/^\//, '') === s ||
           (s === 'home' && (p.slug === 'home' || p.path === '/' || p.id === 'pg_home')) ||
           (s === 'insights' && (p.slug === 'blogs' || p.id === 'pg_blogs')) ||
-          (s === 'our-story' && (p.slug === 'about-us' || p.id === 'pg_about')) ||
+          (s === 'our-story' && (p.slug === 'founders' || p.id === 'pg_founders')) ||
+          (s === 'about-us' && (p.slug === 'founders' || p.id === 'pg_founders')) ||
           (s === 'founders' && (p.slug === 'founders' || p.id === 'pg_founders')) ||
           (s === 'funders' && (p.slug === 'founders' || p.id === 'pg_founders'))
       ) || list[0]
@@ -447,9 +448,33 @@ export default function PagesListPage() {
             .some((v) => existingKeys.has(String(v).toLowerCase()))
       );
       const rawPages = [...apiPages, ...missingSeeds];
-      const loadedPages = rawPages
+      const loadedPagesRaw = rawPages
         .filter((p) => p.id !== 'pg_services' && p.slug !== 'services' && p.path !== '/services')
         .map(normalizePage);
+      const aboutPageObj = loadedPagesRaw.find((p) => p.id === 'pg_about' || p.slug === 'about-us');
+      const loadedPages = loadedPagesRaw.map((p) => {
+        if ((p.id === 'pg_founders' || p.slug === 'founders') && aboutPageObj) {
+          const existingSecIds = new Set((p.sections || []).map((s) => s.id));
+          const extraAboutSections = (aboutPageObj.sections || []).filter(
+            (s) =>
+              !existingSecIds.has(s.id) &&
+              !['sec_about_hero', 'sec_about_vision', 'sec_about_next', 'sec_about_founders_link'].includes(s.id)
+          );
+          if (extraAboutSections.length > 0) {
+            return {
+              ...p,
+              title: 'About Us',
+              sections: [...(p.sections || []), ...extraAboutSections].map((s, idx) => ({
+                ...s,
+                display_order: idx + 1,
+                order: idx + 1,
+              })),
+            };
+          }
+          return { ...p, title: 'About Us' };
+        }
+        return p;
+      });
       setPages(loadedPages);
 
       const matched = findMatchingPage(currentRouteSlug, loadedPages);
@@ -1411,34 +1436,6 @@ export default function PagesListPage() {
                 })}
               </div>
             </div>
-
-            {/* About Us Combined Page Switcher */}
-            {(activePage.slug === 'founders' || activePage.id === 'pg_founders' || activePage.slug === 'about-us' || activePage.id === 'pg_about') && (
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => navigate('/pages/founders')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                    activePage.slug === 'founders' || activePage.id === 'pg_founders'
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  Founders &amp; Achievements
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/pages/about-us')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                    activePage.slug === 'about-us' || activePage.id === 'pg_about'
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  Our Story &amp; Core Values
-                </button>
-              </div>
-            )}
 
             {/* 2-Column Editor + Live Preview Grid */}
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
