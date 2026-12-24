@@ -302,6 +302,39 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
           </section>
         )
       }
+      case 'sec_about_values': {
+        const vData = section.data || section.section_data || {}
+        const bgTheme = vData.backgroundTheme
+        const bgClass = bgTheme && bgTheme !== 'default' ? `section-bg-${bgTheme}` : ''
+        const rawLines = String(vData.content || '')
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean)
+        const rules = rawLines.length > 0
+          ? rawLines.map((line, i) => {
+              const m = line.match(/^(\d{1,2})\s+(.+)$/)
+              return { num: m ? m[1].padStart(2, '0') : String(i + 1).padStart(2, '0'), text: m ? m[2] : line }
+            })
+          : [
+              { num: '01', text: 'Approved company values pending.' },
+              { num: '02', text: 'Quality philosophy pending approval.' },
+              { num: '03', text: 'Leadership principles pending approval.' },
+            ]
+        return (
+          <section className={`section values-section ${bgClass}`.trim()} key={secId || 'sec_about_values'} style={bgColorStyle(vData.bgColor)}>
+            <div className="wrap">
+              <div className="section-heading">
+                {(vData.subheading ?? 'What matters') && <span className="eyebrow">{vData.subheading ?? 'What matters'}</span>}
+                <h2>{vData.heading ?? 'Core values'}</h2>
+                {vData.description && <p>{vData.description}</p>}
+              </div>
+              {rules.map((r) => (
+                <div className="values-rule" key={r.num}><span>{r.num}</span><span>{r.text}</span><span>—</span></div>
+              ))}
+            </div>
+          </section>
+        )
+      }
       case 'sec_fnd_metrics':
       case 'statistics':
       case 'stats': {

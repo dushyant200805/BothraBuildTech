@@ -132,6 +132,20 @@ export default function AboutPage() {
       case 'sec_about_values': {
         const bgTheme = (section.data || section.section_data || {}).backgroundTheme
         const bgClass = bgTheme && bgTheme !== 'default' ? `section-bg-${bgTheme}` : ''
+        const rawLines = String(valuesSec.content || '')
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean)
+        const rules = rawLines.length > 0
+          ? rawLines.map((line, i) => {
+              const m = line.match(/^(\d{1,2})\s+(.+)$/)
+              return { num: m ? m[1].padStart(2, '0') : String(i + 1).padStart(2, '0'), text: m ? m[2] : line }
+            })
+          : [
+              { num: '01', text: 'Approved company values pending.' },
+              { num: '02', text: 'Quality philosophy pending approval.' },
+              { num: '03', text: 'Leadership principles pending approval.' },
+            ]
         return (
           <section className={`section values-section ${bgClass}`.trim()} key="sec_about_values" style={bgColorStyle(valuesSec.bgColor)}>
             <div className="wrap">
@@ -140,9 +154,9 @@ export default function AboutPage() {
                 <h2>{valuesSec.heading ?? 'Core values'}</h2>
                 <p>{valuesSec.description}</p>
               </div>
-              <div className="values-rule"><span>01</span><span>Approved company values pending.</span><span>—</span></div>
-              <div className="values-rule"><span>02</span><span>Quality philosophy pending approval.</span><span>—</span></div>
-              <div className="values-rule"><span>03</span><span>Leadership principles pending approval.</span><span>—</span></div>
+              {rules.map((r) => (
+                <div className="values-rule" key={r.num}><span>{r.num}</span><span>{r.text}</span><span>—</span></div>
+              ))}
             </div>
           </section>
         )

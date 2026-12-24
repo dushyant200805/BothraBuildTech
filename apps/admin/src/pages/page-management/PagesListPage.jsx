@@ -452,24 +452,37 @@ export default function PagesListPage() {
         .filter((p) => p.id !== 'pg_services' && p.slug !== 'services' && p.path !== '/services')
         .map(normalizePage);
       const aboutPageObj = loadedPagesRaw.find((p) => p.id === 'pg_about' || p.slug === 'about-us');
+      const seedAboutObj = SEED_PAGES.find((sp) => sp.id === 'pg_about');
       const loadedPages = loadedPagesRaw.map((p) => {
-        if ((p.id === 'pg_founders' || p.slug === 'founders') && aboutPageObj) {
-          const existingSecIds = new Set((p.sections || []).map((s) => s.id));
-          const extraAboutSections = (aboutPageObj.sections || []).filter(
-            (s) =>
-              !existingSecIds.has(s.id) &&
-              !['sec_about_hero', 'sec_about_vision', 'sec_about_next', 'sec_about_founders_link'].includes(s.id)
-          );
-          if (extraAboutSections.length > 0) {
-            return {
-              ...p,
-              title: 'About Us',
-              sections: [...(p.sections || []), ...extraAboutSections].map((s, idx) => ({
-                ...s,
-                display_order: idx + 1,
-                order: idx + 1,
-              })),
-            };
+        if (p.id === 'pg_founders' || p.slug === 'founders') {
+          const currentSecs = p.sections || [];
+          const hasAnyAboutSec = currentSecs.some((s) => String(s.id || '').startsWith('sec_about_'));
+          if (!hasAnyAboutSec) {
+            const sourceAboutSecs = [
+              ...(aboutPageObj?.sections || []),
+              ...(seedAboutObj?.sections || []),
+            ];
+            const existingSecIds = new Set(currentSecs.map((s) => s.id));
+            const seenExtra = new Set();
+            const extraAboutSections = sourceAboutSecs.filter((s) => {
+              if (!s?.id || existingSecIds.has(s.id) || seenExtra.has(s.id)) return false;
+              if (['sec_about_hero', 'sec_about_vision', 'sec_about_next', 'sec_about_founders_link'].includes(s.id)) {
+                return false;
+              }
+              seenExtra.add(s.id);
+              return true;
+            });
+            if (extraAboutSections.length > 0) {
+              return {
+                ...p,
+                title: 'About Us',
+                sections: [...currentSecs, ...extraAboutSections].map((s, idx) => ({
+                  ...s,
+                  display_order: idx + 1,
+                  order: idx + 1,
+                })),
+              };
+            }
           }
           return { ...p, title: 'About Us' };
         }
