@@ -2676,7 +2676,6 @@ app.post('/api/v1/admin/navigation-menus', authenticateAdmin, async (req, res) =
     const list = getLocalItems('navigationMenus');
     list.push(newMenu);
     await setLocalItems('navigationMenus', list);
-    if (isPostgresConfigured()) await savePostgresStore(getLocalStore());
     return res.status(201).json({ success: true, data: newMenu, message: 'Menu created' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -2704,12 +2703,10 @@ app.put(['/api/v1/admin/navigation-menus/:id', '/api/v1/admin/navigation-menus/:
       const created = { id, ...body, updatedAt: new Date() };
       list.push(created);
       await setLocalItems('navigationMenus', list);
-      if (isPostgresConfigured()) await savePostgresStore(getLocalStore());
       return res.json({ success: true, data: created, message: 'Menu saved' });
     }
     list[idx] = { ...list[idx], ...body, id, updatedAt: new Date() };
     await setLocalItems('navigationMenus', list);
-    if (isPostgresConfigured()) await savePostgresStore(getLocalStore());
     return res.json({ success: true, data: list[idx], message: 'Menu updated' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

@@ -117,6 +117,24 @@ export default function NavigationMenusPage() {
     setItems(next.map((it, i) => ({ ...it, order: i + 1 })));
   };
 
+  const handleDeleteItem = async (idx) => {
+    const next = items.filter((_, i) => i !== idx).map((it, i) => ({ ...it, order: i + 1 }));
+    setItems(next);
+    setMenus((prev) =>
+      prev.map((m) => ((m.id || m._id) === selectedMenuId ? { ...m, items: next } : m))
+    );
+    if (!selectedMenuId) return;
+    try {
+      const res = await navigationService.updateMenuItems(selectedMenuId, next);
+      if (res && res.success === false) {
+        throw new Error(res.message || 'Failed to delete link.');
+      }
+      showToast('success', 'Link removed and menu saved.');
+    } catch (err) {
+      showToast('error', err?.message || 'Failed to delete link.');
+    }
+  };
+
   const handleSave = async () => {
     if (!selectedMenuId) return;
     setSaving(true);
@@ -254,7 +272,7 @@ export default function NavigationMenusPage() {
                     />
                     <button
                       type="button"
-                      onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))}
+                      onClick={() => handleDeleteItem(idx)}
                       className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
                       title="Remove link"
                     >
