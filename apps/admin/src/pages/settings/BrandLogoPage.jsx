@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Sparkles,
   Save,
@@ -8,9 +8,11 @@ import {
   Type,
   ExternalLink,
   Eye,
+  Upload,
 } from 'lucide-react';
-import MediaPickerModal from '../../components/ui/MediaPickerModal';
 import apiClient from '../../services/apiClient';
+import { mediaService } from '../../services/contentService';
+import { readCompressedImageAsDataUrl } from '../../utils/imageCompression';
 import { resolveImageUrl, getPublicWebsiteUrl } from '../../utils/url';
 
 const DEFAULT_BRANDING = {
@@ -38,10 +40,9 @@ export default function BrandLogoPage() {
   });
 
   const [saved, setSaved] = useState(false);
-  const [mediaPickerConfig, setMediaPickerConfig] = useState({
-    isOpen: false,
-    target: null, // 'logo_image' | 'logo_dark_image'
-  });
+  const [uploadingTarget, setUploadingTarget] = useState(null);
+  const uploadTargetRef = useRef(null);
+  const fileInputRef = useRef(null);
   const [logoLoadError, setLogoLoadError] = useState(false);
 
   const logoPreviewSrc = useMemo(() => {
@@ -103,16 +104,35 @@ export default function BrandLogoPage() {
     setTimeout(() => setSaved(false), 3000);
   };
 
-  const handleMediaSelected = (url) => {
-    if (mediaPickerConfig.target === 'logo_image') {
-      setLogoLoadError(false);
-      setBrandingConfig((prev) => ({ ...prev, logoImageUrl: url, mode: 'image' }));
-    } else if (mediaPickerConfig.target === 'logo_dark_image') {
-      setBrandingConfig((prev) => ({ ...prev, logoDarkImageUrl: url }));
-    } else if (mediaPickerConfig.target === 'favicon') {
-      setBrandingConfig((prev) => ({ ...prev, faviconUrl: url }));
+  const triggerDirectUpload = (target) => {
+    uploadTargetRef.current = target;
+    fileInputRef.current?.click();
+  };
+
+  const handleDirectFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    const target = uploadTargetRef.current;
+    if (!file || !target) return;
+    setUploadingTarget(target);
+    try {
+      const dataUrl = await readCompressedImageAsDataUrl(file);
+      const title = file.name.replace(/\.[^/.]+$/, '');
+      const res = await mediaService.uploadMedia({ title, url: dataUrl, category: 'Commercial' });
+      const finalUrl = res?.success && res?.data?.url ? res.data.url : dataUrl;
+      if (target === 'logo_image') {
+        setLogoLoadError(false);
+        setBrandingConfig((prev) => ({ ...prev, logoImageUrl: finalUrl, mode: 'image' }));
+      } else if (target === 'logo_dark_image') {
+        setBrandingConfig((prev) => ({ ...prev, logoDarkImageUrl: finalUrl }));
+      } else if (target === 'favicon') {
+        setBrandingConfig((prev) => ({ ...prev, faviconUrl: finalUrl }));
+      }
+    } catch (err) {
+      alert('Failed to upload image: ' + (err?.message || 'Unknown error'));
+    } finally {
+      setUploadingTarget(null);
+      if (e.target) e.target.value = '';
     }
-    setMediaPickerConfig({ isOpen: false, target: null });
   };
 
   return (
@@ -213,13 +233,12 @@ export default function BrandLogoPage() {
                     />
                     <button
                       type="button"
-                      onClick={() =>
-                        setMediaPickerConfig({ isOpen: true, target: 'logo_image' })
-                      }
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors shrink-0"
+                      disabled={uploadingTarget === 'logo_image'}
+                      onClick={() => triggerDirectUpload('logo_image')}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors shrink-0 disabled:opacity-50"
                     >
-                      <ImageIcon className="w-3.5 h-3.5" />
-                      <span>Media Library</span>
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{uploadingTarget === 'logo_image' ? 'Uploading...' : 'Upload Logo'}</span>
                     </button>
                   </div>
                 </div>
@@ -240,13 +259,12 @@ export default function BrandLogoPage() {
                     />
                     <button
                       type="button"
-                      onClick={() =>
-                        setMediaPickerConfig({ isOpen: true, target: 'logo_dark_image' })
-                      }
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors shrink-0"
+                      disabled={uploadingTarget === 'logo_dark_image'}
+                      onClick={() => triggerDirectUpload('logo_dark_image')}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors shrink-0 disabled:opacity-50"
                     >
-                      <ImageIcon className="w-3.5 h-3.5" />
-                      <span>Choose Dark Variant</span>
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{uploadingTarget === 'logo_dark_image' ? 'Uploading...' : 'Upload Dark Variant'}</span>
                     </button>
                   </div>
                 </div>
@@ -519,10 +537,11 @@ export default function BrandLogoPage() {
                 )}
                 <button
                   type="button"
-                  onClick={() => setMediaPickerConfig({ isOpen: true, target: 'favicon' })}
-                  className="px-3.5 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition"
+                  disabled={uploadingTarget === 'favicon'}
+                  onClick={() => triggerDirectUpload('favicon')}
+                  className="px-3.5 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition disabled:opacity-50"
                 >
-                  {brandingConfig.faviconUrl ? 'Change Favicon' : 'Select Favicon'}
+                  {uploadingTarget === 'favicon' ? 'Uploading...' : brandingConfig.faviconUrl ? 'Change Favicon' : 'Upload Favicon'}
                 </button>
               </div>
             </div>
@@ -567,18 +586,12 @@ export default function BrandLogoPage() {
         </div>
       </form>
 
-      {/* Media Picker Modal */}
-      <MediaPickerModal
-        isOpen={mediaPickerConfig.isOpen}
-        onClose={() => setMediaPickerConfig({ isOpen: false, target: null })}
-        onSelect={handleMediaSelected}
-        currentUrl={
-          mediaPickerConfig.target === 'logo_dark_image'
-            ? brandingConfig.logoDarkImageUrl
-            : mediaPickerConfig.target === 'favicon'
-              ? brandingConfig.faviconUrl
-              : brandingConfig.logoImageUrl
-        }
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleDirectFileUpload}
       />
     </div>
   );
