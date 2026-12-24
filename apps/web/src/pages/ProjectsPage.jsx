@@ -83,7 +83,7 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
         }
       } catch {}
     }
-    return defaultProjects;
+    return [];
   })
 
   useEffect(() => {
@@ -91,7 +91,7 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
     apiClient.get('/public/projects')
       .then((res) => {
         const data = res?.data?.data || res?.data
-        if (mounted && Array.isArray(data) && data.length > 0) {
+        if (mounted && Array.isArray(data)) {
           const mapped = data.map((item) => ({
             slug: item.slug,
             name: item.name || item.title,
