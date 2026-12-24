@@ -893,16 +893,58 @@ app.get(['/api/v1/public/founders', '/api/v1/founders'], async (req, res) => {
   }
 });
 
+// Reviews / Testimonials image proxy (keeps /api/v1/public/testimonials tiny & cacheable)
+function rewriteTestimonialImages(list) {
+  if (!Array.isArray(list)) return list;
+  return list.map((item) => {
+    const obj = typeof item?.toObject === 'function' ? item.toObject() : { ...item };
+    const id = encodeURIComponent(String(obj.id || obj._id || ''));
+    for (const field of ['image', 'projectImage', 'avatar', 'photo']) {
+      if (isHeavyDataUri(obj[field])) {
+        obj[field] = `/api/v1/public/testimonials/${id}/image?field=${encodeURIComponent(field)}`;
+      }
+    }
+    return obj;
+  });
+}
+
+app.get(['/api/v1/public/testimonials/:id/image', '/api/v1/testimonials/:id/image'], async (req, res) => {
+  try {
+    const id = String(req.params.id || '');
+    const field = String(req.query.field || 'image');
+    const ReviewMod = await getCollection('reviews');
+    const list = ReviewMod
+      ? await ReviewMod.find({ approved: true })
+      : getLocalItems('reviews').filter((r) => r.approved !== false);
+    const found = list.find((r) => String(r.id || r._id) === id);
+    if (!found) return res.status(404).end();
+    const raw = found[field] || found.image || found.projectImage || '';
+    if (typeof raw === 'string' && raw.startsWith('data:image/')) {
+      const m = raw.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/s);
+      if (!m) return res.status(404).end();
+      const buf = Buffer.from(m[2], 'base64');
+      res.set('Content-Type', m[1]);
+      res.set('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+      return res.send(buf);
+    }
+    if (typeof raw === 'string' && raw) return res.redirect(302, raw);
+    return res.status(404).end();
+  } catch (err) {
+    return res.status(500).end();
+  }
+});
+
 // Reviews / Testimonials
 app.get(['/api/v1/public/testimonials', '/api/v1/testimonials'], async (req, res) => {
   try {
+    res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     const ReviewMod = await getCollection('reviews');
     if (ReviewMod) {
       const list = await ReviewMod.find({ approved: true }).sort({ order: 1, createdAt: -1 });
-      return res.json({ success: true, data: list });
+      return res.json({ success: true, data: rewriteTestimonialImages(list) });
     }
     const list = getLocalItems('reviews').filter((r) => r.approved !== false);
-    return res.json({ success: true, data: list });
+    return res.json({ success: true, data: rewriteTestimonialImages(list) });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
