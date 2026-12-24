@@ -5,6 +5,7 @@ import ParallaxRevealImage from '../components/ui/ParallaxRevealImage.jsx'
 import SectionRenderer from '../components/cms/SectionRenderer.jsx'
 import useReveal from '../animations/useReveal.js'
 import { resolveImageUrl } from '../utils/url.js'
+import { bgColorStyle } from '../utils/color.js'
 import apiClient from '../services/apiClient.js'
 import useCmsPage, { mergePageSections } from '../hooks/useCmsPage.js'
 
@@ -320,7 +321,7 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
           'Our founders unite strategic capital allocation with architectural and civil engineering rigor. Every square foot is planned to maximize longevity, community value, and capital efficiency.'
         const scImage = resolveImageUrl(scData.imageUrl || scData.backgroundImage || scData.image || '/dark-office-tower.jpg')
         return (
-          <section className={`founders-showcase-section ${bgClass}`.trim()} key="sec_fnd_showcase">
+          <section className={`founders-showcase-section ${bgClass}`.trim()} key="sec_fnd_showcase" style={bgColorStyle(scData.bgColor)}>
             <div className="wrap">
               <div className="founders-showcase-grid">
                 <ParallaxRevealImage

@@ -99,6 +99,9 @@
 [data-theme="dark"] .image-gallery-section h2,
 [data-theme="dark"] .gallery-section h2 { color: #ffffff !important; }
 [data-theme="dark"] .founders-section { background-color: #141c33 !important; }
+[data-theme="dark"] .founders-showcase-section { background-color: #141c33 !important; color: #ffffff !important; }
+[data-theme="dark"] .founders-showcase-section h2 { color: #ffffff !important; }
+[data-theme="dark"] .founders-showcase-section p { color: rgba(255, 255, 255, 0.78) !important; }
 [data-theme="dark"] .skills-metrics-section { background-color: #141c33 !important; }
 [data-theme="dark"] .founder-profile-card { background: #1b243b !important; border-color: rgba(255, 255, 255, 0.12) !important; }
 [data-theme="dark"] .founder-profile-card h3 { color: #ffffff !important; }
