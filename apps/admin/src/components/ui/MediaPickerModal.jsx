@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Upload, Check, Search, Image as ImageIcon, Eye, Sparkles } from 'lucide-react';
 import { mediaService } from '../../services/contentService';
-import { SEED_MEDIA } from '../../services/fallbackData';
 import { resolveImageUrl } from '../../utils/url';
 import { readCompressedImageAsDataUrl as readFileAsDataUrl } from '../../utils/imageCompression';
 
@@ -15,34 +14,11 @@ function getImageDimensions(dataUrl) {
   });
 }
 
-function mergeMediaLists(apiItems = [], defaultItems = SEED_MEDIA) {
+function mergeMediaLists(apiItems = []) {
   if (!Array.isArray(apiItems) || apiItems.length === 0) {
-    return defaultItems;
+    return [];
   }
-  const seenUrls = new Set();
-  const seenIds = new Set();
-  const merged = [];
-
-  for (const item of apiItems) {
-    if (item.id && String(item.id).startsWith('med_') && (item.url === '/city-office-skyline.jpg' || item.title === 'Uploaded Asset' || item.category === 'Uploaded')) {
-      continue;
-    }
-    const urlKey = (item.url || item.file_url || '').toLowerCase().trim();
-    const idKey = item.id || item._id ? String(item.id || item._id) : null;
-    if (urlKey && !urlKey.startsWith('data:')) seenUrls.add(urlKey);
-    if (idKey) seenIds.add(idKey);
-    merged.push(item);
-  }
-
-  for (const def of defaultItems) {
-    const urlKey = (def.url || def.file_url || '').toLowerCase().trim();
-    const idKey = def.id ? String(def.id) : null;
-    if ((!urlKey || !seenUrls.has(urlKey)) && (!idKey || !seenIds.has(idKey))) {
-      merged.push(def);
-    }
-  }
-
-  return merged;
+  return apiItems;
 }
 
 export default function MediaPickerModal({ isOpen, onClose, onSelect, currentUrl = '' }) {
@@ -63,13 +39,13 @@ export default function MediaPickerModal({ isOpen, onClose, onSelect, currentUrl
   const loadMedia = async () => {
     try {
       const res = await mediaService.getMedia();
-      if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
-        setMediaList(mergeMediaLists(res.data, SEED_MEDIA));
+      if (res && res.success && Array.isArray(res.data)) {
+        setMediaList(mergeMediaLists(res.data));
       } else {
-        setMediaList(SEED_MEDIA);
+        setMediaList([]);
       }
     } catch {
-      setMediaList(SEED_MEDIA);
+      setMediaList([]);
     }
   };
 
