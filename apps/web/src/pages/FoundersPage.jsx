@@ -4,7 +4,6 @@ import PageHero from '../components/ui/PageHero.jsx'
 import ParallaxRevealImage from '../components/ui/ParallaxRevealImage.jsx'
 import SectionRenderer from '../components/cms/SectionRenderer.jsx'
 import useReveal from '../animations/useReveal.js'
-import { founders as staticFounders } from '../data/founders.js'
 import { resolveImageUrl } from '../utils/url.js'
 import apiClient from '../services/apiClient.js'
 import useCmsPage, { mergePageSections } from '../hooks/useCmsPage.js'
@@ -118,7 +117,7 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
       } catch {}
 
       if (isMounted) {
-        setFounderList(staticFounders)
+        setFounderList([])
       }
     }
 
