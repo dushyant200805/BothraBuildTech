@@ -93,7 +93,7 @@ export default function MediaPickerModal({ isOpen, onClose, onSelect, currentUrl
     }
   };
 
-  const allMedia = mediaList.length > 0 ? mediaList : SEED_MEDIA;
+  const allMedia = mediaList;
 
   const itemsToDisplay = allMedia.filter((img) => {
     const term = search.toLowerCase().trim();
