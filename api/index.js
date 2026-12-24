@@ -1642,9 +1642,17 @@ app.put('/api/v1/admin/pages/:id', authenticateAdmin, async (req, res) => {
       return res.json({ success: true, data: updated, message: 'Page updated successfully' });
     }
 
-    const list = getLocalItems('pages');
+    const rawList = isPostgresConfigured()
+      ? (await getPostgresCollection('pages')) || getLocalItems('pages')
+      : getLocalItems('pages');
+    const list = Array.isArray(rawList) ? [...rawList] : [];
     const index = list.findIndex((p) => p.id === id || p._id === id || p.slug === id);
-    if (index === -1) return res.status(404).json({ success: false, message: 'Page not found' });
+    if (index === -1) {
+      const created = { ...body, id, createdAt: body.createdAt || new Date(), updatedAt: new Date() };
+      list.push(created);
+      await setLocalItems('pages', list);
+      return res.json({ success: true, data: created, message: 'Page created and published successfully' });
+    }
     list[index] = { ...list[index], ...body, updatedAt: new Date() };
     await setLocalItems('pages', list);
     return res.json({ success: true, data: list[index], message: 'Page updated successfully' });
