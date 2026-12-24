@@ -78,30 +78,12 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
   const sectionRef = useRef(null)
   const [hasEntered, setHasEntered] = useState(false)
   const [founderList, setFounderList] = useState([])
+  const [loadingFounders, setLoadingFounders] = useState(true)
 
   useEffect(() => {
     let isMounted = true
 
     const loadFounders = async () => {
-      try {
-        const assetRes = await apiClient.get('/public/assets?type=founder')
-        const rawList = Array.isArray(assetRes?.data)
-          ? assetRes.data
-          : (assetRes?.data?.items || assetRes?.data?.assets || [])
-        if (isMounted && assetRes?.success) {
-          const active = rawList.filter((f) => f.isActive !== false && f.is_active !== false)
-          if (active.length > 0) {
-            setFounderList(active.map((f) => ({
-              name: f.title || f.name,
-              role: f.data?.role || f.subtitle || f.role || f.designation || '',
-              image: f.imageUrl || f.image_url || f.image || '',
-              biography: f.description || f.biography || '',
-            })))
-            return
-          }
-        }
-      } catch {}
-
       try {
         const fndRes = await apiClient.get('/public/founders')
         const fndList = Array.isArray(fndRes?.data) ? fndRes.data : []
@@ -121,7 +103,9 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
       }
     }
 
-    loadFounders()
+    loadFounders().finally(() => {
+      if (isMounted) setLoadingFounders(false)
+    })
     window.addEventListener('bothra_cms_update', loadFounders)
     window.addEventListener('storage', loadFounders)
     return () => {
@@ -297,6 +281,12 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
                         )}
                       </div>
                     </article>
+                  ))}
+                </div>
+              ) : loadingFounders ? (
+                <div className="founders-editorial-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '24px' }}>
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} style={{ height: '380px', borderRadius: '14px', background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', opacity: 0.6 }} />
                   ))}
                 </div>
               ) : (

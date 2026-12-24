@@ -889,7 +889,10 @@ app.get(['/api/v1/public/founders', '/api/v1/founders'], async (req, res) => {
         });
       }
     } else {
-      const localFounderAssets = (getLocalItems('assets') || []).filter((a) => a.type === 'founder' && a.isActive !== false);
+      const rawAssets = isPostgresConfigured()
+        ? (await getPostgresCollection('assets')) || getLocalItems('assets')
+        : getLocalItems('assets');
+      const localFounderAssets = (Array.isArray(rawAssets) ? rawAssets : []).filter((a) => a.type === 'founder' && a.isActive !== false);
       if (localFounderAssets.length > 0) {
         return res.json({
           success: true,
