@@ -566,8 +566,10 @@ body:has(.home-hero) .site-header.is-scrolled .icon-button:hover {
 .home-hero__bg-image {
   position: absolute;
   inset: 0;
-  background-position: center 55%;
-  background-size: cover;
+  background-position: center 35%;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-color: #0e1424;
   background-repeat: no-repeat;
   will-change: transform;
 }
@@ -3089,7 +3091,7 @@ p {
 }
 .home-hero__overlay,
 .page-hero__overlay {
-  background: linear-gradient(135deg, rgba(14, 20, 36, 0.92) 0%, rgba(20, 28, 51, 0.78) 50%, rgba(34, 50, 92, 0.52) 100%) !important;
+  background: linear-gradient(90deg, rgba(10, 14, 26, 0.82) 0%, rgba(14, 20, 36, 0.52) 48%, rgba(14, 20, 36, 0.16) 100%) !important;
   opacity: 1 !important;
 }
 .typewriter-cursor {
