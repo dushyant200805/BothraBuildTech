@@ -221,7 +221,10 @@ async function setLocalItems(key, items) {
   if (!localData) localData = getLocalStore() || {};
   localData[key] = items;
   if (isPostgresConfigured()) {
-    await savePostgresCollection(key, items).catch((err) => console.error('Postgres save error:', err.message));
+    const ok = await savePostgresCollection(key, items);
+    if (!ok) {
+      throw new Error(`Failed to persist '${key}' to Postgres database.`);
+    }
   } else {
     saveLocalStore(localData);
   }
