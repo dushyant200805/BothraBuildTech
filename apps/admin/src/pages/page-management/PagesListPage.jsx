@@ -131,7 +131,14 @@ function normalizePage(p) {
   const filtered = p.sections.filter((s) => {
     const id = String(s.id || '').toLowerCase();
     const type = String(s.section_type || s.type || '').toLowerCase();
-    return id !== 'sec_home_faq' && id !== 'sec_faq' && type !== 'faq';
+    const heading = String((s.data || s.section_data || {}).heading || '').toLowerCase();
+    return (
+      id !== 'sec_home_faq' &&
+      id !== 'sec_faq' &&
+      type !== 'faq' &&
+      !(type === 'statistics' && heading.includes('our impact in numbers')) &&
+      !(type === 'stats' && heading.includes('our impact in numbers'))
+    );
   });
   return { ...p, sections: filtered.map(normalizeSection) };
 }

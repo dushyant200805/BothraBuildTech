@@ -647,9 +647,15 @@ export default function HomePage() {
       case 'sec_cta':
       case 'sec_9':
         return renderCtaSection();
-      default:
+      default: {
+        const sType = String(section.section_type || section.type || '').toLowerCase();
+        const sHeading = String((section.data || section.section_data || {}).heading || '').toLowerCase();
+        if (sType === 'statistics' || sType === 'stats' || sHeading.includes('our impact in numbers')) {
+          return null;
+        }
         // Any newly inserted or custom section from CMS
         return <SectionRenderer section={section} index={index} />;
+      }
     }
   };
 
