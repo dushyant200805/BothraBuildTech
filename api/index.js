@@ -193,6 +193,21 @@ app.use(async (req, res, next) => {
     initPromise = initData().catch((err) => console.error('Data init error:', err));
   }
   await initPromise;
+  // On serverless (Vercel), warm containers keep `localData` in memory across requests.
+  // Always reload fresh data from Supabase Postgres for admin GET requests so refreshing
+  // the admin panel never shows stale data from another container instance.
+  if (
+    isPostgresConfigured() &&
+    req.method === 'GET' &&
+    req.path.startsWith('/api/v1/admin/')
+  ) {
+    try {
+      const fresh = await getPostgresStore();
+      if (fresh) localData = fresh;
+    } catch (err) {
+      console.error('Postgres refresh error:', err.message);
+    }
+  }
   next();
 });
 
@@ -1008,14 +1023,17 @@ app.get('/api/v1/public/pages/image', async (req, res) => {
 // Dynamic Pages & Custom Sections Resolution
 app.get('/api/v1/public/pages/resolve', async (req, res) => {
   try {
-    res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+    res.set('Cache-Control', 'public, max-age=10, s-maxage=30, stale-while-revalidate=60');
     const reqPath = req.query.path || '/';
     const PageMod = await getCollection('pages');
     if (PageMod) {
       const page = await PageMod.findOne({ path: reqPath, status: 'published' });
       if (page) return res.json({ success: true, data: rewritePageImages(page) });
     } else {
-      const page = getLocalItems('pages').find((p) => p.path === reqPath && p.status === 'published');
+      const pages = isPostgresConfigured()
+        ? (await getPostgresCollection('pages')) || getLocalItems('pages')
+        : getLocalItems('pages');
+      const page = (Array.isArray(pages) ? pages : []).find((p) => p.path === reqPath && p.status === 'published');
       if (page) return res.json({ success: true, data: rewritePageImages(page) });
     }
     return res.status(404).json({ success: false, message: 'Dynamic CMS page not found for path ' + reqPath });
@@ -1026,7 +1044,7 @@ app.get('/api/v1/public/pages/resolve', async (req, res) => {
 
 app.get('/api/v1/public/pages/:slug', async (req, res) => {
   try {
-    res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+    res.set('Cache-Control', 'public, max-age=10, s-maxage=30, stale-while-revalidate=60');
     const { slug } = req.params;
     const PageMod = await getCollection('pages');
     if (PageMod) {
@@ -1034,7 +1052,10 @@ app.get('/api/v1/public/pages/:slug', async (req, res) => {
       if (page && page.status && page.status !== 'published') return res.status(404).json({ success: false, message: 'Page not found' });
       if (page) return res.json({ success: true, data: rewritePageImages(page) });
     } else {
-      const page = getLocalItems('pages').find((p) => p.slug === slug || (slug === 'home' && (p.path === '/' || p.id === 'page_1' || p.id === 'pg_home')));
+      const pages = isPostgresConfigured()
+        ? (await getPostgresCollection('pages')) || getLocalItems('pages')
+        : getLocalItems('pages');
+      const page = (Array.isArray(pages) ? pages : []).find((p) => p.slug === slug || (slug === 'home' && (p.path === '/' || p.id === 'page_1' || p.id === 'pg_home')));
       if (page && page.status && page.status !== 'published') return res.status(404).json({ success: false, message: 'Page not found' });
       if (page) return res.json({ success: true, data: rewritePageImages(page) });
     }
