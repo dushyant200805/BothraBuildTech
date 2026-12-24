@@ -656,7 +656,16 @@ app.get('/api/v1/public/cms/:collection/:id/raw', async (req, res) => {
       if (/^[0-9a-fA-F]{24}$/.test(id)) orQuery.push({ _id: id });
       record = await Mod.findOne({ $or: orQuery }).lean();
     } else {
-      record = (getLocalItems(modelKey) || []).find((r) => r.id === id || r._id === id);
+      let items = getLocalItems(modelKey) || [];
+      record = items.find((r) => r.id === id || r._id === id);
+      if (!record && isPostgresConfigured()) {
+        const freshItems = await getPostgresCollection(modelKey);
+        if (Array.isArray(freshItems)) {
+          localData = localData || {};
+          localData[modelKey] = freshItems;
+          record = freshItems.find((r) => r.id === id || r._id === id);
+        }
+      }
     }
     if (!record) return res.status(404).send('Not found');
     const raw = getByPath(record, segs);
