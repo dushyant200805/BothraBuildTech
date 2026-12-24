@@ -145,7 +145,9 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
 
   const renderSectionItem = (section, index) => {
     const secId = section.id || section._id || ''
-    switch (secId) {
+    const secType = (section.section_type || section.type || '').toLowerCase()
+    const switchKey = secType === 'founders' ? 'sec_fnd_grid' : secId
+    switch (switchKey) {
       case 'sec_founders_hero':
       case 'sec_fnd_hero':
         return (
@@ -183,17 +185,20 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
           </section>
         )
       case 'sec_fnd_grid': {
-        const bgTheme = (section.data || section.section_data || {}).backgroundTheme
+        const gridData = section.data || section.section_data || {}
+        const bgTheme = gridData.backgroundTheme
         const bgClass = bgTheme && bgTheme !== 'default' ? `section-bg-${bgTheme}` : ''
         return (
-          <section className={`section founders-section ${bgClass}`.trim()} key="sec_fnd_grid">
+          <section className={`section founders-section ${bgClass}`.trim()} key={secId || 'sec_fnd_grid'} style={bgColorStyle(gridData.bgColor)}>
             <div className="wrap">
               <div className="section-heading section-heading--center" data-reveal>
-                <span className="eyebrow">Executive leadership</span>
-                <h2>Meet the founders</h2>
-                <p>
-                  Visionary guidance driving our construction standards, architectural integrity, and client trust.
-                </p>
+                <span className="eyebrow">{gridData.subheading ?? 'Executive leadership'}</span>
+                <h2>{gridData.heading ?? 'Meet the founders'}</h2>
+                {(gridData.description ?? 'Visionary guidance driving our construction standards, architectural integrity, and client trust.') && (
+                  <p>
+                    {gridData.description ?? 'Visionary guidance driving our construction standards, architectural integrity, and client trust.'}
+                  </p>
+                )}
               </div>
 
               {founderList.length ? (
@@ -303,7 +308,7 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
         return null
       }
       default:
-        return embedded ? null : <SectionRenderer key={secId || `fnd_sec_${index}`} section={section} index={index} />
+        return <SectionRenderer key={secId || `fnd_sec_${index}`} section={section} index={index} />
     }
   }
 
