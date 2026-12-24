@@ -861,7 +861,7 @@ app.get(['/api/v1/public/founders/:id/image', '/api/v1/founders/:id/image'], asy
 // Founders & Leadership
 app.get(['/api/v1/public/founders', '/api/v1/founders'], async (req, res) => {
   try {
-    res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     const mapFounder = (f) => {
       const id = f.id || f._id;
       const rawImg = f.image || f.imageUrl || '';
@@ -972,7 +972,7 @@ app.get(['/api/v1/public/testimonials/:id/image', '/api/v1/testimonials/:id/imag
 // Reviews / Testimonials
 app.get(['/api/v1/public/testimonials', '/api/v1/testimonials'], async (req, res) => {
   try {
-    res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     const ReviewMod = await getCollection('reviews');
     if (ReviewMod) {
       const list = await ReviewMod.find({ approved: true }).sort({ order: 1, createdAt: -1 });
@@ -1043,7 +1043,7 @@ app.get('/api/v1/public/pages/image', async (req, res) => {
 // Dynamic Pages & Custom Sections Resolution
 app.get('/api/v1/public/pages/resolve', async (req, res) => {
   try {
-    res.set('Cache-Control', 'public, max-age=10, s-maxage=30, stale-while-revalidate=60');
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     const reqPath = req.query.path || '/';
     const PageMod = await getCollection('pages');
     if (PageMod) {
@@ -1064,7 +1064,7 @@ app.get('/api/v1/public/pages/resolve', async (req, res) => {
 
 app.get('/api/v1/public/pages/:slug', async (req, res) => {
   try {
-    res.set('Cache-Control', 'public, max-age=10, s-maxage=30, stale-while-revalidate=60');
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     const { slug } = req.params;
     const PageMod = await getCollection('pages');
     if (PageMod) {
@@ -2569,7 +2569,7 @@ app.get('/api/v1/public/settings/image', async (req, res) => {
 
 app.get('/api/v1/public/settings', async (req, res) => {
   try {
-    res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     if (isPostgresConfigured()) {
       const siteSettings = await getPostgresCollection('site_settings');
       if (siteSettings && !Array.isArray(siteSettings)) {
