@@ -136,11 +136,12 @@
   display: grid;
   grid-template-columns: minmax(260px, 360px) 1fr;
   gap: clamp(28px, 4.5vw, 60px);
-  align-items: start;
+  align-items: stretch;
 }
 .founder-editorial-photo {
   width: 100%;
-  aspect-ratio: 4 / 4.2;
+  height: 100%;
+  min-height: 340px;
   border-radius: 16px;
   overflow: hidden;
   background: var(--bg-secondary);
@@ -156,8 +157,9 @@
 .founder-editorial-bio {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding-top: 4px;
+  justify-content: center;
+  gap: 16px;
+  padding-top: 0;
 }
 .founder-editorial-bio p {
   margin: 0;
@@ -172,6 +174,9 @@
   }
   .founder-editorial-photo {
     max-width: 380px;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 4 / 4.2;
   }
 }
 
