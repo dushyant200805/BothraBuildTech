@@ -784,7 +784,10 @@ app.get(['/api/v1/public/projects', '/api/v1/projects'], async (req, res) => {
       return res.json({ success: true, data: list.map(stripHeavyBase64ForList) });
     }
 
-    let list = getLocalItems('projects').filter(isProjectPublished);
+    const rawProjects = isPostgresConfigured()
+      ? (await getPostgresCollection('projects')) || getLocalItems('projects')
+      : getLocalItems('projects');
+    let list = (Array.isArray(rawProjects) ? rawProjects : []).filter(isProjectPublished);
     if (featured === 'true') list = list.filter((p) => p.featured === true);
     if (category && category !== 'All') list = list.filter((p) => p.category === category);
     if (status && status !== 'All') list = list.filter((p) => (p.status || '').toLowerCase() === status.toLowerCase());
@@ -815,7 +818,9 @@ app.get(['/api/v1/public/projects/:slug', '/api/v1/projects/:slug'], async (req,
       return res.json({ success: true, data: proxyBrochureForDetail(project) });
     }
 
-    const project = getLocalItems('projects').find((p) => p.slug === slug && isProjectPublished(p));
+    const pgProjects = isPostgresConfigured() ? await getPostgresCollection('projects') : null;
+    const allProjects = Array.isArray(pgProjects) ? pgProjects : getLocalItems('projects');
+    const project = allProjects.find((p) => (p.slug === slug || p.id === slug || p._id === slug) && isProjectPublished(p));
     if (!project) return res.status(404).json({ success: false, message: 'Project not found' });
     return res.json({ success: true, data: proxyBrochureForDetail(project) });
   } catch (err) {

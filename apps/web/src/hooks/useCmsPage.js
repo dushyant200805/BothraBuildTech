@@ -128,6 +128,9 @@ export function useCmsPage(pathOrSlug) {
         const res = await apiClient.get('/public/assets');
         if (isMounted && res.success && Array.isArray(res.data)) {
           setDynamicAssets(res.data);
+          try {
+            localStorage.setItem('bothra_admin_assets', JSON.stringify(res.data));
+          } catch {}
         }
       } catch (err) {}
     }
@@ -137,6 +140,9 @@ export function useCmsPage(pathOrSlug) {
         const res = await apiClient.get('/public/projects');
         if (isMounted && res.success && Array.isArray(res.data)) {
           setDynamicProjects(res.data);
+          try {
+            localStorage.setItem('bothra_admin_projects', JSON.stringify(res.data));
+          } catch {}
         }
       } catch (err) {}
     }
