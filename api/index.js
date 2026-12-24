@@ -978,7 +978,10 @@ app.get(['/api/v1/public/testimonials', '/api/v1/testimonials'], async (req, res
       const list = await ReviewMod.find({ approved: true }).sort({ order: 1, createdAt: -1 });
       return res.json({ success: true, data: rewriteTestimonialImages(list) });
     }
-    const list = getLocalItems('reviews').filter((r) => r.approved !== false);
+    const rawReviews = isPostgresConfigured()
+      ? (await getPostgresCollection('reviews')) || getLocalItems('reviews')
+      : getLocalItems('reviews');
+    const list = (Array.isArray(rawReviews) ? rawReviews : []).filter((r) => r.approved !== false);
     return res.json({ success: true, data: rewriteTestimonialImages(list) });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -1362,7 +1365,10 @@ app.post('/api/v1/admin/testimonials', authenticateAdmin, async (req, res) => {
       return res.status(201).json({ success: true, data: created, message: 'Review added successfully' });
     }
 
-    const list = getLocalItems('reviews');
+    const rawList = isPostgresConfigured()
+      ? (await getPostgresCollection('reviews')) || getLocalItems('reviews')
+      : getLocalItems('reviews');
+    const list = Array.isArray(rawList) ? [...rawList] : [];
     list.push(newRev);
     await setLocalItems('reviews', list);
     return res.status(201).json({ success: true, data: newRev, message: 'Review added successfully' });
@@ -1381,7 +1387,10 @@ app.put('/api/v1/admin/testimonials/:id', authenticateAdmin, async (req, res) =>
       return res.json({ success: true, data: updated, message: 'Review updated' });
     }
 
-    const list = getLocalItems('reviews');
+    const rawList = isPostgresConfigured()
+      ? (await getPostgresCollection('reviews')) || getLocalItems('reviews')
+      : getLocalItems('reviews');
+    const list = Array.isArray(rawList) ? [...rawList] : [];
     const index = list.findIndex((r) => r.id === id || r._id === id);
     if (index === -1) return res.status(404).json({ success: false, message: 'Review not found' });
     list[index] = { ...list[index], ...body, updatedAt: new Date() };
@@ -1401,8 +1410,10 @@ app.delete('/api/v1/admin/testimonials/:id', authenticateAdmin, async (req, res)
       return res.json({ success: true, message: 'Review deleted' });
     }
 
-    let list = getLocalItems('reviews');
-    list = list.filter((r) => r.id !== id && r._id !== id);
+    const rawList = isPostgresConfigured()
+      ? (await getPostgresCollection('reviews')) || getLocalItems('reviews')
+      : getLocalItems('reviews');
+    let list = (Array.isArray(rawList) ? rawList : []).filter((r) => r.id !== id && r._id !== id);
     await setLocalItems('reviews', list);
     return res.json({ success: true, message: 'Review deleted' });
   } catch (err) {
