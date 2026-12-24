@@ -2369,17 +2369,25 @@ app.post('/api/v1/admin/inquiries/:id/notes', authenticateAdmin, async (req, res
 });
 
 // Public & Admin Site Settings (including Brand Logo)
-function rewriteSettingsImages(obj) {
+function rewriteSettingsImages(obj, prefix = '') {
   if (!obj || typeof obj !== 'object') return obj;
+  if (Array.isArray(obj)) return obj;
   const out = {};
   for (const [key, val] of Object.entries(obj)) {
+    const pathKey = prefix ? `${prefix}.${key}` : key;
     if (isHeavyDataUri(val)) {
-      out[key] = `/api/v1/public/settings/image?field=${encodeURIComponent(key)}`;
+      out[key] = `/api/v1/public/settings/image?field=${encodeURIComponent(pathKey)}`;
+    } else if (val && typeof val === 'object' && !Array.isArray(val)) {
+      out[key] = rewriteSettingsImages(val, pathKey);
     } else {
       out[key] = val;
     }
   }
   return out;
+}
+
+function getByDotPath(obj, dotPath) {
+  return dotPath.split('.').reduce((acc, part) => (acc && typeof acc === 'object' ? acc[part] : undefined), obj);
 }
 
 app.get('/api/v1/public/settings/image', async (req, res) => {
@@ -2395,7 +2403,7 @@ app.get('/api/v1/public/settings/image', async (req, res) => {
       const stored = getLocalItems('site_settings');
       siteSettings = stored && !Array.isArray(stored) ? stored : {};
     }
-    const raw = siteSettings[field];
+    const raw = getByDotPath(siteSettings, field);
     if (typeof raw === 'string' && raw.startsWith('data:image/')) {
       const m = raw.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/s);
       if (!m) return res.status(404).end();
