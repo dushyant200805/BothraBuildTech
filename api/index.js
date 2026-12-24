@@ -796,9 +796,56 @@ app.get(['/api/v1/public/projects/:slug', '/api/v1/projects/:slug'], async (req,
   }
 });
 
+// Founders & Leadership image proxy (keeps /api/v1/public/founders JSON tiny & cacheable)
+app.get(['/api/v1/public/founders/:id/image', '/api/v1/founders/:id/image'], async (req, res) => {
+  try {
+    const id = req.params.id;
+    let found = null;
+    const AssetMod = await getCollection('assets');
+    if (AssetMod) {
+      const founderAssets = await AssetMod.find({ type: 'founder', isActive: { $ne: false } });
+      found = founderAssets.find((f) => String(f.id || f._id) === String(id));
+    } else {
+      const localFounderAssets = (getLocalItems('assets') || []).filter((a) => a.type === 'founder' && a.isActive !== false);
+      found = localFounderAssets.find((f) => String(f.id || f._id) === String(id));
+    }
+    if (!found) return res.status(404).end();
+    const raw = found.image || found.imageUrl || '';
+    if (raw.startsWith('data:image/')) {
+      const m = raw.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/s);
+      if (!m) return res.status(404).end();
+      const buf = Buffer.from(m[2], 'base64');
+      res.set('Content-Type', m[1]);
+      res.set('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+      return res.send(buf);
+    }
+    if (raw) return res.redirect(302, raw);
+    return res.status(404).end();
+  } catch (err) {
+    return res.status(500).end();
+  }
+});
+
 // Founders & Leadership
 app.get(['/api/v1/public/founders', '/api/v1/founders'], async (req, res) => {
   try {
+    res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+    const mapFounder = (f) => {
+      const id = f.id || f._id;
+      const rawImg = f.image || f.imageUrl || '';
+      const image_url = isHeavyDataUri(rawImg)
+        ? `/api/v1/public/founders/${encodeURIComponent(String(id))}/image`
+        : rawImg;
+      return {
+        id,
+        name: f.title || f.name,
+        designation: f.data?.designation || f.data?.role || f.subtitle || '',
+        role: f.data?.role || f.data?.designation || f.subtitle || '',
+        image_url,
+        biography: f.description || f.data?.biography || '',
+      };
+    };
+
     // 1. Prefer live founder assets managed in Admin
     const AssetMod = await getCollection('assets');
     if (AssetMod) {
@@ -806,14 +853,7 @@ app.get(['/api/v1/public/founders', '/api/v1/founders'], async (req, res) => {
       if (founderAssets.length > 0) {
         return res.json({
           success: true,
-          data: founderAssets.map((f) => ({
-            id: f.id || f._id,
-            name: f.title || f.name,
-            designation: f.data?.designation || f.data?.role || f.subtitle || '',
-            role: f.data?.role || f.data?.designation || f.subtitle || '',
-            image_url: f.image || f.imageUrl || '',
-            biography: f.description || f.data?.biography || '',
-          })),
+          data: founderAssets.map(mapFounder),
         });
       }
     } else {
@@ -821,14 +861,7 @@ app.get(['/api/v1/public/founders', '/api/v1/founders'], async (req, res) => {
       if (localFounderAssets.length > 0) {
         return res.json({
           success: true,
-          data: localFounderAssets.map((f) => ({
-            id: f.id || f._id,
-            name: f.title || f.name,
-            designation: f.data?.designation || f.data?.role || f.subtitle || '',
-            role: f.data?.role || f.data?.designation || f.subtitle || '',
-            image_url: f.image || f.imageUrl || '',
-            biography: f.description || f.data?.biography || '',
-          })),
+          data: localFounderAssets.map(mapFounder),
         });
       }
     }
@@ -2336,17 +2369,60 @@ app.post('/api/v1/admin/inquiries/:id/notes', authenticateAdmin, async (req, res
 });
 
 // Public & Admin Site Settings (including Brand Logo)
+function rewriteSettingsImages(obj) {
+  if (!obj || typeof obj !== 'object') return obj;
+  const out = {};
+  for (const [key, val] of Object.entries(obj)) {
+    if (isHeavyDataUri(val)) {
+      out[key] = `/api/v1/public/settings/image?field=${encodeURIComponent(key)}`;
+    } else {
+      out[key] = val;
+    }
+  }
+  return out;
+}
+
+app.get('/api/v1/public/settings/image', async (req, res) => {
+  try {
+    const field = String(req.query.field || '');
+    if (!field) return res.status(400).end();
+    let siteSettings = null;
+    if (isPostgresConfigured()) {
+      const pg = await getPostgresCollection('site_settings');
+      if (pg && !Array.isArray(pg)) siteSettings = pg;
+    }
+    if (!siteSettings) {
+      const stored = getLocalItems('site_settings');
+      siteSettings = stored && !Array.isArray(stored) ? stored : {};
+    }
+    const raw = siteSettings[field];
+    if (typeof raw === 'string' && raw.startsWith('data:image/')) {
+      const m = raw.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/s);
+      if (!m) return res.status(404).end();
+      const buf = Buffer.from(m[2], 'base64');
+      res.set('Content-Type', m[1]);
+      res.set('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+      return res.send(buf);
+    }
+    if (typeof raw === 'string' && raw) return res.redirect(302, raw);
+    return res.status(404).end();
+  } catch (err) {
+    return res.status(500).end();
+  }
+});
+
 app.get('/api/v1/public/settings', async (req, res) => {
   try {
+    res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     if (isPostgresConfigured()) {
       const siteSettings = await getPostgresCollection('site_settings');
       if (siteSettings && !Array.isArray(siteSettings)) {
-        return res.json({ success: true, data: siteSettings });
+        return res.json({ success: true, data: rewriteSettingsImages(siteSettings) });
       }
     }
     const stored = getLocalItems('site_settings');
     const data = stored && !Array.isArray(stored) ? stored : {};
-    return res.json({ success: true, data });
+    return res.json({ success: true, data: rewriteSettingsImages(data) });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
