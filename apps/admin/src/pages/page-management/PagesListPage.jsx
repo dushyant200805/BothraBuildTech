@@ -670,17 +670,16 @@ export default function PagesListPage() {
   const handleRemoveSection = (index) => {
     if (!activePage) return;
     const secName = activePage.sections[index]?.label || 'this section';
-    if (window.confirm(`Are you sure you want to remove ${secName}? (You can undo with Ctrl+Z)`)) {
-      mutateActivePage((prev) => {
-        const sections = prev.sections.filter((_, idx) => idx !== index);
-        sections.forEach((s, idx) => {
-          s.display_order = idx + 1;
-        });
-        return { ...prev, sections };
+    mutateActivePage((prev) => {
+      const sections = prev.sections.filter((_, idx) => idx !== index);
+      sections.forEach((s, idx) => {
+        s.display_order = idx + 1;
       });
-      setStatusMessage({ type: 'info', text: `Removed "${secName}". Click "Publish Changes" to update the live website.` });
-      setTimeout(() => setStatusMessage(null), 5000);
-    }
+      return { ...prev, sections };
+    });
+    setExpandedSections({});
+    setStatusMessage({ type: 'info', text: `Removed "${secName}". Click "Publish Changes" to update the live website.` });
+    setTimeout(() => setStatusMessage(null), 5000);
   };
 
   const handleInsertSection = (def) => {
