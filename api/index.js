@@ -1301,9 +1301,17 @@ app.put('/api/v1/admin/projects/:id', authenticateAdmin, async (req, res) => {
       return res.json({ success: true, data: stripHeavyBase64ForList(updated), message: 'Project updated successfully' });
     }
 
-    const list = getLocalItems('projects');
+    const rawList = isPostgresConfigured()
+      ? (await getPostgresCollection('projects')) || getLocalItems('projects')
+      : getLocalItems('projects');
+    const list = Array.isArray(rawList) ? [...rawList] : [];
     const index = list.findIndex((p) => p.id === id || p._id === id || p.slug === id);
-    if (index === -1) return res.status(404).json({ success: false, message: 'Project not found' });
+    if (index === -1) {
+      const created = { ...updatePayload, id, createdAt: updatePayload.createdAt || new Date(), updatedAt: new Date() };
+      list.push(created);
+      await setLocalItems('projects', list);
+      return res.json({ success: true, data: stripHeavyBase64ForList(created), message: 'Project saved successfully' });
+    }
     const preserved = restoreProxiedProjectFields(updatePayload, list[index]);
     list[index] = { ...list[index], ...preserved, updatedAt: new Date() };
     await setLocalItems('projects', list);
