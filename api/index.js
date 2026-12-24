@@ -908,17 +908,73 @@ app.get(['/api/v1/public/testimonials', '/api/v1/testimonials'], async (req, res
   }
 });
 
+// Rewrite heavy base64 images inside page sections into cached binary URLs
+function rewritePageImages(page) {
+  if (!page || typeof page !== 'object') return page;
+  const pageObj = typeof page.toObject === 'function' ? page.toObject() : { ...page };
+  const pagePath = pageObj.path || '/';
+  if (!Array.isArray(pageObj.sections)) return pageObj;
+  const rewriteObj = (obj, secIdx) => {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return obj;
+    const out = {};
+    for (const [key, val] of Object.entries(obj)) {
+      if (isHeavyDataUri(val)) {
+        out[key] = `/api/v1/public/pages/image?path=${encodeURIComponent(pagePath)}&s=${secIdx}&field=${encodeURIComponent(key)}`;
+      } else {
+        out[key] = val;
+      }
+    }
+    return out;
+  };
+  pageObj.sections = pageObj.sections.map((sec, idx) => {
+    if (!sec || typeof sec !== 'object') return sec;
+    const next = { ...sec };
+    if (next.data) next.data = rewriteObj(next.data, idx);
+    if (next.section_data) next.section_data = rewriteObj(next.section_data, idx);
+    return next;
+  });
+  return pageObj;
+}
+
+app.get('/api/v1/public/pages/image', async (req, res) => {
+  try {
+    const reqPath = String(req.query.path || '/');
+    const secIdx = Number(req.query.s);
+    const field = String(req.query.field || '');
+    if (!Number.isInteger(secIdx) || secIdx < 0 || !field) return res.status(400).end();
+    const PageMod = await getCollection('pages');
+    const page = PageMod
+      ? await PageMod.findOne({ path: reqPath, status: 'published' })
+      : getLocalItems('pages').find((p) => p.path === reqPath && p.status === 'published');
+    const sec = page?.sections?.[secIdx];
+    const raw = sec?.section_data?.[field] || sec?.data?.[field];
+    if (typeof raw === 'string' && raw.startsWith('data:image/')) {
+      const m = raw.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/s);
+      if (!m) return res.status(404).end();
+      const buf = Buffer.from(m[2], 'base64');
+      res.set('Content-Type', m[1]);
+      res.set('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+      return res.send(buf);
+    }
+    if (typeof raw === 'string' && raw) return res.redirect(302, raw);
+    return res.status(404).end();
+  } catch (err) {
+    return res.status(500).end();
+  }
+});
+
 // Dynamic Pages & Custom Sections Resolution
 app.get('/api/v1/public/pages/resolve', async (req, res) => {
   try {
+    res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     const reqPath = req.query.path || '/';
     const PageMod = await getCollection('pages');
     if (PageMod) {
       const page = await PageMod.findOne({ path: reqPath, status: 'published' });
-      if (page) return res.json({ success: true, data: page });
+      if (page) return res.json({ success: true, data: rewritePageImages(page) });
     } else {
       const page = getLocalItems('pages').find((p) => p.path === reqPath && p.status === 'published');
-      if (page) return res.json({ success: true, data: page });
+      if (page) return res.json({ success: true, data: rewritePageImages(page) });
     }
     return res.status(404).json({ success: false, message: 'Dynamic CMS page not found for path ' + reqPath });
   } catch (err) {
@@ -928,16 +984,17 @@ app.get('/api/v1/public/pages/resolve', async (req, res) => {
 
 app.get('/api/v1/public/pages/:slug', async (req, res) => {
   try {
+    res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     const { slug } = req.params;
     const PageMod = await getCollection('pages');
     if (PageMod) {
       const page = await PageMod.findOne({ slug });
       if (page && page.status && page.status !== 'published') return res.status(404).json({ success: false, message: 'Page not found' });
-      if (page) return res.json({ success: true, data: page });
+      if (page) return res.json({ success: true, data: rewritePageImages(page) });
     } else {
       const page = getLocalItems('pages').find((p) => p.slug === slug || (slug === 'home' && (p.path === '/' || p.id === 'page_1' || p.id === 'pg_home')));
       if (page && page.status && page.status !== 'published') return res.status(404).json({ success: false, message: 'Page not found' });
-      if (page) return res.json({ success: true, data: page });
+      if (page) return res.json({ success: true, data: rewritePageImages(page) });
     }
     return res.status(404).json({ success: false, message: 'Page not found' });
   } catch (err) {
