@@ -954,7 +954,7 @@ app.get(['/api/v1/public/testimonials/:id/image', '/api/v1/testimonials/:id/imag
       res.set('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
       return res.send(buf);
     }
-    if (typeof raw === 'string' && raw) return res.redirect(302, raw);
+    if (typeof raw === 'string' && raw && !raw.startsWith('/api/v1/public/')) return res.redirect(302, raw);
     return res.status(404).end();
   } catch (err) {
     return res.status(500).end();
@@ -1025,7 +1025,7 @@ app.get('/api/v1/public/pages/image', async (req, res) => {
       res.set('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
       return res.send(buf);
     }
-    if (typeof raw === 'string' && raw) return res.redirect(302, raw);
+    if (typeof raw === 'string' && raw && !raw.startsWith('/api/v1/public/')) return res.redirect(302, raw);
     return res.status(404).end();
   } catch (err) {
     return res.status(500).end();
@@ -2544,7 +2544,7 @@ app.get('/api/v1/public/settings/image', async (req, res) => {
       res.set('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
       return res.send(buf);
     }
-    if (typeof raw === 'string' && raw) return res.redirect(302, raw);
+    if (typeof raw === 'string' && raw && !raw.startsWith('/api/v1/public/')) return res.redirect(302, raw);
     return res.status(404).end();
   } catch (err) {
     return res.status(500).end();
