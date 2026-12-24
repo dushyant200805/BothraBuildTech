@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Splide, SplideSlide } from '@splidejs/react-splide'
 import { AutoScroll } from '@splidejs/splide-extension-auto-scroll'
 import '@splidejs/react-splide/css'
-import { testimonialSamples } from '../../data/testimonials.js'
 import apiClient from '../../services/apiClient.js'
 import { resolveImageUrl } from '../../utils/url.js'
 import { bgColorStyle } from '../../utils/color.js'
@@ -108,7 +107,7 @@ function TestimonialCard({ testimonial, index = 0 }) {
 }
 
 export default function TestimonialMarquee({ items, title = 'Client perspectives', bgColor }) {
-  const [list, setList] = useState(items || testimonialSamples)
+  const [list, setList] = useState(Array.isArray(items) ? items : [])
 
   useEffect(() => {
     if (items && Array.isArray(items) && items.length > 0) {
@@ -119,7 +118,7 @@ export default function TestimonialMarquee({ items, title = 'Client perspectives
     apiClient.get('/public/testimonials')
       .then((res) => {
         const data = res?.data?.data || res?.data
-        if (mounted && Array.isArray(data) && data.length > 0) {
+        if (mounted && Array.isArray(data)) {
           const mapped = data.map((t, i) => ({
             id: t.id || t._id || `testi_${i}`,
             name: t.client_name || t.author_name || t.name || t.author || t.title || `Sample client ${String(i + 1).padStart(2, '0')}`,
