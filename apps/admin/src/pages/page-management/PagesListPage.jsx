@@ -435,8 +435,18 @@ export default function PagesListPage() {
 
       const pagesRes = await pagesService.getPages({ per_page: 50 });
 
-      const rawPages =
-        pagesRes.success && pagesRes.data && pagesRes.data.length > 0 ? pagesRes.data : SEED_PAGES;
+      const apiPages =
+        pagesRes.success && Array.isArray(pagesRes.data) ? pagesRes.data : [];
+      const existingKeys = new Set(
+        apiPages.flatMap((p) => [p.id, p.slug, p.path].filter(Boolean).map((v) => String(v).toLowerCase()))
+      );
+      const missingSeeds = SEED_PAGES.filter(
+        (sp) =>
+          ![sp.id, sp.slug, sp.path]
+            .filter(Boolean)
+            .some((v) => existingKeys.has(String(v).toLowerCase()))
+      );
+      const rawPages = [...apiPages, ...missingSeeds];
       const loadedPages = rawPages
         .filter((p) => p.id !== 'pg_services' && p.slug !== 'services' && p.path !== '/services')
         .map(normalizePage);
