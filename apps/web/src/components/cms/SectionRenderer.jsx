@@ -4,7 +4,6 @@ import HeroSection from './HeroSection';
 import TextImageSection from './TextImageSection';
 import FullWidthImageSection from './FullWidthImageSection';
 import RichTextSection from './RichTextSection';
-import StatisticsSection from './StatisticsSection';
 import FeaturedProjectsSection from './FeaturedProjectsSection';
 import ProjectGridSection from './ProjectGridSection';
 import ProjectCarouselSection from './ProjectCarouselSection';
@@ -27,7 +26,6 @@ const SECTION_COMPONENTS = {
   text_image: TextImageSection,
   full_image: FullWidthImageSection,
   rich_text: RichTextSection,
-  statistics: StatisticsSection,
   featured_projects: FeaturedProjectsSection,
   project_grid: ProjectGridSection,
   project_carousel: ProjectCarouselSection,
@@ -54,8 +52,6 @@ const TYPE_ALIASES = {
   'full-width-image': 'full_image',
   'full_width_image': 'full_image',
   'rich-text': 'rich_text',
-  'statistics-section': 'statistics',
-  'stats': 'statistics',
   'horizontal-projects': 'featured_projects',
   'project-preview': 'featured_projects',
   'featured-projects': 'featured_projects',

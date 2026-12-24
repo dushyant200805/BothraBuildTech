@@ -721,17 +721,6 @@ By implementing strict BIM coordination, anti-corrosive epoxy rebar coatings, an
           "description": "Our founders unite strategic capital allocation with architectural and civil engineering rigor.",
           "backgroundImage": "/dark-office-tower.jpg"
         }
-      },
-      {
-        "id": "sec_fnd_metrics",
-        "type": "statistics",
-        "order": 5,
-        "isVisible": true,
-        "data": {
-          "heading": "Our skills & track record",
-          "subheading": "Verified metrics",
-          "description": "Leading with architectural discipline, precision engineering, and modern sustainable design across large-scale developments."
-        }
       }
     ]
   },

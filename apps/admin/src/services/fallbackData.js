@@ -693,23 +693,6 @@ export const SEED_PAGES = [
           backgroundImage: '/dark-office-tower.jpg',
         },
       },
-      {
-        id: 'sec_fnd_metrics',
-        section_type: 'statistics',
-        label: 'Milestones & Delivery Metrics',
-        is_enabled: true,
-        display_order: 5,
-        section_data: {
-          heading: 'Milestones that define our standard',
-          subheading: 'Operational scale',
-          stats: [
-            { label: 'Sq.Ft Developed', value: '2.5M+' },
-            { label: 'Completed Developments', value: '18+' },
-            { label: 'Years of Rajasthan Heritage', value: '40+' },
-            { label: 'On-Time Handover Rate', value: '98%' },
-          ],
-        },
-      },
     ],
   },
   {
