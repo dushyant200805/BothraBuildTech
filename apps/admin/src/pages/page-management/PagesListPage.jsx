@@ -2470,9 +2470,116 @@ export default function PagesListPage() {
                                   );
                                 })()}
 
+                                {/* Family Business Roadmap / Editorial Timeline (non-Home Process sections) */}
+                                {rawType === 'timeline' &&
+                                  section.id !== 'sec_process' &&
+                                  section.id !== 'sec_home_process' && (() => {
+                                  const defaultRoadmap = [
+                                    { year: '1994', title: 'Bothra International Founded', description: 'Established our foundational enterprise in Jodhpur.', imageUrl: '/office-glass-facade-blue.jpg', linkUrl: '' },
+                                    { year: '2008', title: 'Diversification & Agro Ventures', description: 'Expanded into agro-plantations and institutional development.', imageUrl: '/tea-plantation-fields.jpg', linkUrl: '' },
+                                    { year: '2024', title: 'Bothra Buildtech & Landmark Architecture', description: 'Advancing residential, commercial, and institutional infrastructure.', imageUrl: '/architecture-white-tower.jpg', linkUrl: '' },
+                                  ];
+                                  const roadmapItems = Array.isArray(data.items) && data.items.length > 0 ? data.items : defaultRoadmap;
+                                  return (
+                                    <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800/60">
+                                      <div className="flex items-center justify-between">
+                                        <h4 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                                          Roadmap Milestones (Date, Image, Title &amp; Description)
+                                        </h4>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            handleSectionFieldChange(idx, 'items', [
+                                              ...roadmapItems,
+                                              { year: '', title: '', description: '', imageUrl: '', linkUrl: '' },
+                                            ])
+                                          }
+                                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] font-semibold"
+                                        >
+                                          <Plus className="w-3 h-3" />
+                                          <span>Add Milestone</span>
+                                        </button>
+                                      </div>
+
+                                      <div className="space-y-3">
+                                        {roadmapItems.map((m, mIdx) => (
+                                          <div key={mIdx} className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/30 space-y-2.5">
+                                            <div className="flex items-center justify-between gap-2">
+                                              <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                                                Milestone {mIdx + 1}
+                                              </span>
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  const next = roadmapItems.filter((_, i) => i !== mIdx);
+                                                  handleSectionFieldChange(idx, 'items', next);
+                                                }}
+                                                className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-rose-600 hover:bg-rose-50"
+                                              >
+                                                <Trash2 className="w-3.5 h-3.5" />
+                                                <span>Delete</span>
+                                              </button>
+                                            </div>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                              <input
+                                                type="text"
+                                                value={m.year || m.date || ''}
+                                                onChange={(e) => {
+                                                  const next = roadmapItems.map((it, i) => (i === mIdx ? { ...it, year: e.target.value, date: e.target.value } : it));
+                                                  handleSectionFieldChange(idx, 'items', next);
+                                                }}
+                                                placeholder="Date / Year (e.g. 1994 or Jan 5th, 2024)"
+                                                className="w-full text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                              />
+                                              <input
+                                                type="text"
+                                                value={m.title || ''}
+                                                onChange={(e) => {
+                                                  const next = roadmapItems.map((it, i) => (i === mIdx ? { ...it, title: e.target.value } : it));
+                                                  handleSectionFieldChange(idx, 'items', next);
+                                                }}
+                                                placeholder="Milestone Title"
+                                                className="w-full text-xs font-semibold px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                              />
+                                            </div>
+                                            <textarea
+                                              rows={3}
+                                              value={m.description || ''}
+                                              onChange={(e) => {
+                                                const next = roadmapItems.map((it, i) => (i === mIdx ? { ...it, description: e.target.value } : it));
+                                                handleSectionFieldChange(idx, 'items', next);
+                                              }}
+                                              placeholder="Milestone description..."
+                                              className="w-full text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                            />
+                                            <ImageFieldControl
+                                              label="Milestone Image"
+                                              value={m.imageUrl || m.image || ''}
+                                              onChange={(url) => {
+                                                const next = roadmapItems.map((it, i) => (i === mIdx ? { ...it, imageUrl: url, image: url } : it));
+                                                handleSectionFieldChange(idx, 'items', next);
+                                              }}
+                                              category="Commercial"
+                                            />
+                                            <input
+                                              type="text"
+                                              value={m.linkUrl || ''}
+                                              onChange={(e) => {
+                                                const next = roadmapItems.map((it, i) => (i === mIdx ? { ...it, linkUrl: e.target.value } : it));
+                                                handleSectionFieldChange(idx, 'items', next);
+                                              }}
+                                              placeholder="Optional Read More URL (e.g. /projects)"
+                                              className="w-full text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                            />
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
+
                                 {/* Timeline / Process Steps (Plan, Build, Deliver) */}
-                                {(rawType === 'timeline' ||
-                                  section.id === 'sec_process' ||
+                                {(section.id === 'sec_process' ||
                                   section.id === 'sec_home_process') && (() => {
                                   const defaultSteps = [
                                     { number: '01', title: 'Plan', description: 'Start with place, people and purpose.' },
