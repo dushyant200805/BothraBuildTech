@@ -581,7 +581,7 @@ export default function HomePage() {
   );
 
   const renderCtaSection = () => (
-    <section className="contact-band" style={{ '--contact-image': `url(${heroBgUrl})`, ...bgColorStyle(contactSec.bgColor) }}>
+    <section className="contact-band" style={bgColorStyle(contactSec.bgColor)}>
       <div
         className="wrap contact-band-inner"
         style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '24px' }}
