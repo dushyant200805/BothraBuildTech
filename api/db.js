@@ -162,6 +162,19 @@ async function queryWithRetry(fn) {
   }
 }
 
+export async function hasPostgresStore() {
+  const pool = getPgPool();
+  if (!pool) return false;
+  return queryWithRetry(async () => {
+    await ensureTable(pool);
+    const { rows } = await pool.query(
+      "SELECT (data ? 'users') AS ready FROM cms_store WHERE id = $1",
+      ['default']
+    );
+    return Boolean(rows[0]?.ready);
+  });
+}
+
 export async function getPostgresStore() {
   const pool = getPgPool();
   if (!pool) return null;

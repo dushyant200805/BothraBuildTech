@@ -8,6 +8,7 @@ import {
   getLocalStore,
   saveLocalStore,
   isPostgresConfigured,
+  hasPostgresStore,
   getPostgresStore,
   getPostgresCollection,
   savePostgresStore,
@@ -160,11 +161,14 @@ async function initData() {
   // Fallback / Supabase Postgres Store
   if (isPostgresConfigured()) {
     try {
-      const pgData = await getPostgresStore();
-      if (pgData && pgData.users && pgData.users.length > 0) {
-        localData = pgData;
+      const ready = await hasPostgresStore();
+      if (ready) {
+        // Lightweight cold start: public & admin endpoints read only their needed
+        // collection via getPostgresCollection(key) instead of pulling the entire blob.
+        localData = localData || {};
         return;
       }
+      const pgData = await getPostgresStore();
       if (!pgData) {
         console.log('Initializing fresh Postgres data store...');
         localData = await getSeedData();
@@ -320,7 +324,10 @@ app.post(['/api/v1/auth/login', '/api/v1/admin/auth/login'], loginRateLimiter, a
     if (UserMod) {
       user = await UserMod.findOne({ email: email.toLowerCase().trim() });
     } else {
-      user = getLocalItems('users').find((u) => u.email.toLowerCase() === email.toLowerCase().trim());
+      const rawUsers = isPostgresConfigured()
+        ? (await getPostgresCollection('users')) || getLocalItems('users')
+        : getLocalItems('users');
+      user = (Array.isArray(rawUsers) ? rawUsers : []).find((u) => u.email.toLowerCase() === email.toLowerCase().trim());
     }
 
     if (!user) {
