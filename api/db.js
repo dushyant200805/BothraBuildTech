@@ -172,14 +172,27 @@ export async function hasPostgresStore() {
   });
 }
 
+const storeCache = { ts: 0, val: null };
+let inFlightStore = null;
+
 export async function getPostgresStore() {
   const pool = getPgPool();
   if (!pool) return null;
-  return queryWithRetry(async () => {
+  if (storeCache.val && Date.now() - storeCache.ts < 3000) {
+    return storeCache.val;
+  }
+  if (inFlightStore) return inFlightStore;
+  inFlightStore = queryWithRetry(async () => {
     await ensureTable(pool);
     const { rows } = await pool.query('SELECT data FROM cms_store WHERE id = $1', ['default']);
-    return rows[0]?.data || null;
+    const val = rows[0]?.data || null;
+    storeCache.val = val;
+    storeCache.ts = Date.now();
+    return val;
+  }).finally(() => {
+    inFlightStore = null;
   });
+  return inFlightStore;
 }
 
 // Read a single collection (e.g. 'projects') out of the store instead of the
@@ -226,6 +239,8 @@ export async function savePostgresStore(data) {
       ['default', JSON.stringify(data)]
     );
     collectionCache.clear();
+    storeCache.val = null;
+    storeCache.ts = 0;
     return true;
   } catch (err) {
     console.error('Error saving Postgres store:', err.message);
@@ -247,6 +262,8 @@ export async function savePostgresCollection(key, items) {
       [key, JSON.stringify(items)]
     );
     collectionCache.set(key, { ts: Date.now(), val: items });
+    storeCache.val = null;
+    storeCache.ts = 0;
     return true;
   } catch (err) {
     console.error(`Error saving Postgres collection '${key}':`, err.message);
