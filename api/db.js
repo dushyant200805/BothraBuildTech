@@ -114,13 +114,10 @@ function getPgPool() {
   pgPool = global.pgPool = new Pool({
     connectionString,
     ssl: { rejectUnauthorized: false },
-    max: 5,
-    // Serverless cold-start hardening for the production Postgres (Supabase):
-    // fail a stuck connection attempt fast instead of hanging ~a minute, keep
-    // sockets alive so warm connections aren't dropped mid-idle, and release
-    // idle clients so the pooler doesn't hand back a dead connection.
+    max: 2,
     connectionTimeoutMillis: 15000,
     idleTimeoutMillis: 30000,
+    statement_timeout: 12000,
     keepAlive: true,
   });
   return pgPool;
@@ -190,14 +187,31 @@ export async function getPostgresStore() {
 // path operator, so only that collection crosses the wire — much lighter than
 // getPostgresStore() when the request only needs one list. Returns the parsed
 // value (array/object) or null if the store row or key is absent.
+const collectionCache = new Map();
+const inFlightCollection = new Map();
+const COLLECTION_CACHE_TTL_MS = 5000;
+
 export async function getPostgresCollection(key) {
   const pool = getPgPool();
   if (!pool) return null;
-  return queryWithRetry(async () => {
+  const cached = collectionCache.get(key);
+  if (cached && Date.now() - cached.ts < COLLECTION_CACHE_TTL_MS) {
+    return cached.val;
+  }
+  if (inFlightCollection.has(key)) {
+    return inFlightCollection.get(key);
+  }
+  const p = queryWithRetry(async () => {
     await ensureTable(pool);
     const { rows } = await pool.query('SELECT data -> $2 AS col FROM cms_store WHERE id = $1', ['default', key]);
-    return rows[0]?.col ?? null;
+    const val = rows[0]?.col ?? null;
+    collectionCache.set(key, { ts: Date.now(), val });
+    return val;
+  }).finally(() => {
+    inFlightCollection.delete(key);
   });
+  inFlightCollection.set(key, p);
+  return p;
 }
 
 export async function savePostgresStore(data) {
@@ -211,6 +225,7 @@ export async function savePostgresStore(data) {
        ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
       ['default', JSON.stringify(data)]
     );
+    collectionCache.clear();
     return true;
   } catch (err) {
     console.error('Error saving Postgres store:', err.message);
@@ -231,6 +246,7 @@ export async function savePostgresCollection(key, items) {
              updated_at = NOW()`,
       [key, JSON.stringify(items)]
     );
+    collectionCache.set(key, { ts: Date.now(), val: items });
     return true;
   } catch (err) {
     console.error(`Error saving Postgres collection '${key}':`, err.message);

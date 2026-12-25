@@ -15,68 +15,100 @@ export function getApiBaseUrl() {
   return 'http://localhost:8000/api/v1';
 }
 
+const inFlightGets = new Map();
+const recentGetCache = new Map();
+const GET_CACHE_TTL_MS = 5000;
+
 export async function apiRequest(endpoint, options = {}) {
   const baseUrl = getApiBaseUrl();
   const url = `${baseUrl}${endpoint}`;
-  
-  // Timeout of 20s to accommodate serverless cold starts
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 20000);
+  const method = (options.method || 'GET').toUpperCase();
 
-  const config = {
-    cache: !options.method || options.method.toUpperCase() === 'GET' ? 'no-store' : undefined,
-    headers: {
-      'Accept': 'application/json',
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    },
-    signal: options.signal || controller.signal,
-    ...options,
-  };
+  // Deduplicate concurrent & immediate-repeat GET requests across components
+  if (method === 'GET' && !options.signal) {
+    const cached = recentGetCache.get(url);
+    if (cached && Date.now() - cached.ts < GET_CACHE_TTL_MS) {
+      return cached.result;
+    }
+    if (inFlightGets.has(url)) {
+      return inFlightGets.get(url);
+    }
+  }
 
-  try {
-    const res = await fetch(url, config);
-    clearTimeout(timeoutId);
-    const contentType = res.headers.get('content-type') || '';
+  const runFetch = async () => {
+    // Timeout of 25s to accommodate serverless cold starts
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 25000);
 
-    if (res.ok && contentType.includes('application/json')) {
-      const data = await res.json().catch(() => null);
-      if (data && typeof data === 'object') {
+    const config = {
+      cache: method === 'GET' ? 'no-store' : undefined,
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+      },
+      signal: options.signal || controller.signal,
+      ...options,
+    };
+
+    try {
+      const res = await fetch(url, config);
+      clearTimeout(timeoutId);
+      const contentType = res.headers.get('content-type') || '';
+
+      if (res.ok && contentType.includes('application/json')) {
+        const data = await res.json().catch(() => null);
+        if (data && typeof data === 'object') {
+          const result = {
+            success: true,
+            status: res.status,
+            ...data,
+          };
+          if (method === 'GET') {
+            recentGetCache.set(url, { ts: Date.now(), result });
+          }
+          return result;
+        }
+      }
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
         return {
-          success: true,
+          success: false,
           status: res.status,
-          ...data,
+          message: data?.message || `HTTP error ${res.status}`,
+          data: null,
         };
       }
-    }
 
-    if (!res.ok) {
-      const data = await res.json().catch(() => null);
       return {
         success: false,
         status: res.status,
-        message: data?.message || `HTTP error ${res.status}`,
+        message: 'Unexpected non-JSON response from API endpoint',
         data: null,
+        isNetworkError: true,
+      };
+    } catch (err) {
+      clearTimeout(timeoutId);
+      return {
+        success: false,
+        status: 0,
+        message: err.message || 'Network request failed',
+        data: null,
+        isNetworkError: true,
       };
     }
+  };
 
-    return {
-      success: false,
-      status: res.status,
-      message: 'Unexpected non-JSON response from API endpoint',
-      data: null,
-      isNetworkError: true,
-    };
-  } catch (err) {
-    clearTimeout(timeoutId);
-    return {
-      success: false,
-      status: 0,
-      message: err.message || 'Network request failed',
-      data: null,
-      isNetworkError: true,
-    };
+  if (method === 'GET' && !options.signal) {
+    const promise = runFetch().finally(() => {
+      inFlightGets.delete(url);
+    });
+    inFlightGets.set(url, promise);
+    return promise;
   }
+
+  return runFetch();
 }
 
 export const apiClient = {
