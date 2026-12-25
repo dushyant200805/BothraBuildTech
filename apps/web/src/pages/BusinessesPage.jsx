@@ -7,7 +7,6 @@ import useReveal from '../animations/useReveal.js'
 import { groupBusinesses } from '../data/groupBusinesses.js'
 import useCmsPage, { mergePageSections } from '../hooks/useCmsPage.js'
 import { resolveImageUrl } from '../utils/url.js'
-import { bgColorStyle } from '../utils/color.js'
 
 const DEFAULT_BUSINESS_SECTIONS = [
   { id: 'sec_biz_hero', section_type: 'hero', is_enabled: true },
@@ -45,75 +44,65 @@ export default function BusinessesPage() {
             secondaryBtnUrl={heroSec.secondaryBtnUrl}
           />
         )
-      case 'sec_biz_overview': {
-        const ovData = section.data || section.section_data || {}
-        const showcaseSec = (page?.sections || []).find((s) => s.id === 'sec_biz_showcase')
-        const showcaseData = showcaseSec?.section_data || showcaseSec?.data || {}
-        const bizCount = Array.isArray(showcaseData.businesses) ? showcaseData.businesses.length : groupBusinesses.length
+      case 'sec_biz_overview':
         return (
-          <section className="projects-controls-section" key="sec_biz_overview" style={bgColorStyle(ovData.bgColor)}>
+          <section className="projects-controls-section" key="sec_biz_overview">
             <div className="wrap">
               <div className="status-overview-banner">
                 <div className="status-overview-copy">
-                  <span className="eyebrow">{ovData.subheading ?? 'Enterprise portfolio'}</span>
-                  <h3>{ovData.heading ?? 'Diversified operations spanning international trade, tea agriculture, and world-class education.'}</h3>
+                  <span className="eyebrow">Enterprise portfolio</span>
+                  <h3>Diversified operations spanning international trade, tea agriculture, and world-class education.</h3>
                 </div>
-                <p className="projects-verification-badge">{bizCount} group businesses · affiliation pending confirmation</p>
+                <p className="projects-verification-badge">{groupBusinesses.length} group businesses · affiliation pending confirmation</p>
               </div>
             </div>
           </section>
         )
-      }
-      case 'sec_biz_showcase': {
-        const scData = section.data || section.section_data || {}
-        const activeBusinesses = Array.isArray(scData.businesses) ? scData.businesses : groupBusinesses
+      case 'sec_biz_showcase':
         return (
-          <section className="section visual-library" key="sec_biz_showcase" style={bgColorStyle(scData.bgColor)}>
+          <section className="section visual-library" key="sec_biz_showcase">
             <div className="wrap">
               <div className="section-head">
-                <span className="eyebrow">{scData.subheading ?? 'Cross-sector leadership'}</span>
-                <h2>{scData.heading ?? 'Affiliated Enterprise Portfolio'}</h2>
+                <span className="eyebrow">Cross-sector leadership</span>
+                <h2>Affiliated Enterprise Portfolio</h2>
                 <p>
-                  {scData.description ?? 'Diversified business entities operating across international supply chains, agro-plantations, and accredited academic institutions.'}
+                  Diversified business entities operating across international supply chains, agro-plantations, and accredited academic institutions.
                 </p>
               </div>
 
-              {activeBusinesses.length > 0 && (
-                <div className="gallery-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px', marginTop: '36px' }}>
-                  {activeBusinesses.map((biz, idx) => {
-                    const cardImg = resolveImageUrl(biz.heroImage || biz.imageUrl || '/office-glass-facade-blue.jpg')
-                    const cardContent = (
-                      <article className="project-card" style={{ height: '100%', cursor: biz.website ? 'pointer' : 'default' }}>
-                        <div className="project-card-head">
-                          <span className="project-num">{String(idx + 1).padStart(2, '0')}</span>
-                          <h3>{biz.name}</h3>
-                          <p>{biz.description}</p>
-                        </div>
-                        <div className="project-thumb image-frame">
-                          <img src={cardImg} alt={biz.name} loading="lazy" />
-                        </div>
-                        <div className="project-card-footer">
-                          <span className="project-card-tag">{biz.location}</span>
-                          <span className="project-status-tag">{biz.category}</span>
-                        </div>
-                      </article>
-                    )
-                    return biz.website ? (
-                      <a
-                        key={biz.slug || biz.name || idx}
-                        href={biz.website}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
-                      >
-                        {cardContent}
-                      </a>
-                    ) : (
-                      <Fragment key={biz.slug || biz.name || idx}>{cardContent}</Fragment>
-                    )
-                  })}
-                </div>
-              )}
+              <div className="gallery-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px', marginTop: '36px' }}>
+                {groupBusinesses.map((biz, idx) => {
+                  const cardContent = (
+                    <article className="project-card" style={{ height: '100%', cursor: biz.website ? 'pointer' : 'default' }}>
+                      <div className="project-card-head">
+                        <span className="project-num">{String(idx + 1).padStart(2, '0')}</span>
+                        <h3>{biz.name}</h3>
+                        <p>{biz.description}</p>
+                      </div>
+                      <div className="project-thumb image-frame">
+                        <img src={biz.heroImage} alt={biz.name} loading="lazy" />
+                      </div>
+                      <div className="project-card-footer">
+                        <span className="project-card-tag">{biz.location}</span>
+                        <span className="project-status-tag">{biz.category}</span>
+                      </div>
+                    </article>
+                  )
+                  return biz.website ? (
+                    <a
+                      key={biz.slug}
+                      href={biz.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
+                    >
+                      {cardContent}
+                    </a>
+                  ) : (
+                    <Fragment key={biz.slug}>{cardContent}</Fragment>
+                  )
+                })}
+              </div>
 
               {/* Combined Details of All 3 Businesses (Project Details UI) */}
               <div style={{ marginTop: '64px' }}>
@@ -184,7 +173,6 @@ export default function BusinessesPage() {
             </div>
           </section>
         )
-      }
       case 'sec_biz_vision':
         return (
           <section className="section business-vision-section" key="sec_biz_vision">
