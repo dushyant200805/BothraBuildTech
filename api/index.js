@@ -190,7 +190,10 @@ async function initData() {
 let initPromise = null;
 app.use(async (req, res, next) => {
   if (!initPromise) {
-    initPromise = initData().catch((err) => console.error('Data init error:', err));
+    initPromise = initData().catch((err) => {
+      console.error('Data init error:', err);
+      initPromise = null;
+    });
   }
   await initPromise;
   // On serverless (Vercel), warm containers keep `localData` in memory across requests.

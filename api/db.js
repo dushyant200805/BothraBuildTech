@@ -119,7 +119,7 @@ function getPgPool() {
     // fail a stuck connection attempt fast instead of hanging ~a minute, keep
     // sockets alive so warm connections aren't dropped mid-idle, and release
     // idle clients so the pooler doesn't hand back a dead connection.
-    connectionTimeoutMillis: 8000,
+    connectionTimeoutMillis: 15000,
     idleTimeoutMillis: 30000,
     keepAlive: true,
   });
@@ -127,24 +127,49 @@ function getPgPool() {
 }
 
 let tableEnsured = false;
+let ensureTablePromise = null;
 async function ensureTable(pool) {
   if (tableEnsured) return;
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS cms_store (
-      id TEXT PRIMARY KEY,
-      data JSONB NOT NULL,
-      updated_at TIMESTAMPTZ DEFAULT NOW()
-    )
-  `);
-  tableEnsured = true;
+  if (!ensureTablePromise) {
+    ensureTablePromise = pool
+      .query(`
+        CREATE TABLE IF NOT EXISTS cms_store (
+          id TEXT PRIMARY KEY,
+          data JSONB NOT NULL,
+          updated_at TIMESTAMPTZ DEFAULT NOW()
+        )
+      `)
+      .then(() => {
+        tableEnsured = true;
+      })
+      .catch((err) => {
+        ensureTablePromise = null;
+        throw err;
+      });
+  }
+  await ensureTablePromise;
+}
+
+async function queryWithRetry(fn) {
+  try {
+    return await fn();
+  } catch (err) {
+    const msg = String(err?.message || '').toLowerCase();
+    if (msg.includes('timeout') || msg.includes('terminated') || msg.includes('econnreset')) {
+      return await fn();
+    }
+    throw err;
+  }
 }
 
 export async function getPostgresStore() {
   const pool = getPgPool();
   if (!pool) return null;
-  await ensureTable(pool);
-  const { rows } = await pool.query('SELECT data FROM cms_store WHERE id = $1', ['default']);
-  return rows[0]?.data || null;
+  return queryWithRetry(async () => {
+    await ensureTable(pool);
+    const { rows } = await pool.query('SELECT data FROM cms_store WHERE id = $1', ['default']);
+    return rows[0]?.data || null;
+  });
 }
 
 // Read a single collection (e.g. 'projects') out of the store instead of the
@@ -155,9 +180,11 @@ export async function getPostgresStore() {
 export async function getPostgresCollection(key) {
   const pool = getPgPool();
   if (!pool) return null;
-  await ensureTable(pool);
-  const { rows } = await pool.query('SELECT data -> $2 AS col FROM cms_store WHERE id = $1', ['default', key]);
-  return rows[0]?.col ?? null;
+  return queryWithRetry(async () => {
+    await ensureTable(pool);
+    const { rows } = await pool.query('SELECT data -> $2 AS col FROM cms_store WHERE id = $1', ['default', key]);
+    return rows[0]?.col ?? null;
+  });
 }
 
 export async function savePostgresStore(data) {
