@@ -2,12 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePageTransition } from '../../context/usePageTransition.js';
 
 const VIDEO_URL = '/preloader.mp4';
-const SESSION_KEY = 'bothra_preloader_seen';
 
 function shouldSkipPreloader() {
   if (typeof window === 'undefined') return true;
   try {
-    if (sessionStorage.getItem(SESSION_KEY) === '1') return true;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true;
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (conn) {
@@ -31,9 +29,6 @@ export default function VideoPreloader() {
   const finishPreloader = useCallback(() => {
     if (dismissedRef.current) return;
     dismissedRef.current = true;
-    try {
-      sessionStorage.setItem(SESSION_KEY, '1');
-    } catch {}
     setPhase('exiting');
     setInitialLoading(false);
     setTimeout(() => {
@@ -49,17 +44,17 @@ export default function VideoPreloader() {
 
     setInitialLoading(true);
 
-    // If video fails to start playing within 2.5s (slow network), don't stall the user
+    // If video fails to start playing within 5s (slow network), don't stall the user
     const stallTimer = setTimeout(() => {
       if (!startedRef.current) {
         finishPreloader();
       }
-    }, 2500);
+    }, 5000);
 
     // Hard upper bound so the preloader can never block the website indefinitely
     const maxTimer = setTimeout(() => {
       finishPreloader();
-    }, 6000);
+    }, 8500);
 
     return () => {
       clearTimeout(stallTimer);
