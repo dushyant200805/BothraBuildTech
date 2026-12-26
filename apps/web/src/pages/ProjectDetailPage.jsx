@@ -362,7 +362,7 @@ export default function ProjectDetailPage() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Open ${project.name} location in Google Maps`}
-              style={{ position: 'relative', display: 'block', borderRadius: '16px', overflow: 'hidden', border: '1px solid var(--border-subtle, rgba(15,23,42,0.1))', cursor: 'pointer', textDecoration: 'none' }}
+              style={{ position: 'relative', display: 'block', width: '100%', height: '380px', minHeight: '360px', borderRadius: '16px', overflow: 'hidden', border: '1px solid var(--border-subtle, rgba(15,23,42,0.1))', cursor: 'pointer', textDecoration: 'none' }}
             >
               <iframe
                 title={`${project.name} Location Map`}
