@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes, Navigate, useLocation } from 'react-route
 import { PageTransitionProvider } from './context/PageTransitionContext.jsx'
 import SiteLayout from './components/layout/SiteLayout.jsx'
 import ErrorBoundary from './components/common/ErrorBoundary.jsx'
+import VideoPreloader from './components/ui/VideoPreloader.jsx'
 
 const HomePage = lazy(() => import('./pages/HomePage.jsx'))
 const AboutPage = lazy(() => import('./pages/AboutPage.jsx'))
@@ -38,6 +39,7 @@ function App() {
   return (
     <BrowserRouter basename={basename}>
       <PageTransitionProvider>
+        <VideoPreloader />
         <SiteLayout>
           <RouteErrorBoundary>
             <Suspense fallback={<div className="route-loader" aria-label="Loading page" />}>
