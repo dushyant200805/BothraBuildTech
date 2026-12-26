@@ -318,6 +318,36 @@ export default function PagesListPage() {
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState(null);
 
+  const DEFAULT_BUSINESS_CARDS = [
+    {
+      slug: 'bothra-international',
+      name: 'Bothra International',
+      category: 'International trade',
+      location: 'Global Trade',
+      description: 'Specializing in global procurement, mineral trading, and diversified cross-border supply chain operations.',
+      website: 'https://www.bothrainternational.com/',
+      heroImage: '/office-glass-facade-blue.jpg',
+    },
+    {
+      slug: 'bothra-tea-company',
+      name: 'Bothra Tea Company',
+      category: 'Agro & Tea',
+      location: 'Assam & Bengal',
+      description: 'Cultivating premium orthodox and CTC tea leaves across lush highland plantations with sustainable processing.',
+      website: '',
+      heroImage: '/tea-plantation-fields.jpg',
+    },
+    {
+      slug: 'bodhi-international-school',
+      name: 'Bodhi International School',
+      category: 'Education',
+      location: 'Jodhpur',
+      description: 'An accredited international day-cum-boarding campus fostering holistic academic, sporting and cultural excellence.',
+      website: 'https://www.bodhijodhpur.com/',
+      heroImage: '/school-campus-low-rise.jpg',
+    },
+  ];
+
   // Expanded section indices for accordion view
   const [expandedSections, setExpandedSections] = useState({ 0: true });
 
@@ -1579,6 +1609,169 @@ export default function PagesListPage() {
                     </div>
                   </div>
                 )}
+                {(activePage.slug === 'other-businesses' || activePage.id === 'pg_businesses') && (() => {
+                  const showcaseIdx = (activePage.sections || []).findIndex(
+                    (s) => s.id === 'sec_biz_showcase' || s.section_type === 'business_showcase'
+                  );
+                  const showcaseSec = showcaseIdx !== -1 ? activePage.sections[showcaseIdx] : null;
+                  const scData = showcaseSec?.section_data || showcaseSec?.data || {};
+                  const bizCards = Array.isArray(scData.businesses) ? scData.businesses : DEFAULT_BUSINESS_CARDS;
+                  const updateBizCards = (nextCards) => {
+                    mutateActivePage((prev) => {
+                      const updated = JSON.parse(JSON.stringify(prev));
+                      const idx = (updated.sections || []).findIndex(
+                        (s) => s.id === 'sec_biz_showcase' || s.section_type === 'business_showcase'
+                      );
+                      if (idx !== -1) {
+                        if (!updated.sections[idx].section_data) updated.sections[idx].section_data = {};
+                        updated.sections[idx].section_data.businesses = nextCards;
+                        if (!updated.sections[idx].data) updated.sections[idx].data = { ...updated.sections[idx].section_data };
+                        updated.sections[idx].data.businesses = nextCards;
+                      }
+                      return updated;
+                    });
+                  };
+                  return (
+                    <div className="p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 space-y-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <h3 className="text-sm font-bold text-slate-900 dark:text-white">Affiliated Business Cards</h3>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            Edit, add, or remove the enterprise cards shown on the Other Businesses page. Click Publish Changes to save.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateBizCards([
+                              ...bizCards,
+                              {
+                                slug: `business-${Date.now()}`,
+                                name: 'New Business',
+                                category: 'Enterprise',
+                                location: 'Rajasthan, India',
+                                description: '',
+                                website: '',
+                                heroImage: '',
+                              },
+                            ])
+                          }
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shrink-0"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add Business Card</span>
+                        </button>
+                      </div>
+
+                      {bizCards.length === 0 ? (
+                        <p className="text-xs text-slate-400 italic py-4 text-center">
+                          No business cards configured. Click &quot;Add Business Card&quot; to add one.
+                        </p>
+                      ) : (
+                        <div className="space-y-4">
+                          {bizCards.map((biz, bIdx) => (
+                            <div
+                              key={biz.slug || bIdx}
+                              className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 space-y-3"
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                                  Card {String(bIdx + 1).padStart(2, '0')} — {biz.name || 'Untitled'}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => updateBizCards(bizCards.filter((_, i) => i !== bIdx))}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>Delete</span>
+                                </button>
+                              </div>
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div>
+                                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Business Name</label>
+                                  <input
+                                    type="text"
+                                    value={biz.name || ''}
+                                    onChange={(e) => {
+                                      const next = [...bizCards];
+                                      next[bIdx] = { ...next[bIdx], name: e.target.value };
+                                      updateBizCards(next);
+                                    }}
+                                    className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Category</label>
+                                  <input
+                                    type="text"
+                                    value={biz.category || ''}
+                                    onChange={(e) => {
+                                      const next = [...bizCards];
+                                      next[bIdx] = { ...next[bIdx], category: e.target.value };
+                                      updateBizCards(next);
+                                    }}
+                                    className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Location</label>
+                                  <input
+                                    type="text"
+                                    value={biz.location || ''}
+                                    onChange={(e) => {
+                                      const next = [...bizCards];
+                                      next[bIdx] = { ...next[bIdx], location: e.target.value };
+                                      updateBizCards(next);
+                                    }}
+                                    className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Website URL (Optional)</label>
+                                  <input
+                                    type="text"
+                                    value={biz.website || ''}
+                                    onChange={(e) => {
+                                      const next = [...bizCards];
+                                      next[bIdx] = { ...next[bIdx], website: e.target.value };
+                                      updateBizCards(next);
+                                    }}
+                                    placeholder="https://..."
+                                    className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                  />
+                                </div>
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Description</label>
+                                <textarea
+                                  rows={2}
+                                  value={biz.description || ''}
+                                  onChange={(e) => {
+                                    const next = [...bizCards];
+                                    next[bIdx] = { ...next[bIdx], description: e.target.value };
+                                    updateBizCards(next);
+                                  }}
+                                  className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                />
+                              </div>
+                              <ImageFieldControl
+                                label="Card Image"
+                                value={biz.heroImage || biz.imageUrl || ''}
+                                onChange={(url) => {
+                                  const next = [...bizCards];
+                                  next[bIdx] = { ...next[bIdx], heroImage: url, imageUrl: url };
+                                  updateBizCards(next);
+                                }}
+                                category="Enterprises"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
                 {(activePage.sections || []).length > 0 ? (
                   (activePage.sections || []).map((section, idx) => {
                     const data = section.data || section.section_data || {};
