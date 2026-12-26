@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePageTransition } from '../../context/usePageTransition.js';
 
-const VIDEO_URL = '/preloader.mp4';
+const WEB_VIDEO_URL = '/web-preload.mp4';
+const MOBILE_VIDEO_URL = '/mobile-preload.mp4';
 
 function shouldSkipPreloader() {
   if (typeof window === 'undefined') return true;
@@ -76,6 +77,9 @@ export default function VideoPreloader() {
 
   if (phase === 'done') return null;
 
+  const isMobile = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 768px)').matches;
+  const videoSrc = isMobile ? MOBILE_VIDEO_URL : WEB_VIDEO_URL;
+
   return (
     <div
       className={`video-preloader ${phase === 'exiting' ? 'is-exiting' : ''}`}
@@ -85,7 +89,7 @@ export default function VideoPreloader() {
       <video
         ref={videoRef}
         className={`video-preloader__video ${videoReady ? 'is-ready' : ''}`}
-        src={VIDEO_URL}
+        src={videoSrc}
         autoPlay
         muted
         playsInline
