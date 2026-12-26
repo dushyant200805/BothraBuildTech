@@ -1,4 +1,3 @@
-import mongoose from 'mongoose';
 import pg from 'pg';
 import fs from 'fs';
 import path from 'path';
@@ -8,55 +7,6 @@ const { Pool } = pg;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-// Cached connection for serverless execution
-let cached = global.mongoose;
-if (!cached) {
-  cached = global.mongoose = { conn: null, promise: null };
-}
-
-export const isMongoConfigured = () => {
-  return Boolean(process.env.MONGODB_URI);
-};
-
-export async function connectDB() {
-  const MONGODB_URI = process.env.MONGODB_URI;
-
-  if (!MONGODB_URI) {
-    // Graceful fallback: MongoDB URI not provided yet
-    return null;
-  }
-
-  if (cached.conn) {
-    return cached.conn;
-  }
-
-  if (!cached.promise) {
-    const opts = {
-      bufferCommands: false,
-      maxPoolSize: 10,
-      serverSelectionTimeoutMS: 5000,
-    };
-
-    cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongooseInstance) => {
-      console.log('MongoDB connected successfully');
-      return mongooseInstance;
-    }).catch((err) => {
-      console.warn('MongoDB connection error, falling back to local store:', err.message);
-      cached.promise = null;
-      return null;
-    });
-  }
-
-  try {
-    cached.conn = await cached.promise;
-  } catch (e) {
-    cached.promise = null;
-    return null;
-  }
-
-  return cached.conn;
-}
 
 // Local JSON File Store for resilient offline/fallback operation
 const DATA_DIR = path.join(__dirname, 'data');
@@ -86,7 +36,7 @@ export function saveLocalStore(data) {
     return true;
   } catch (err) {
     if (err.code === 'EROFS' || err.code === 'EACCES') {
-      console.warn('Local store write failed (read-only filesystem). Configure MONGODB_URI or POSTGRES_URL for persistent storage on serverless platforms.');
+      console.warn('Local store write failed (read-only filesystem). Configure POSTGRES_URL for persistent storage on serverless platforms.');
     } else {
       console.error('Error saving local store:', err);
     }

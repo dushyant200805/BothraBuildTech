@@ -181,6 +181,21 @@ async function setLocalItems(key, items) {
   }
 }
 
+// Read a collection for PUBLIC proxy endpoints (image / brochure serving).
+// Postgres-first so it works on a freshly deployed, cold serverless instance:
+// lightweight cold-start init leaves the in-memory store empty, so reading only
+// getLocalItems() there returns [] and every base64-backed image 404s until an
+// admin request happens to warm the instance. Falls back to the in-memory/local
+// store when Postgres isn't configured. getPostgresCollection caches per key for
+// a few seconds, so a page full of image requests shares one DB read.
+async function getPublicCollection(key) {
+  if (isPostgresConfigured()) {
+    const fromPg = await getPostgresCollection(key);
+    if (fromPg != null) return fromPg;
+  }
+  return getLocalItems(key);
+}
+
 // System Health & Database Status Endpoint
 app.get(['/api/health', '/health'], async (req, res) => {
   const pgConfigured = isPostgresConfigured();
@@ -642,7 +657,8 @@ app.get(['/api/v1/public/projects/:id/image', '/api/v1/projects/:id/image'], asy
       if (/^[0-9a-fA-F]{24}$/.test(id)) orQuery.push({ _id: id });
       project = await ProjectMod.findOne({ $or: orQuery });
     } else {
-      project = (getLocalItems('projects') || []).find((p) => p.id === id || p._id === id || p.slug === id);
+      const rawProjects = await getPublicCollection('projects');
+      project = (Array.isArray(rawProjects) ? rawProjects : []).find((p) => p.id === id || p._id === id || p.slug === id);
     }
     if (!project) return res.status(404).send('Not found');
     const norm = normalizeProjectRecord(project);
@@ -680,7 +696,8 @@ app.get(['/api/v1/public/projects/:id/brochure-file', '/api/v1/projects/:id/broc
       if (/^[0-9a-fA-F]{24}$/.test(id)) orQuery.push({ _id: id });
       project = await ProjectMod.findOne({ $or: orQuery });
     } else {
-      project = (getLocalItems('projects') || []).find((p) => p.id === id || p._id === id || p.slug === id);
+      const rawProjects = await getPublicCollection('projects');
+      project = (Array.isArray(rawProjects) ? rawProjects : []).find((p) => p.id === id || p._id === id || p.slug === id);
     }
     if (!project) return res.status(404).send('Not found');
     const norm = normalizeProjectRecord(project);
@@ -902,7 +919,7 @@ app.get(['/api/v1/public/testimonials/:id/image', '/api/v1/testimonials/:id/imag
     const ReviewMod = await getCollection('reviews');
     const list = ReviewMod
       ? await ReviewMod.find({ approved: true })
-      : getLocalItems('reviews').filter((r) => r.approved !== false);
+      : ((await getPublicCollection('reviews')) || []).filter((r) => r.approved !== false);
     const found = list.find((r) => String(r.id || r._id) === id);
     if (!found) return res.status(404).end();
     const raw = found[field] || found.image || found.projectImage || '';
@@ -977,7 +994,7 @@ app.get('/api/v1/public/pages/image', async (req, res) => {
     const PageMod = await getCollection('pages');
     const page = PageMod
       ? await PageMod.findOne({ path: reqPath, status: 'published' })
-      : getLocalItems('pages').find((p) => p.path === reqPath && p.status === 'published');
+      : ((await getPublicCollection('pages')) || []).find((p) => p.path === reqPath && p.status === 'published');
     const sec = page?.sections?.[secIdx];
     const raw = sec?.section_data?.[field] || sec?.data?.[field];
     if (typeof raw === 'string' && raw.startsWith('data:image/')) {
