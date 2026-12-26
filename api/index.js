@@ -3,8 +3,6 @@ import cors from 'cors';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import {
-  connectDB,
-  isMongoConfigured,
   getLocalStore,
   saveLocalStore,
   isPostgresConfigured,
@@ -14,7 +12,6 @@ import {
   savePostgresStore,
   savePostgresCollection,
 } from './db.js';
-import { Project, Review, Blog, Media, Page, Inquiry, User, ContentVersion, Asset, AssetVersion, NavigationMenu } from './models.js';
 import { getSeedData } from './seed.js';
 
 const app = express();
@@ -94,25 +91,10 @@ if ((process.env.NODE_ENV === 'production' || process.env.VERCEL) && !RESOLVED_J
 }
 const JWT_SECRET = RESOLVED_JWT_SECRET || 'dev-local-jwt-secret-change-me';
 
-// Global Data Layer Abstraction: works transparently with MongoDB or Fallback Store
-async function getCollection(name) {
-  const db = await connectDB();
-  if (db) {
-    switch (name) {
-      case 'projects': return Project;
-      case 'reviews': return Review;
-      case 'blogs': return Blog;
-      case 'media': return Media;
-      case 'pages': return Page;
-      case 'versions': return ContentVersion;
-      case 'assets': return Asset;
-      case 'asset_versions': return AssetVersion;
-      case 'inquiries': return Inquiry;
-      case 'users': return User;
-      case 'navigationMenus': return NavigationMenu;
-      default: return null;
-    }
-  }
+// Legacy data-layer gateway. The project now runs on Supabase Postgres (or the
+// local JSON fallback); the old MongoDB/Mongoose path has been removed, so this
+// always returns null and every handler falls through to the Postgres/local code.
+async function getCollection() {
   return null;
 }
 
@@ -120,45 +102,7 @@ async function getCollection(name) {
 let localData = null;
 
 async function initData() {
-  const db = await connectDB();
-  if (db) {
-    const userCount = await User.countDocuments();
-    if (userCount === 0) {
-      console.log('Seeding initial MongoDB database...');
-      const seed = await getSeedData();
-      await User.insertMany(seed.users);
-      await Project.insertMany(seed.projects);
-      await Review.insertMany(seed.reviews);
-      await Blog.insertMany(seed.blogs);
-      await Media.insertMany(seed.media);
-      await Page.insertMany(seed.pages);
-      console.log('MongoDB successfully seeded with projects, blogs, reviews, and pages!');
-    }
-
-    // Auto-seed missing default media items into MongoDB if any are missing
-    try {
-      const mediaCount = await Media.countDocuments();
-      if (mediaCount < 23) {
-        const seed = await getSeedData();
-        const existingDocs = await Media.find({}, { url: 1 }).lean();
-        const existingUrls = new Set(
-          existingDocs.map((m) => (m.url || '').toLowerCase().trim()).filter(Boolean)
-        );
-        const missing = (seed.media || []).filter(
-          (m) => m.url && !existingUrls.has(m.url.toLowerCase().trim())
-        );
-        if (missing.length > 0) {
-          await Media.insertMany(missing);
-          console.log(`Auto-seeded ${missing.length} missing default media items into MongoDB!`);
-        }
-      }
-    } catch (e) {
-      console.warn('Could not auto-seed missing media into MongoDB:', e.message);
-    }
-    return;
-  }
-
-  // Fallback / Supabase Postgres Store
+  // Primary: Supabase Postgres Store. Falls back to the local JSON store below.
   if (isPostgresConfigured()) {
     try {
       const ready = await hasPostgresStore();
@@ -239,18 +183,12 @@ async function setLocalItems(key, items) {
 
 // System Health & Database Status Endpoint
 app.get(['/api/health', '/health'], async (req, res) => {
-  const mongoConfigured = isMongoConfigured();
   const pgConfigured = isPostgresConfigured();
   let dbConnected = false;
   let activeStore = 'local-json-ephemeral';
-  let dbDetail = 'WARNING: Ephemeral local store (data resets on Vercel redeploy). Set MONGODB_URI or POSTGRES_URL.';
+  let dbDetail = 'WARNING: Ephemeral local store (data resets on Vercel redeploy). Set POSTGRES_URL.';
 
-  if (mongoConfigured) {
-    const conn = await connectDB();
-    dbConnected = Boolean(conn);
-    activeStore = dbConnected ? 'mongodb' : 'mongodb-disconnected';
-    dbDetail = dbConnected ? 'MongoDB connected' : 'MONGODB_URI is set but connection failed';
-  } else if (pgConfigured) {
+  if (pgConfigured) {
     try {
       const data = await getPostgresStore();
       dbConnected = true;
@@ -268,7 +206,7 @@ app.get(['/api/health', '/health'], async (req, res) => {
     status: dbConnected ? 'healthy' : 'degraded',
     activeStore,
     database: dbDetail,
-    mongoConfigured,
+    mongoConfigured: false,
     postgresConfigured: pgConfigured,
     runtime: `Node.js ${process.version}`,
     framework: 'Express.js 5.x REST API',
@@ -363,7 +301,7 @@ app.post(['/api/v1/auth/login', '/api/v1/admin/auth/login'], loginRateLimiter, a
       success: true,
       token,
       user: safeUser,
-      database: isMongoConfigured() ? 'MongoDB' : 'Local Fallback Store',
+      database: isPostgresConfigured() ? 'Supabase Postgres' : 'Local Fallback Store',
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -374,7 +312,7 @@ app.get(['/api/v1/auth/me', '/api/v1/admin/auth/me'], authenticateAdmin, (req, r
   res.json({
     success: true,
     user: req.user,
-    database: isMongoConfigured() ? 'MongoDB' : 'Local Fallback Store',
+    database: isPostgresConfigured() ? 'Supabase Postgres' : 'Local Fallback Store',
   });
 });
 
@@ -848,7 +786,10 @@ app.get(['/api/v1/public/founders/:id/image', '/api/v1/founders/:id/image'], asy
       const founderAssets = await AssetMod.find({ type: 'founder', isActive: { $ne: false } });
       found = founderAssets.find((f) => String(f.id || f._id) === String(id));
     } else {
-      const localFounderAssets = (getLocalItems('assets') || []).filter((a) => a.type === 'founder' && a.isActive !== false);
+      const rawAssets = isPostgresConfigured()
+        ? (await getPostgresCollection('assets')) || getLocalItems('assets')
+        : getLocalItems('assets');
+      const localFounderAssets = (Array.isArray(rawAssets) ? rawAssets : []).filter((a) => a.type === 'founder' && a.isActive !== false);
       found = localFounderAssets.find((f) => String(f.id || f._id) === String(id));
     }
     if (!found) return res.status(404).end();
@@ -875,8 +816,9 @@ app.get(['/api/v1/public/founders', '/api/v1/founders'], async (req, res) => {
     const mapFounder = (f) => {
       const id = f.id || f._id;
       const rawImg = f.image || f.imageUrl || '';
+      const vTag = `${rawImg.length}-${rawImg.slice(-8).replace(/[^a-zA-Z0-9]/g, '')}`;
       const image_url = isHeavyDataUri(rawImg)
-        ? `/api/v1/public/founders/${encodeURIComponent(String(id))}/image`
+        ? `/api/v1/public/founders/${encodeURIComponent(String(id))}/image?v=${vTag}`
         : rawImg;
       return {
         id,
@@ -1190,7 +1132,7 @@ app.get('/api/v1/admin/dashboard', authenticateAdmin, async (req, res) => {
     return res.json({
       success: true,
       data: stats,
-      database: isMongoConfigured() ? 'MongoDB Atlas' : 'Local Data Store',
+      database: isPostgresConfigured() ? 'Supabase Postgres' : 'Local Data Store',
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -2758,7 +2700,7 @@ if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
   const PORT = process.env.PORT || 8000;
   app.listen(PORT, () => {
     console.log(`Bothra Buildtech Dynamic API server running on port ${PORT}`);
-    console.log(`Database: ${isMongoConfigured() ? 'MongoDB' : 'Local Fallback File Store'}`);
+    console.log(`Database: ${isPostgresConfigured() ? 'Supabase Postgres' : 'Local Fallback File Store'}`);
   });
 }
 
