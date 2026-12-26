@@ -43,52 +43,10 @@ export default function SiteLayout({ children }) {
     if (completedPathnameRef.current === location.pathname) {
       return undefined
     }
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      completedPathnameRef.current = location.pathname
-      completeTransition()
-      return undefined
-    }
-
-    const panels = pageWipeRef.current?.querySelectorAll('.page-transition__panel')
-    if (!panels?.length) {
-      completedPathnameRef.current = location.pathname
-      completeTransition()
-      return undefined
-    }
-
-    startTransition()
-
-    const ctx = gsap.context(() => {
-      const timeline = gsap.timeline({
-        onComplete: () => {
-          completedPathnameRef.current = location.pathname
-          completeTransition()
-        },
-      })
-
-      timeline
-        .set(pageWipeRef.current, { visibility: 'visible' })
-        .set(panels, { yPercent: -105 })
-        .to(panels, {
-          yPercent: 0,
-          duration: 0.38,
-          stagger: 0.075,
-          ease: 'power4.inOut',
-        })
-        .to(panels, {
-          yPercent: 105,
-          duration: 0.45,
-          stagger: { each: 0.075, from: 'end' },
-          ease: 'power4.inOut',
-        }, '+=0.06')
-        .set(pageWipeRef.current, { visibility: 'hidden' })
-    }, pageWipeRef)
-
-    return () => {
-      ctx.revert()
-    }
-  }, [location.pathname, startTransition, completeTransition])
+    completedPathnameRef.current = location.pathname
+    completeTransition()
+    return undefined
+  }, [location.pathname, completeTransition])
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
@@ -264,11 +222,6 @@ export default function SiteLayout({ children }) {
     <FullscreenMenu open={menuOpen} onClose={closeMenu} />
     <main>{children}</main>
     <Footer />
-    <div className="page-transition" ref={pageWipeRef} aria-hidden="true">
-      {Array.from({ length: 5 }, (_, index) => (
-        <span className="page-transition__panel" key={index} />
-      ))}
-    </div>
     <button className={`back-to-top-float ${showBackToTop ? 'is-visible' : ''}`.trim()} type="button" aria-label="Back to top" aria-hidden={!showBackToTop} tabIndex={showBackToTop ? 0 : -1} onClick={handleBackToTop}>
       <ArrowUp size={19} aria-hidden="true" />
     </button>
