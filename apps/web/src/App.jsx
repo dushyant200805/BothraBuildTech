@@ -4,18 +4,18 @@ import { PageTransitionProvider } from './context/PageTransitionContext.jsx'
 import SiteLayout from './components/layout/SiteLayout.jsx'
 import ErrorBoundary from './components/common/ErrorBoundary.jsx'
 import VideoPreloader from './components/ui/VideoPreloader.jsx'
+import HomePage from './pages/HomePage.jsx'
+import AboutPage from './pages/AboutPage.jsx'
+import FoundersPage from './pages/FoundersPage.jsx'
+import ProjectsPage from './pages/ProjectsPage.jsx'
+import ProjectDetailPage from './pages/ProjectDetailPage.jsx'
+import BusinessesPage from './pages/BusinessesPage.jsx'
+import ContactPage from './pages/ContactPage.jsx'
+import LegalPage from './pages/LegalPage.jsx'
+import NotFoundPage from './pages/not-found/NotFoundPage.jsx'
 
-const HomePage = lazy(() => import('./pages/HomePage.jsx'))
-const AboutPage = lazy(() => import('./pages/AboutPage.jsx'))
-const FoundersPage = lazy(() => import('./pages/FoundersPage.jsx'))
-const ProjectsPage = lazy(() => import('./pages/ProjectsPage.jsx'))
-const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage.jsx'))
-const BusinessesPage = lazy(() => import('./pages/BusinessesPage.jsx'))
-const ContactPage = lazy(() => import('./pages/ContactPage.jsx'))
-const LegalPage = lazy(() => import('./pages/LegalPage.jsx'))
 const DynamicCmsPage = lazy(() => import('./pages/system/DynamicCmsPage.jsx'))
 const DraftPreviewPage = lazy(() => import('./pages/system/DraftPreviewPage.jsx'))
-const NotFoundPage = lazy(() => import('./pages/not-found/NotFoundPage.jsx'))
 
 function getWebBasename() {
   if (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io')) {
