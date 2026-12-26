@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSiteBranding } from '../../hooks/useSiteBranding.js';
 import { usePageTransition } from '../../context/usePageTransition.js';
-import { resolveImageUrl } from '../../utils/url.js';
 
 const VIDEO_URL = '/preloader.mp4';
-const POSTER_URL = '/city-office-skyline.jpg';
 const SESSION_KEY = 'bothra_preloader_seen';
 
 function shouldSkipPreloader() {
@@ -26,11 +23,9 @@ function shouldSkipPreloader() {
 export default function VideoPreloader() {
   const [phase, setPhase] = useState(() => (shouldSkipPreloader() ? 'done' : 'active'));
   const [videoReady, setVideoReady] = useState(false);
-  const [videoFailed, setVideoFailed] = useState(false);
   const videoRef = useRef(null);
   const startedRef = useRef(false);
   const dismissedRef = useRef(false);
-  const branding = useSiteBranding();
   const { setInitialLoading } = usePageTransition();
 
   const finishPreloader = useCallback(() => {
@@ -64,7 +59,7 @@ export default function VideoPreloader() {
     // Hard upper bound so the preloader can never block the website indefinitely
     const maxTimer = setTimeout(() => {
       finishPreloader();
-    }, 5500);
+    }, 6000);
 
     return () => {
       clearTimeout(stallTimer);
@@ -79,14 +74,12 @@ export default function VideoPreloader() {
     const playPromise = el.play?.();
     if (playPromise && typeof playPromise.catch === 'function') {
       playPromise.catch(() => {
-        setVideoFailed(true);
+        finishPreloader();
       });
     }
-  }, [phase]);
+  }, [phase, finishPreloader]);
 
   if (phase === 'done') return null;
-
-  const logoSrc = branding?.logoDarkImageUrl || branding?.logoImageUrl;
 
   return (
     <div
@@ -94,60 +87,22 @@ export default function VideoPreloader() {
       role="status"
       aria-label="Loading Bothra Buildtech"
     >
-      <div className="video-preloader__fallback" aria-hidden={videoReady && !videoFailed}>
-        <div className="video-preloader__brand">
-          {branding?.mode === 'image' && logoSrc ? (
-            <img
-              src={resolveImageUrl(logoSrc)}
-              alt={branding.altText || 'Bothra Buildtech'}
-              className="video-preloader__logo-img"
-            />
-          ) : (
-            <div className="video-preloader__wordmark">
-              <span className="video-preloader__mark">{branding?.mark || 'B'}</span>
-              <span className="video-preloader__title">
-                <strong>{branding?.primaryText || 'BOTHRA'}</strong>
-                <span>{branding?.secondaryText || 'BUILDTECH'}</span>
-              </span>
-            </div>
-          )}
-          <div className="video-preloader__bar">
-            <span />
-          </div>
-        </div>
-      </div>
-
-      {!videoFailed && (
-        <video
-          ref={videoRef}
-          className={`video-preloader__video ${videoReady ? 'is-ready' : ''}`}
-          src={VIDEO_URL}
-          poster={POSTER_URL}
-          autoPlay
-          muted
-          playsInline
-          preload="auto"
-          onPlaying={() => {
-            startedRef.current = true;
-            setVideoReady(true);
-          }}
-          onCanPlay={() => setVideoReady(true)}
-          onEnded={finishPreloader}
-          onError={() => {
-            setVideoFailed(true);
-            setTimeout(finishPreloader, 700);
-          }}
-        />
-      )}
-
-      <button
-        type="button"
-        className="video-preloader__skip"
-        onClick={finishPreloader}
-        aria-label="Skip intro"
-      >
-        Skip
-      </button>
+      <video
+        ref={videoRef}
+        className={`video-preloader__video ${videoReady ? 'is-ready' : ''}`}
+        src={VIDEO_URL}
+        autoPlay
+        muted
+        playsInline
+        preload="auto"
+        onPlaying={() => {
+          startedRef.current = true;
+          setVideoReady(true);
+        }}
+        onCanPlay={() => setVideoReady(true)}
+        onEnded={finishPreloader}
+        onError={finishPreloader}
+      />
     </div>
   );
 }
