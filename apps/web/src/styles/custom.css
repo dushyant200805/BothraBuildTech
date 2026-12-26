@@ -859,6 +859,7 @@ body:has(.home-hero) .site-header.is-scrolled .icon-button:hover {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(260%); }
 }
+
 .about-story { display: grid; grid-template-columns: .45fr 1fr 1fr; gap: 48px; align-items: start; }
 .about-side { display: flex; height: 100%; justify-content: space-between; }
 .vertical-note { align-self: end; color: var(--text-muted); font-size: 9px; writing-mode: vertical-rl; }

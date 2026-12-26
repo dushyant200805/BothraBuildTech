@@ -3,9 +3,8 @@ import { useSiteBranding } from '../../hooks/useSiteBranding.js';
 import { usePageTransition } from '../../context/usePageTransition.js';
 import { resolveImageUrl } from '../../utils/url.js';
 
-const VIDEO_URL_DESKTOP = 'https://res.cloudinary.com/myqsrlln/video/upload/f_auto,q_auto/Video_Project_2.mp4';
-const VIDEO_URL_MOBILE = 'https://res.cloudinary.com/myqsrlln/video/upload/f_auto,q_auto:eco,w_720/Video_Project_2.mp4';
-const POSTER_URL = 'https://res.cloudinary.com/myqsrlln/video/upload/so_0,f_auto,q_auto/Video_Project_2.jpg';
+const VIDEO_URL = '/preloader.mp4';
+const POSTER_URL = '/city-office-skyline.jpg';
 const SESSION_KEY = 'bothra_preloader_seen';
 
 function shouldSkipPreloader() {
@@ -55,17 +54,17 @@ export default function VideoPreloader() {
 
     setInitialLoading(true);
 
-    // If video fails to start playing within 2.2s (slow network / blocked), don't stall the user
+    // If video fails to start playing within 2.5s (slow network), don't stall the user
     const stallTimer = setTimeout(() => {
       if (!startedRef.current) {
         finishPreloader();
       }
-    }, 2200);
+    }, 2500);
 
     // Hard upper bound so the preloader can never block the website indefinitely
     const maxTimer = setTimeout(() => {
       finishPreloader();
-    }, 4500);
+    }, 5500);
 
     return () => {
       clearTimeout(stallTimer);
@@ -73,7 +72,6 @@ export default function VideoPreloader() {
     };
   }, [phase, finishPreloader, setInitialLoading]);
 
-  // Ensure autoplay starts reliably on browsers that block initial attribute-only autoplay
   useEffect(() => {
     if (phase !== 'active' || !videoRef.current) return;
     const el = videoRef.current;
@@ -88,8 +86,6 @@ export default function VideoPreloader() {
 
   if (phase === 'done') return null;
 
-  const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
-  const videoSrc = isMobile ? VIDEO_URL_MOBILE : VIDEO_URL_DESKTOP;
   const logoSrc = branding?.logoDarkImageUrl || branding?.logoImageUrl;
 
   return (
@@ -125,7 +121,7 @@ export default function VideoPreloader() {
         <video
           ref={videoRef}
           className={`video-preloader__video ${videoReady ? 'is-ready' : ''}`}
-          src={videoSrc}
+          src={VIDEO_URL}
           poster={POSTER_URL}
           autoPlay
           muted
