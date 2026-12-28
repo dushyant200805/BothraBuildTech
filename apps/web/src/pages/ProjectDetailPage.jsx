@@ -29,6 +29,7 @@ export default function ProjectDetailPage() {
     return projects.find((entry) => entry.slug === slug);
   })
   const [brochureOpen, setBrochureOpen] = useState(false)
+  const [mapLoaded, setMapLoaded] = useState(false)
 
   useEffect(() => {
     let mounted = true
@@ -362,13 +363,13 @@ export default function ProjectDetailPage() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Open ${project.name} location in Google Maps`}
-              style={{ position: 'relative', display: 'block', width: '100%', height: '380px', minHeight: '360px', borderRadius: '16px', overflow: 'hidden', border: '1px solid var(--border-subtle, rgba(15,23,42,0.1))', cursor: 'pointer', textDecoration: 'none' }}
+              style={{ position: 'relative', display: 'block', width: '100%', height: '380px', minHeight: '360px', borderRadius: '16px', overflow: 'hidden', background: 'var(--bg-secondary, #0f172a)', border: '1px solid var(--border-subtle, rgba(15,23,42,0.1))', cursor: 'pointer', textDecoration: 'none' }}
             >
               <iframe
                 title={`${project.name} Location Map`}
                 src={mapEmbedSrc}
-                style={{ width: '100%', height: '380px', border: 0, display: 'block', pointerEvents: 'none' }}
-                loading="lazy"
+                onLoad={() => setMapLoaded(true)}
+                style={{ width: '100%', height: '380px', border: 0, display: 'block', pointerEvents: 'none', opacity: mapLoaded ? 1 : 0, transition: 'opacity 0.4s ease' }}
                 referrerPolicy="no-referrer-when-downgrade"
               />
               <div

@@ -637,7 +637,7 @@ app.get('/api/v1/public/cms/:collection/:id/raw', async (req, res) => {
     if (!match) return res.status(400).send('Invalid data');
     const buf = Buffer.from(match[2], 'base64');
     res.set('Content-Type', match[1]);
-    res.set('Cache-Control', 'public, max-age=3600');
+    res.set('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
     return res.send(buf);
   } catch (err) {
     return res.status(500).send(err.message);
