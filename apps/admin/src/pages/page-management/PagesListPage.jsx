@@ -2777,6 +2777,51 @@ export default function PagesListPage() {
                                           ? `Showing 1 project card each for: ${currentStatuses.join(', ')}.`
                                           : 'No statuses selected — no project cards will appear in this section.'}
                                       </p>
+                                      {currentStatuses.length > 0 && (() => {
+                                        const projectItems = allAssets.filter(
+                                          (item) => item.type === 'project' && item.isActive !== false
+                                        );
+                                        const selectedByStatus = data.selectedProjectsByStatus || {};
+                                        return (
+                                          <div className="pt-2 grid grid-cols-1 md:grid-cols-3 gap-3">
+                                            {currentStatuses.map((statusLabel) => {
+                                              const statusKey = String(statusLabel).toLowerCase().trim();
+                                              const matchingProjects = projectItems.filter(
+                                                (p) => String(p.status || 'ongoing').toLowerCase().trim() === statusKey
+                                              );
+                                              const currentVal = selectedByStatus[statusKey] || '';
+                                              return (
+                                                <div key={`pick_${statusKey}`}>
+                                                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                                                    {statusLabel} Project
+                                                  </label>
+                                                  <select
+                                                    value={currentVal}
+                                                    onChange={(e) =>
+                                                      handleSectionFieldChange(idx, 'selectedProjectsByStatus', {
+                                                        ...selectedByStatus,
+                                                        [statusKey]: e.target.value,
+                                                      })
+                                                    }
+                                                    className="w-full text-xs px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                                  >
+                                                    <option value="">Auto (Featured / Latest)</option>
+                                                    {matchingProjects.map((proj) => {
+                                                      const projVal = proj.id || proj._id || proj.slug;
+                                                      return (
+                                                        <option key={projVal} value={projVal}>
+                                                          {proj.title || proj.name}
+                                                          {proj.location ? ` — ${proj.location}` : ''}
+                                                        </option>
+                                                      );
+                                                    })}
+                                                  </select>
+                                                </div>
+                                              );
+                                            })}
+                                          </div>
+                                        );
+                                      })()}
                                     </div>
                                   );
                                 })()}

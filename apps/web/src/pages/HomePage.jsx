@@ -222,7 +222,12 @@ export default function HomePage() {
       const getStatus = (p) => (p.status || 'ongoing').toLowerCase().trim();
 
       for (const status of targetStatuses) {
+        const chosenId = projectsSec.selectedProjectsByStatus?.[status];
+        const chosen = chosenId
+          ? dynamicProjects.find((p) => p.id === chosenId || p._id === chosenId || p.slug === chosenId)
+          : null;
         const match =
+          chosen ||
           dynamicProjects.find((p) => getStatus(p) === status && p.featured === true) ||
           dynamicProjects.find((p) => getStatus(p) === status);
         if (match && !seenIds.has(getProjKey(match))) {
@@ -261,7 +266,7 @@ export default function HomePage() {
       return picked;
     }
     return [];
-  }, [projectsSec.assignedAssetIds, projectsSec.visibleStatuses, dynamicAssets, dynamicProjects]);
+  }, [projectsSec.assignedAssetIds, projectsSec.visibleStatuses, projectsSec.selectedProjectsByStatus, dynamicAssets, dynamicProjects]);
 
   // Active FAQs
   const activeFaqs = useMemo(() => {
