@@ -200,8 +200,48 @@ export default function HomePage() {
       if (assigned.length > 0) return assigned;
     }
     if (dynamicProjects && Array.isArray(dynamicProjects) && dynamicProjects.length > 0) {
-      const featured = dynamicProjects.filter((p) => p.featured === true);
-      return (featured.length > 0 ? featured : dynamicProjects).slice(0, 3);
+      const targetStatuses = ['completed', 'ongoing', 'upcoming'];
+      const picked = [];
+      const seenIds = new Set();
+      const getProjKey = (p) => p.id || p._id || p.slug;
+      const getStatus = (p) => (p.status || 'ongoing').toLowerCase().trim();
+
+      for (const status of targetStatuses) {
+        const match =
+          dynamicProjects.find((p) => getStatus(p) === status && p.featured === true) ||
+          dynamicProjects.find((p) => getStatus(p) === status);
+        if (match && !seenIds.has(getProjKey(match))) {
+          picked.push(match);
+          seenIds.add(getProjKey(match));
+        }
+      }
+
+      // Include any extra statuses beyond the 3 defaults if present
+      for (const p of dynamicProjects) {
+        const status = getStatus(p);
+        if (!targetStatuses.includes(status) && !picked.some((x) => getStatus(x) === status)) {
+          picked.push(p);
+          seenIds.add(getProjKey(p));
+        }
+      }
+
+      // If fewer than 3 projects matched (e.g. a status has no projects yet), fill up to 3
+      if (picked.length < 3) {
+        const pool = [
+          ...dynamicProjects.filter((p) => p.featured === true),
+          ...dynamicProjects,
+        ];
+        for (const p of pool) {
+          if (picked.length >= 3) break;
+          const key = getProjKey(p);
+          if (!seenIds.has(key)) {
+            picked.push(p);
+            seenIds.add(key);
+          }
+        }
+      }
+
+      return picked;
     }
     return [];
   }, [projectsSec.assignedAssetIds, dynamicAssets, dynamicProjects]);
