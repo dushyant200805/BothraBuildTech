@@ -2712,6 +2712,75 @@ export default function PagesListPage() {
                                   </div>
                                 )}
 
+                                {/* Featured Projects Visible Statuses Filter */}
+                                {(rawType === 'featured_projects' || section.id === 'sec_home_projects' || section.id === 'sec_featured') && (() => {
+                                  const defaultStatuses = ['Completed', 'Ongoing', 'Upcoming'];
+                                  const currentStatuses = Array.isArray(data.visibleStatuses)
+                                    ? data.visibleStatuses
+                                    : defaultStatuses;
+                                  const allStatusOptions = Array.from(
+                                    new Set([...defaultStatuses, ...currentStatuses])
+                                  );
+                                  const toggleStatus = (statusLabel) => {
+                                    const exists = currentStatuses.some(
+                                      (s) => String(s).toLowerCase() === statusLabel.toLowerCase()
+                                    );
+                                    const next = exists
+                                      ? currentStatuses.filter(
+                                          (s) => String(s).toLowerCase() !== statusLabel.toLowerCase()
+                                        )
+                                      : [...currentStatuses, statusLabel];
+                                    handleSectionFieldChange(idx, 'visibleStatuses', next);
+                                  };
+                                  return (
+                                    <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80 space-y-2.5">
+                                      <div className="flex items-center justify-between gap-2">
+                                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                          Visible Project Statuses (1 Card Per Status)
+                                        </label>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleSectionFieldChange(idx, 'visibleStatuses', defaultStatuses)}
+                                          className="text-[11px] font-semibold text-indigo-600 dark:text-amber-400 hover:underline"
+                                        >
+                                          Select All
+                                        </button>
+                                      </div>
+                                      <div className="flex flex-wrap gap-2">
+                                        {allStatusOptions.map((statusLabel) => {
+                                          const active = currentStatuses.some(
+                                            (s) => String(s).toLowerCase() === statusLabel.toLowerCase()
+                                          );
+                                          return (
+                                            <button
+                                              key={statusLabel}
+                                              type="button"
+                                              onClick={() => toggleStatus(statusLabel)}
+                                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                                                active
+                                                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                                                  : 'bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                                              }`}
+                                            >
+                                              <span
+                                                className={`w-2 h-2 rounded-full ${
+                                                  active ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600'
+                                                }`}
+                                              />
+                                              <span>{statusLabel}</span>
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                        {currentStatuses.length > 0
+                                          ? `Showing 1 project card each for: ${currentStatuses.join(', ')}.`
+                                          : 'No statuses selected — no project cards will appear in this section.'}
+                                      </p>
+                                    </div>
+                                  );
+                                })()}
+
                                 {/* Logo Showcase & Partner Logos Customizer */}
                                 {(rawType === 'logo_showcase' || rawType === 'logos' || Array.isArray(data.logos)) && (
                                   <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80 space-y-4">

@@ -197,10 +197,25 @@ export default function HomePage() {
           return null;
         })
         .filter(Boolean);
-      if (assigned.length > 0) return assigned;
+      const hasExplicitStatuses = Array.isArray(projectsSec.visibleStatuses);
+      const allowedStatusSet = hasExplicitStatuses
+        ? new Set(projectsSec.visibleStatuses.map((s) => String(s).toLowerCase().trim()).filter(Boolean))
+        : null;
+      const filteredAssigned = allowedStatusSet
+        ? assigned.filter((p) => allowedStatusSet.has((p.status || 'ongoing').toLowerCase().trim()))
+        : assigned;
+      if (filteredAssigned.length > 0 || (hasExplicitStatuses && allowedStatusSet.size === 0)) {
+        return filteredAssigned;
+      }
     }
     if (dynamicProjects && Array.isArray(dynamicProjects) && dynamicProjects.length > 0) {
-      const targetStatuses = ['completed', 'ongoing', 'upcoming'];
+      const hasExplicitStatuses = Array.isArray(projectsSec.visibleStatuses);
+      const targetStatuses = hasExplicitStatuses
+        ? projectsSec.visibleStatuses.map((s) => String(s).toLowerCase().trim()).filter(Boolean)
+        : ['completed', 'ongoing', 'upcoming'];
+      if (hasExplicitStatuses && targetStatuses.length === 0) {
+        return [];
+      }
       const picked = [];
       const seenIds = new Set();
       const getProjKey = (p) => p.id || p._id || p.slug;
@@ -216,27 +231,29 @@ export default function HomePage() {
         }
       }
 
-      // Include any extra statuses beyond the 3 defaults if present
-      for (const p of dynamicProjects) {
-        const status = getStatus(p);
-        if (!targetStatuses.includes(status) && !picked.some((x) => getStatus(x) === status)) {
-          picked.push(p);
-          seenIds.add(getProjKey(p));
-        }
-      }
-
-      // If fewer than 3 projects matched (e.g. a status has no projects yet), fill up to 3
-      if (picked.length < 3) {
-        const pool = [
-          ...dynamicProjects.filter((p) => p.featured === true),
-          ...dynamicProjects,
-        ];
-        for (const p of pool) {
-          if (picked.length >= 3) break;
-          const key = getProjKey(p);
-          if (!seenIds.has(key)) {
+      if (!hasExplicitStatuses) {
+        // Include any extra statuses beyond the 3 defaults if present
+        for (const p of dynamicProjects) {
+          const status = getStatus(p);
+          if (!targetStatuses.includes(status) && !picked.some((x) => getStatus(x) === status)) {
             picked.push(p);
-            seenIds.add(key);
+            seenIds.add(getProjKey(p));
+          }
+        }
+
+        // If fewer than 3 projects matched (e.g. a status has no projects yet), fill up to 3
+        if (picked.length < 3) {
+          const pool = [
+            ...dynamicProjects.filter((p) => p.featured === true),
+            ...dynamicProjects,
+          ];
+          for (const p of pool) {
+            if (picked.length >= 3) break;
+            const key = getProjKey(p);
+            if (!seenIds.has(key)) {
+              picked.push(p);
+              seenIds.add(key);
+            }
           }
         }
       }
@@ -244,7 +261,7 @@ export default function HomePage() {
       return picked;
     }
     return [];
-  }, [projectsSec.assignedAssetIds, dynamicAssets, dynamicProjects]);
+  }, [projectsSec.assignedAssetIds, projectsSec.visibleStatuses, dynamicAssets, dynamicProjects]);
 
   // Active FAQs
   const activeFaqs = useMemo(() => {
