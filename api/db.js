@@ -115,10 +115,9 @@ export async function hasPostgresStore() {
   return queryWithRetry(async () => {
     await ensureTable(pool);
     const { rows } = await pool.query(
-      "SELECT (data ? 'users') AS ready FROM cms_store WHERE id = $1",
-      ['default']
+      "SELECT id FROM cms_store WHERE id = 'col:users' OR (id = 'default' AND (data ? 'users')) LIMIT 1"
     );
-    return Boolean(rows[0]?.ready);
+    return rows.length > 0;
   });
 }
 
@@ -134,8 +133,21 @@ export async function getPostgresStore() {
   if (inFlightStore) return inFlightStore;
   inFlightStore = queryWithRetry(async () => {
     await ensureTable(pool);
-    const { rows } = await pool.query('SELECT data FROM cms_store WHERE id = $1', ['default']);
-    const val = rows[0]?.data || null;
+    const { rows } = await pool.query(
+      "SELECT id, data FROM cms_store WHERE id = 'default' OR id LIKE 'col:%'"
+    );
+    const defaultRow = rows.find((r) => r.id === 'default');
+    const merged = defaultRow?.data ? { ...defaultRow.data } : null;
+    const colRows = rows.filter((r) => r.id.startsWith('col:'));
+    if (!merged && colRows.length === 0) {
+      storeCache.val = null;
+      storeCache.ts = Date.now();
+      return null;
+    }
+    const val = merged || {};
+    for (const r of colRows) {
+      val[r.id.slice(4)] = r.data;
+    }
     storeCache.val = val;
     storeCache.ts = Date.now();
     return val;
@@ -145,11 +157,8 @@ export async function getPostgresStore() {
   return inFlightStore;
 }
 
-// Read a single collection (e.g. 'projects') out of the store instead of the
-// whole JSONB blob. Postgres extracts the sub-document server-side via the `->`
-// path operator, so only that collection crosses the wire — much lighter than
-// getPostgresStore() when the request only needs one list. Returns the parsed
-// value (array/object) or null if the store row or key is absent.
+// Read a single collection from its dedicated `col:<key>` row (fast primary-key
+// lookup), falling back to the legacy `default` row only if not yet migrated.
 const collectionCache = new Map();
 const inFlightCollection = new Map();
 const COLLECTION_CACHE_TTL_MS = 5000;
@@ -166,8 +175,13 @@ export async function getPostgresCollection(key) {
   }
   const p = queryWithRetry(async () => {
     await ensureTable(pool);
-    const { rows } = await pool.query('SELECT data -> $2 AS col FROM cms_store WHERE id = $1', ['default', key]);
-    const val = rows[0]?.col ?? null;
+    const colId = `col:${key}`;
+    const { rows } = await pool.query('SELECT data FROM cms_store WHERE id = $1', [colId]);
+    let val = rows.length > 0 ? rows[0].data : null;
+    if (val === null) {
+      const legacy = await pool.query('SELECT data -> $2 AS col FROM cms_store WHERE id = $1', ['default', key]);
+      val = legacy.rows[0]?.col ?? null;
+    }
     collectionCache.set(key, { ts: Date.now(), val });
     return val;
   }).finally(() => {
@@ -203,13 +217,12 @@ export async function savePostgresCollection(key, items) {
   if (!pool) return false;
   try {
     await ensureTable(pool);
+    const colId = `col:${key}`;
     await pool.query(
       `INSERT INTO cms_store (id, data, updated_at)
-       VALUES ('default', jsonb_build_object($1::text, $2::jsonb), NOW())
-       ON CONFLICT (id) DO UPDATE
-         SET data = cms_store.data || jsonb_build_object($1::text, $2::jsonb),
-             updated_at = NOW()`,
-      [key, JSON.stringify(items)]
+       VALUES ($1, $2::jsonb, NOW())
+       ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
+      [colId, JSON.stringify(items)]
     );
     collectionCache.set(key, { ts: Date.now(), val: items });
     storeCache.val = null;

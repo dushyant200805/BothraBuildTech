@@ -2105,19 +2105,24 @@ app.post('/api/v1/admin/assets', authenticateAdmin, async (req, res) => {
       list.unshift(assetData);
       await setLocalItems('assets', list);
 
-      const verList = [...(await refreshLocalCollection('asset_versions'))];
-      verList.unshift({
-        id: `av_${newId}_1`,
-        assetId: newId,
-        assetType: payload.type,
-        versionNumber: 1,
-        snapshot: stripHeavySnapshotData(assetData),
-        changes: [{ field: 'Creation', changeType: 'created', newValue: assetData.title }],
-        summary: `Created ${payload.type} "${payload.title}"`,
-        author: req.user?.name || 'Administrator',
-        createdAt: new Date().toISOString(),
-      });
-      await setLocalItems('asset_versions', verList.slice(0, 60));
+      // Record lightweight asset version snapshot in the background without blocking the response
+      refreshLocalCollection('asset_versions')
+        .then((existingVers) => {
+          const verList = [...existingVers];
+          verList.unshift({
+            id: `av_${newId}_1`,
+            assetId: newId,
+            assetType: payload.type,
+            versionNumber: 1,
+            snapshot: stripHeavySnapshotData(assetData),
+            changes: [{ field: 'Creation', changeType: 'created', newValue: assetData.title }],
+            summary: `Created ${payload.type} "${payload.title}"`,
+            author: req.user?.name || 'Administrator',
+            createdAt: new Date().toISOString(),
+          });
+          return setLocalItems('asset_versions', verList.slice(0, 30));
+        })
+        .catch(() => {});
     }
 
     return res.status(201).json({ success: true, data: createdAsset, message: 'Asset created successfully' });
@@ -2220,21 +2225,26 @@ app.put('/api/v1/admin/assets/:id', authenticateAdmin, async (req, res) => {
     }
     await setLocalItems('assets', list);
 
-    const verList = [...(await refreshLocalCollection('asset_versions'))];
-    const prevVersions = verList.filter((v) => v.assetId === id);
-    const nextVer = prevVersions.length + 1;
-    verList.unshift({
-      id: `av_${id}_${nextVer}`,
-      assetId: id,
-      assetType: merged.type,
-      versionNumber: nextVer,
-      snapshot: stripHeavySnapshotData(merged),
-      changes: req.body.changes || [{ field: 'Content', changeType: 'modified', details: 'Updated asset parameters' }],
-      summary: req.body.summary || `Updated ${merged.type} "${merged.title}"`,
-      author: req.user?.name || 'Administrator',
-      createdAt: new Date().toISOString(),
-    });
-    await setLocalItems('asset_versions', verList.slice(0, 60));
+    // Record lightweight asset version snapshot in the background without blocking the response
+    refreshLocalCollection('asset_versions')
+      .then((existingVers) => {
+        const verList = [...existingVers];
+        const prevVersions = verList.filter((v) => v.assetId === id);
+        const nextVer = prevVersions.length + 1;
+        verList.unshift({
+          id: `av_${id}_${nextVer}`,
+          assetId: id,
+          assetType: merged.type,
+          versionNumber: nextVer,
+          snapshot: stripHeavySnapshotData(merged),
+          changes: req.body.changes || [{ field: 'Content', changeType: 'modified', details: 'Updated asset parameters' }],
+          summary: req.body.summary || `Updated ${merged.type} "${merged.title}"`,
+          author: req.user?.name || 'Administrator',
+          createdAt: new Date().toISOString(),
+        });
+        return setLocalItems('asset_versions', verList.slice(0, 30));
+      })
+      .catch(() => {});
 
     return res.json({ success: true, data: merged, message: 'Asset updated successfully' });
   } catch (err) {
