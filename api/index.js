@@ -2555,18 +2555,30 @@ app.get('/api/v1/public/settings/image', async (req, res) => {
   }
 });
 
+const publicSettingsCache = { ts: 0, data: null };
+const PUBLIC_SETTINGS_TTL_MS = 30000;
+
 app.get('/api/v1/public/settings', async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    if (publicSettingsCache.data && Date.now() - publicSettingsCache.ts < PUBLIC_SETTINGS_TTL_MS) {
+      return res.json({ success: true, data: publicSettingsCache.data });
+    }
     if (isPostgresConfigured()) {
       const siteSettings = await getPostgresCollection('site_settings');
       if (siteSettings && !Array.isArray(siteSettings)) {
-        return res.json({ success: true, data: rewriteSettingsImages(siteSettings) });
+        const rewritten = rewriteSettingsImages(siteSettings);
+        publicSettingsCache.data = rewritten;
+        publicSettingsCache.ts = Date.now();
+        return res.json({ success: true, data: rewritten });
       }
     }
     const stored = getLocalItems('site_settings');
     const data = stored && !Array.isArray(stored) ? stored : {};
-    return res.json({ success: true, data: rewriteSettingsImages(data) });
+    const rewritten = rewriteSettingsImages(data);
+    publicSettingsCache.data = rewritten;
+    publicSettingsCache.ts = Date.now();
+    return res.json({ success: true, data: rewritten });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -2603,6 +2615,8 @@ app.put('/api/v1/admin/settings', authenticateAdmin, async (req, res) => {
         : existing.site_branding,
     };
     await setLocalItems('site_settings', updated);
+    publicSettingsCache.data = null;
+    publicSettingsCache.ts = 0;
     return res.json({ success: true, data: updated, message: 'Settings saved to database' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

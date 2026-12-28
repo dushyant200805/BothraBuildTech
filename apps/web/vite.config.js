@@ -29,6 +29,9 @@ export default defineConfig({
             if (id.includes('lucide-react')) {
               return 'vendor-icons';
             }
+            if (id.includes('gsap') || id.includes('lenis') || id.includes('@splidejs')) {
+              return 'vendor-anim';
+            }
           }
         },
       },

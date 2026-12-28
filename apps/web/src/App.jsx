@@ -8,12 +8,12 @@ import HomePage from './pages/HomePage.jsx'
 import AboutPage from './pages/AboutPage.jsx'
 import FoundersPage from './pages/FoundersPage.jsx'
 import ProjectsPage from './pages/ProjectsPage.jsx'
-import ProjectDetailPage from './pages/ProjectDetailPage.jsx'
 import BusinessesPage from './pages/BusinessesPage.jsx'
 import ContactPage from './pages/ContactPage.jsx'
-import LegalPage from './pages/LegalPage.jsx'
-import NotFoundPage from './pages/not-found/NotFoundPage.jsx'
 
+const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage.jsx'))
+const LegalPage = lazy(() => import('./pages/LegalPage.jsx'))
+const NotFoundPage = lazy(() => import('./pages/not-found/NotFoundPage.jsx'))
 const DynamicCmsPage = lazy(() => import('./pages/system/DynamicCmsPage.jsx'))
 const DraftPreviewPage = lazy(() => import('./pages/system/DraftPreviewPage.jsx'))
 
