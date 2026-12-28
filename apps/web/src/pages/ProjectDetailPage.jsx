@@ -82,23 +82,40 @@ export default function ProjectDetailPage() {
   const brochureFileName = project?.brochureFileName || ''
   const hasBrochure = Boolean(brochureFile) || brochurePages.length > 0
   const mapAddress = project?.locationAddress || project?.location || ''
-  const rawGoogleMap = (project?.googleMapUrl || '').trim()
+  const rawMapInput = (project?.googleMapUrl || '').trim()
+  const iframeSrcMatch = rawMapInput.match(/<iframe[^>]+src=["']([^"']+)["']/i)
+  const rawGoogleMap = iframeSrcMatch ? iframeSrcMatch[1].trim() : rawMapInput
+  const isEmbedMapUrl = rawGoogleMap.includes('/maps/embed') || /[?&]output=embed\b/i.test(rawGoogleMap)
   const coordsMatch = rawGoogleMap.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)
-  const mapEmbedSrc = rawGoogleMap.includes('/maps/embed')
+  const queryParamMatch = rawGoogleMap.match(/[?&](?:q|query)=([^&]+)/i)
+  const pbCoordsMatch = rawGoogleMap.match(/!2d(-?\d+(?:\.\d+)?)!3d(-?\d+(?:\.\d+)?)/)
+  const fallbackCoords =
+    project?.latitude && project?.longitude ? `${project.latitude},${project.longitude}` : ''
+
+  const mapEmbedSrc = isEmbedMapUrl
     ? rawGoogleMap
     : coordsMatch
       ? `https://maps.google.com/maps?q=${coordsMatch[1]},${coordsMatch[2]}&t=&z=15&ie=UTF8&iwloc=&output=embed`
       : mapAddress
         ? `https://maps.google.com/maps?q=${encodeURIComponent(mapAddress)}&t=&z=14&ie=UTF8&iwloc=&output=embed`
-        : ''
-  // Where a click on the map should take the user: the real Google Maps page for this location
-  const mapLinkUrl = rawGoogleMap && !rawGoogleMap.includes('/maps/embed')
+        : fallbackCoords
+          ? `https://maps.google.com/maps?q=${fallbackCoords}&t=&z=15&ie=UTF8&iwloc=&output=embed`
+          : ''
+
+  // Where a click on the map should take the user: never open an embed URL directly in a new tab
+  const mapLinkUrl = rawGoogleMap && !isEmbedMapUrl
     ? rawGoogleMap
     : coordsMatch
       ? `https://www.google.com/maps/search/?api=1&query=${coordsMatch[1]},${coordsMatch[2]}`
-      : mapAddress
-        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapAddress)}`
-        : 'https://www.google.com/maps'
+      : queryParamMatch
+        ? `https://www.google.com/maps/search/?api=1&query=${queryParamMatch[1]}`
+        : pbCoordsMatch
+          ? `https://www.google.com/maps/search/?api=1&query=${pbCoordsMatch[2]},${pbCoordsMatch[1]}`
+          : mapAddress
+            ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapAddress)}`
+            : fallbackCoords
+              ? `https://www.google.com/maps/search/?api=1&query=${fallbackCoords}`
+              : 'https://www.google.com/maps'
 
   if (!project) {
     return (
