@@ -64,7 +64,7 @@ function getPgPool() {
   pgPool = global.pgPool = new Pool({
     connectionString,
     ssl: { rejectUnauthorized: false },
-    max: 2,
+    max: 8,
     connectionTimeoutMillis: 15000,
     idleTimeoutMillis: 30000,
     statement_timeout: 12000,

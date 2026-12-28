@@ -144,23 +144,40 @@ app.use(async (req, res, next) => {
     });
   }
   await initPromise;
-  // On serverless (Vercel), warm containers keep `localData` in memory across requests.
-  // Always reload fresh data from Supabase Postgres for admin GET requests so refreshing
-  // the admin panel never shows stale data from another container instance.
-  if (
-    isPostgresConfigured() &&
-    req.method === 'GET' &&
-    req.path.startsWith('/api/v1/admin/')
-  ) {
-    try {
-      const fresh = await getPostgresStore();
-      if (fresh) localData = fresh;
-    } catch (err) {
-      console.error('Postgres refresh error:', err.message);
-    }
-  }
   next();
 });
+
+// Fetch only the requested collection from Postgres (instead of the whole cms_store blob)
+// so admin reads and writes never download unrelated multi-MB collections.
+async function refreshLocalCollection(key) {
+  if (isPostgresConfigured()) {
+    const col = await getPostgresCollection(key);
+    if (col !== null && col !== undefined) {
+      if (!localData) localData = {};
+      localData[key] = col;
+    }
+  }
+  return getLocalItems(key) || [];
+}
+
+// Strip heavy inline base64 payloads from version snapshots so cms_store stays small & fast.
+function stripHeavySnapshotData(val, depth = 0) {
+  if (!val || depth > 8) return val;
+  if (typeof val === 'string') {
+    return val.startsWith('data:') && val.length > 2000 ? '[omitted-base64]' : val;
+  }
+  if (Array.isArray(val)) {
+    return val.map((item) => stripHeavySnapshotData(item, depth + 1));
+  }
+  if (typeof val === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(val)) {
+      out[k] = stripHeavySnapshotData(v, depth + 1);
+    }
+    return out;
+  }
+  return val;
+}
 
 // Helper for local data operations
 function getLocalItems(key) {
@@ -1140,13 +1157,20 @@ app.get('/api/v1/admin/dashboard', authenticateAdmin, async (req, res) => {
         recentInquiries: await InquiryMod.find().sort({ createdAt: -1 }).limit(5),
       };
     } else {
+      const [projects, reviews, blogs, inquiries, pages] = await Promise.all([
+        refreshLocalCollection('projects'),
+        refreshLocalCollection('reviews'),
+        refreshLocalCollection('blogs'),
+        refreshLocalCollection('inquiries'),
+        refreshLocalCollection('pages'),
+      ]);
       stats = {
-        projectsCount: getLocalItems('projects').length,
-        reviewsCount: getLocalItems('reviews').length,
-        blogsCount: getLocalItems('blogs').length,
-        inquiriesCount: getLocalItems('inquiries').length,
-        pagesCount: getLocalItems('pages').length,
-        recentInquiries: getLocalItems('inquiries').slice(0, 5),
+        projectsCount: projects.length,
+        reviewsCount: reviews.length,
+        blogsCount: blogs.length,
+        inquiriesCount: inquiries.length,
+        pagesCount: pages.length,
+        recentInquiries: inquiries.slice(0, 5),
       };
     }
 
@@ -1407,7 +1431,7 @@ app.get('/api/v1/admin/media', authenticateAdmin, async (req, res) => {
     if (MediaMod) {
       dbItems = await MediaMod.find().sort({ createdAt: -1 }).lean();
     } else {
-      dbItems = getLocalItems('media');
+      dbItems = await refreshLocalCollection('media');
     }
 
     // Deduplicate and union-merge:
@@ -1492,13 +1516,10 @@ app.put('/api/v1/admin/media/:id', authenticateAdmin, async (req, res) => {
       if (!updated) return res.status(404).json({ success: false, message: 'Media asset not found' });
       return res.json({ success: true, data: stripCmsRecordForList('media')(updated), message: 'Media asset updated' });
     }
-    if (isPostgresConfigured()) {
-      const fresh = await getPostgresStore();
-      if (fresh) localData = fresh;
-    }
-    const existingLocal = (getLocalItems('media') || []).find((m) => m.id === id || m._id === id);
+    const mediaList = await refreshLocalCollection('media');
+    const existingLocal = mediaList.find((m) => m.id === id || m._id === id);
     const restoredLocal = restoreCmsRecord(body, existingLocal, 'media', existingLocal?.id || existingLocal?._id || id);
-    const list = (getLocalItems('media') || []).map((m) => (m.id === id || m._id === id ? { ...m, ...restoredLocal } : m));
+    const list = mediaList.map((m) => (m.id === id || m._id === id ? { ...m, ...restoredLocal } : m));
     await setLocalItems('media', list);
     const updatedItem = list.find((m) => m.id === id || m._id === id) || body;
     return res.json({ success: true, data: updatedItem, message: 'Media asset updated' });
@@ -1517,11 +1538,7 @@ app.delete('/api/v1/admin/media/:id', authenticateAdmin, async (req, res) => {
       const deleted = await MediaMod.findOneAndDelete(query);
       deletedUrl = deleted?.url || deleted?.file_url || '';
     } else {
-      if (isPostgresConfigured()) {
-        const fresh = await getPostgresStore();
-        if (fresh) localData = fresh;
-      }
-      const existingList = getLocalItems('media') || [];
+      const existingList = await refreshLocalCollection('media');
       const target = existingList.find((m) => m.id === id || m._id === id);
       deletedUrl = target?.url || target?.file_url || '';
       const list = existingList.filter((m) => m.id !== id && m._id !== id);
@@ -1550,7 +1567,7 @@ app.get('/api/v1/admin/pages', authenticateAdmin, async (req, res) => {
     const list = await PageMod.find().sort({ createdAt: -1 });
     return res.json({ success: true, data: list });
   }
-  return res.json({ success: true, data: getLocalItems('pages') });
+  return res.json({ success: true, data: await refreshLocalCollection('pages') });
 });
 
 app.get('/api/v1/admin/pages/:id', authenticateAdmin, async (req, res) => {
@@ -1561,7 +1578,8 @@ app.get('/api/v1/admin/pages/:id', authenticateAdmin, async (req, res) => {
     if (!page) return res.status(404).json({ success: false, message: 'Page not found' });
     return res.json({ success: true, data: page });
   }
-  const page = getLocalItems('pages').find((p) => p.id === id || p._id === id || p.slug === id);
+  const pagesList = await refreshLocalCollection('pages');
+  const page = pagesList.find((p) => p.id === id || p._id === id || p.slug === id);
   if (!page) return res.status(404).json({ success: false, message: 'Page not found' });
   return res.json({ success: true, data: page });
 });
@@ -1587,7 +1605,7 @@ app.post('/api/v1/admin/pages', authenticateAdmin, async (req, res) => {
       return res.status(201).json({ success: true, data: created, message: 'Page created successfully' });
     }
 
-    const list = getLocalItems('pages');
+    const list = [...(await refreshLocalCollection('pages'))];
     list.push(newPage);
     await setLocalItems('pages', list);
     return res.status(201).json({ success: true, data: newPage, message: 'Page created successfully' });
@@ -1666,7 +1684,7 @@ app.get('/api/v1/admin/pages/:id/versions', authenticateAdmin, async (req, res) 
       const versions = await VerMod.find({ pageId: id, status: { $ne: 'draft' } }).sort({ versionNumber: -1 }).limit(15);
       return res.json({ success: true, data: versions });
     }
-    const versions = (getLocalItems('versions') || [])
+    const versions = (await refreshLocalCollection('versions'))
       .filter((v) => v.pageId === id && v.status !== 'draft')
       .sort((a, b) => b.versionNumber - a.versionNumber)
       .slice(0, 15);
@@ -1686,12 +1704,13 @@ app.post('/api/v1/admin/pages/:id/versions', authenticateAdmin, async (req, res)
     }
     const VerMod = await getCollection('versions');
 
+    const existingVersions = await refreshLocalCollection('versions');
     let highestVer = 0;
     if (VerMod) {
       const latest = await VerMod.findOne({ pageId: id }).sort({ versionNumber: -1 });
       if (latest) highestVer = latest.versionNumber;
     } else {
-      const list = (getLocalItems('versions') || []).filter((v) => v.pageId === id);
+      const list = existingVersions.filter((v) => v.pageId === id);
       if (list.length > 0) highestVer = Math.max(...list.map((v) => v.versionNumber));
     }
 
@@ -1703,7 +1722,7 @@ app.post('/api/v1/admin/pages/:id/versions', authenticateAdmin, async (req, res)
       status: body.status || 'published',
       summary: body.summary || `Version ${highestVer + 1} update`,
       changes: body.changes || [],
-      snapshot: body.snapshot,
+      snapshot: stripHeavySnapshotData(body.snapshot),
       author: req.user?.name || 'Administrator',
       createdAt: new Date(),
     };
@@ -1713,8 +1732,7 @@ app.post('/api/v1/admin/pages/:id/versions', authenticateAdmin, async (req, res)
       return res.status(201).json({ success: true, data: created, message: 'Version snapshot saved' });
     }
 
-    const allVers = getLocalItems('versions') || [];
-    allVers.unshift(newVersion);
+    const allVers = [newVersion, ...existingVersions].slice(0, 60);
     await setLocalItems('versions', allVers);
     return res.status(201).json({ success: true, data: newVersion, message: 'Version snapshot saved' });
   } catch (err) {
@@ -1959,10 +1977,6 @@ app.put('/api/v1/admin/project-status-order', authenticateAdmin, async (req, res
       );
       return res.json({ success: true, data: order });
     }
-    if (isPostgresConfigured()) {
-      const fresh = await getPostgresStore();
-      if (fresh) localData = fresh;
-    }
     await setLocalItems('project_status_order', order);
     return res.json({ success: true, data: order });
   } catch (err) {
@@ -2087,27 +2101,23 @@ app.post('/api/v1/admin/assets', authenticateAdmin, async (req, res) => {
         });
       }
     } else {
-      if (isPostgresConfigured()) {
-        const fresh = await getPostgresStore();
-        if (fresh) localData = fresh;
-      }
-      const list = getLocalItems('assets') || [];
+      const list = [...(await refreshLocalCollection('assets'))];
       list.unshift(assetData);
       await setLocalItems('assets', list);
 
-      const verList = getLocalItems('asset_versions') || [];
+      const verList = [...(await refreshLocalCollection('asset_versions'))];
       verList.unshift({
         id: `av_${newId}_1`,
         assetId: newId,
         assetType: payload.type,
         versionNumber: 1,
-        snapshot: assetData,
+        snapshot: stripHeavySnapshotData(assetData),
         changes: [{ field: 'Creation', changeType: 'created', newValue: assetData.title }],
         summary: `Created ${payload.type} "${payload.title}"`,
         author: req.user?.name || 'Administrator',
         createdAt: new Date().toISOString(),
       });
-      await setLocalItems('asset_versions', verList);
+      await setLocalItems('asset_versions', verList.slice(0, 60));
     }
 
     return res.status(201).json({ success: true, data: createdAsset, message: 'Asset created successfully' });
@@ -2139,11 +2149,7 @@ app.put('/api/v1/admin/assets/reorder', authenticateAdmin, async (req, res) => {
       return res.json({ success: true, message: 'Assets reordered successfully' });
     }
 
-    if (isPostgresConfigured()) {
-      const fresh = await getPostgresStore();
-      if (fresh) localData = fresh;
-    }
-    const list = getLocalItems('assets') || [];
+    const list = await refreshLocalCollection('assets');
     const now = new Date().toISOString();
     const updatedList = list.map((a) => {
       const key = String(a.id || a._id || '');
@@ -2201,11 +2207,7 @@ app.put('/api/v1/admin/assets/:id', authenticateAdmin, async (req, res) => {
       return res.json({ success: true, data: updated, message: 'Asset updated successfully' });
     }
 
-    if (isPostgresConfigured()) {
-      const fresh = await getPostgresStore();
-      if (fresh) localData = fresh;
-    }
-    const list = getLocalItems('assets') || [];
+    const list = [...(await refreshLocalCollection('assets'))];
     const idx = list.findIndex((a) => a.id === id || a._id === id);
     let merged;
     if (idx === -1) {
@@ -2218,7 +2220,7 @@ app.put('/api/v1/admin/assets/:id', authenticateAdmin, async (req, res) => {
     }
     await setLocalItems('assets', list);
 
-    const verList = getLocalItems('asset_versions') || [];
+    const verList = [...(await refreshLocalCollection('asset_versions'))];
     const prevVersions = verList.filter((v) => v.assetId === id);
     const nextVer = prevVersions.length + 1;
     verList.unshift({
@@ -2226,13 +2228,13 @@ app.put('/api/v1/admin/assets/:id', authenticateAdmin, async (req, res) => {
       assetId: id,
       assetType: merged.type,
       versionNumber: nextVer,
-      snapshot: merged,
+      snapshot: stripHeavySnapshotData(merged),
       changes: req.body.changes || [{ field: 'Content', changeType: 'modified', details: 'Updated asset parameters' }],
       summary: req.body.summary || `Updated ${merged.type} "${merged.title}"`,
       author: req.user?.name || 'Administrator',
       createdAt: new Date().toISOString(),
     });
-    await setLocalItems('asset_versions', verList);
+    await setLocalItems('asset_versions', verList.slice(0, 60));
 
     return res.json({ success: true, data: merged, message: 'Asset updated successfully' });
   } catch (err) {
@@ -2292,11 +2294,7 @@ app.delete('/api/v1/admin/assets/:id', authenticateAdmin, async (req, res) => {
       return res.json({ success: true, message: 'Asset deleted permanently' });
     }
 
-    if (isPostgresConfigured()) {
-      const fresh = await getPostgresStore();
-      if (fresh) localData = fresh;
-    }
-    let list = getLocalItems('assets') || [];
+    let list = await refreshLocalCollection('assets');
     list = list.filter((a) => a.id !== id && a._id !== id);
     await setLocalItems('assets', list);
     return res.json({ success: true, message: 'Asset deleted permanently' });
@@ -2315,7 +2313,7 @@ app.get('/api/v1/admin/assets/:id/versions', authenticateAdmin, async (req, res)
       return res.json({ success: true, data: list });
     }
 
-    const list = getLocalItems('asset_versions') || [];
+    const list = await refreshLocalCollection('asset_versions');
     const filtered = list.filter((v) => v.assetId === id);
     filtered.sort((a, b) => (b.versionNumber || 0) - (a.versionNumber || 0));
     return res.json({ success: true, data: filtered });
@@ -2402,7 +2400,7 @@ app.get('/api/v1/admin/inquiries', authenticateAdmin, async (req, res) => {
     if (InquiryMod) {
       list = await InquiryMod.find().sort({ createdAt: -1 });
     } else {
-      list = getLocalItems('inquiries') || [];
+      list = await refreshLocalCollection('inquiries');
     }
 
     const { status, search } = req.query;
@@ -2733,7 +2731,7 @@ app.post('/api/v1/admin/navigation-menus', authenticateAdmin, async (req, res) =
       return res.status(201).json({ success: true, data: doc, message: 'Menu created' });
     }
 
-    const list = getLocalItems('navigationMenus');
+    const list = [...(await refreshLocalCollection('navigationMenus'))];
     list.push(newMenu);
     await setLocalItems('navigationMenus', list);
     return res.status(201).json({ success: true, data: newMenu, message: 'Menu created' });
