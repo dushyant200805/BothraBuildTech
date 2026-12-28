@@ -288,6 +288,16 @@ export default function HomePage() {
         }}
         aria-hidden="true"
       >
+        {heroBgUrl && (
+          <img
+            src={heroBgUrl}
+            alt=""
+            fetchPriority="high"
+            decoding="async"
+            aria-hidden="true"
+            style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }}
+          />
+        )}
         <div
           className="home-hero__bg-image"
           style={{ backgroundImage: `url(${heroBgUrl})` }}

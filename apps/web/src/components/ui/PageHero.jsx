@@ -96,6 +96,16 @@ export default function PageHero({
         }}
         aria-hidden="true"
       >
+        {resolvedImage && (
+          <img
+            src={resolvedImage}
+            alt=""
+            fetchPriority="high"
+            decoding="async"
+            aria-hidden="true"
+            style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }}
+          />
+        )}
         <div
           className="page-hero__bg-image"
           style={resolvedImage ? { backgroundImage: `url(${resolvedImage})` } : undefined}
