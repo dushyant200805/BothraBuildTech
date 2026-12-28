@@ -1151,6 +1151,7 @@ export default function PagesListPage() {
     e.preventDefault();
     if (!founderForm.name.trim()) return;
     setFounderForm((prev) => ({ ...prev, saving: true }));
+    const founderOrderCount = allAssets.filter((a) => a.type === 'founder').length;
     const payload = {
       type: 'founder',
       title: founderForm.name.trim(),
@@ -1158,6 +1159,7 @@ export default function PagesListPage() {
       description: founderForm.biography.trim(),
       image: founderForm.image.trim() || '/owner-1.jpg',
       isActive: true,
+      ...(founderForm.id ? {} : { order: founderOrderCount + 1 }),
       data: {
         role: founderForm.role.trim(),
         designation: founderForm.role.trim(),
@@ -1191,6 +1193,43 @@ export default function PagesListPage() {
       setTimeout(() => setStatusMessage(null), 3000);
     } catch {
       setStatusMessage({ type: 'error', text: 'Failed to delete founder.' });
+    }
+  };
+
+  const handleReorderFounder = async (founderId, targetPosition) => {
+    const founders = allAssets
+      .filter((a) => a.type === 'founder')
+      .sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
+    const currentIndex = founders.findIndex((f) => f.id === founderId);
+    const nextIndex = Math.max(0, Math.min(founders.length - 1, Number(targetPosition) - 1));
+    if (currentIndex === -1 || currentIndex === nextIndex) return;
+
+    const reordered = [...founders];
+    const [moved] = reordered.splice(currentIndex, 1);
+    reordered.splice(nextIndex, 0, moved);
+
+    const updatedOrderMap = new Map();
+    const changedFounders = [];
+    reordered.forEach((f, idx) => {
+      const newOrder = idx + 1;
+      updatedOrderMap.set(f.id, newOrder);
+      if (f.order !== newOrder) {
+        changedFounders.push({ id: f.id, order: newOrder });
+      }
+    });
+
+    setAllAssets((prev) =>
+      prev.map((a) => (updatedOrderMap.has(a.id) ? { ...a, order: updatedOrderMap.get(a.id) } : a))
+    );
+
+    try {
+      await Promise.all(
+        changedFounders.map((item) => assetsService.updateAsset(item.id, { order: item.order }))
+      );
+      setStatusMessage({ type: 'success', text: 'Founder display order updated.' });
+      setTimeout(() => setStatusMessage(null), 2500);
+    } catch {
+      setStatusMessage({ type: 'error', text: 'Failed to save founder order.' });
     }
   };
 
@@ -1564,48 +1603,76 @@ export default function PagesListPage() {
                     )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {allAssets.filter((a) => a.type === 'founder').map((f) => (
-                        <div key={f.id} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col">
-                          <div className="relative h-44 bg-slate-100 dark:bg-slate-800">
-                            <img src={resolveImageUrl(f.image || '/owner-1.jpg')} alt={f.title} className="w-full h-full object-cover object-top" />
-                            {(f.subtitle || f.data?.role || f.data?.designation) && (
-                              <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md bg-white text-slate-900 text-[11px] font-semibold shadow">
-                                {f.subtitle || f.data?.role || f.data?.designation}
+                      {(() => {
+                        const sortedFounders = allAssets
+                          .filter((a) => a.type === 'founder')
+                          .sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
+                        const formatOrdinal = (n) => {
+                          const s = ['th', 'st', 'nd', 'rd'];
+                          const v = n % 100;
+                          return n + (s[(v - 20) % 10] || s[v] || s[0]);
+                        };
+                        return sortedFounders.map((f, fIdx) => (
+                          <div key={f.id} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col">
+                            <div className="relative h-44 bg-slate-100 dark:bg-slate-800">
+                              <img src={resolveImageUrl(f.image || '/owner-1.jpg')} alt={f.title} className="w-full h-full object-cover object-top" />
+                              {(f.subtitle || f.data?.role || f.data?.designation) && (
+                                <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md bg-white text-slate-900 text-[11px] font-semibold shadow">
+                                  {f.subtitle || f.data?.role || f.data?.designation}
+                                </span>
+                              )}
+                              <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-slate-900/80 text-white text-[11px] font-bold shadow">
+                                #{fIdx + 1}
                               </span>
-                            )}
-                          </div>
-                          <div className="p-3.5 flex-1 flex flex-col justify-between gap-2">
-                            <div>
-                              <div className="text-sm font-bold text-slate-900 dark:text-white">{f.title}</div>
-                              <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-1">{f.description || f.data?.biography || ''}</p>
                             </div>
-                            <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                              <button
-                                type="button"
-                                onClick={() => setFounderForm({
-                                  open: true,
-                                  id: f.id,
-                                  name: f.title || '',
-                                  role: f.subtitle || f.data?.role || f.data?.designation || '',
-                                  biography: f.description || f.data?.biography || '',
-                                  image: f.image || '/owner-1.jpg',
-                                  saving: false,
-                                })}
-                                className="text-xs font-semibold text-blue-600 hover:underline"
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteFounder(f.id)}
-                                className="text-xs font-semibold text-rose-600 hover:underline ml-auto"
-                              >
-                                Delete
-                              </button>
+                            <div className="p-3.5 flex-1 flex flex-col justify-between gap-2">
+                              <div>
+                                <div className="text-sm font-bold text-slate-900 dark:text-white">{f.title}</div>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-1">{f.description || f.data?.biography || ''}</p>
+                              </div>
+                              <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                <button
+                                  type="button"
+                                  onClick={() => setFounderForm({
+                                    open: true,
+                                    id: f.id,
+                                    name: f.title || '',
+                                    role: f.subtitle || f.data?.role || f.data?.designation || '',
+                                    biography: f.description || f.data?.biography || '',
+                                    image: f.image || '/owner-1.jpg',
+                                    saving: false,
+                                  })}
+                                  className="text-xs font-semibold text-blue-600 hover:underline"
+                                >
+                                  Edit
+                                </button>
+                                <label className="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                  <span>Order:</span>
+                                  <select
+                                    aria-label={`Display order for ${f.title}`}
+                                    value={fIdx + 1}
+                                    onChange={(e) => handleReorderFounder(f.id, e.target.value)}
+                                    className="px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-semibold text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500"
+                                  >
+                                    {sortedFounders.map((_, posIdx) => (
+                                      <option key={posIdx + 1} value={posIdx + 1}>
+                                        {formatOrdinal(posIdx + 1)}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteFounder(f.id)}
+                                  className="text-xs font-semibold text-rose-600 hover:underline"
+                                >
+                                  Delete
+                                </button>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
+                        ));
+                      })()}
                     </div>
                   </div>
                 )}

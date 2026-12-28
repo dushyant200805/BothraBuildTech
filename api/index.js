@@ -806,7 +806,9 @@ app.get(['/api/v1/public/founders/:id/image', '/api/v1/founders/:id/image'], asy
       const rawAssets = isPostgresConfigured()
         ? (await getPostgresCollection('assets')) || getLocalItems('assets')
         : getLocalItems('assets');
-      const localFounderAssets = (Array.isArray(rawAssets) ? rawAssets : []).filter((a) => a.type === 'founder' && a.isActive !== false);
+      const localFounderAssets = (Array.isArray(rawAssets) ? rawAssets : [])
+        .filter((a) => a.type === 'founder' && a.isActive !== false)
+        .sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
       found = localFounderAssets.find((f) => String(f.id || f._id) === String(id));
     }
     if (!found) return res.status(404).end();
@@ -861,7 +863,9 @@ app.get(['/api/v1/public/founders', '/api/v1/founders'], async (req, res) => {
       const rawAssets = isPostgresConfigured()
         ? (await getPostgresCollection('assets')) || getLocalItems('assets')
         : getLocalItems('assets');
-      const localFounderAssets = (Array.isArray(rawAssets) ? rawAssets : []).filter((a) => a.type === 'founder' && a.isActive !== false);
+      const localFounderAssets = (Array.isArray(rawAssets) ? rawAssets : [])
+        .filter((a) => a.type === 'founder' && a.isActive !== false)
+        .sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
       if (localFounderAssets.length > 0) {
         return res.json({
           success: true,
