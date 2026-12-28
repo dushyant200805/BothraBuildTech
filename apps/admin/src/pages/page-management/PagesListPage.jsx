@@ -1223,10 +1223,8 @@ export default function PagesListPage() {
     );
 
     try {
-      await Promise.all(
-        changedFounders.map((item) => assetsService.updateAsset(item.id, { order: item.order }))
-      );
-      setStatusMessage({ type: 'success', text: 'Founder display order updated.' });
+      await assetsService.reorderAssets(changedFounders);
+      setStatusMessage({ type: 'success', text: 'Founder display order saved.' });
       setTimeout(() => setStatusMessage(null), 2500);
     } catch {
       setStatusMessage({ type: 'error', text: 'Failed to save founder order.' });

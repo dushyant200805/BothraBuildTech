@@ -808,7 +808,7 @@ app.get(['/api/v1/public/founders/:id/image', '/api/v1/founders/:id/image'], asy
         : getLocalItems('assets');
       const localFounderAssets = (Array.isArray(rawAssets) ? rawAssets : [])
         .filter((a) => a.type === 'founder' && a.isActive !== false)
-        .sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
+        .sort((a, b) => Number(a.order ?? 9999) - Number(b.order ?? 9999));
       found = localFounderAssets.find((f) => String(f.id || f._id) === String(id));
     }
     if (!found) return res.status(404).end();
@@ -865,7 +865,7 @@ app.get(['/api/v1/public/founders', '/api/v1/founders'], async (req, res) => {
         : getLocalItems('assets');
       const localFounderAssets = (Array.isArray(rawAssets) ? rawAssets : [])
         .filter((a) => a.type === 'founder' && a.isActive !== false)
-        .sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
+        .sort((a, b) => Number(a.order ?? 9999) - Number(b.order ?? 9999));
       if (localFounderAssets.length > 0) {
         return res.json({
           success: true,
@@ -2111,6 +2111,49 @@ app.post('/api/v1/admin/assets', authenticateAdmin, async (req, res) => {
     }
 
     return res.status(201).json({ success: true, data: createdAsset, message: 'Asset created successfully' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Batch reorder assets atomically (avoids read-modify-write races in Postgres cms_store)
+app.put('/api/v1/admin/assets/reorder', authenticateAdmin, async (req, res) => {
+  try {
+    const items = Array.isArray(req.body?.items) ? req.body.items : [];
+    if (items.length === 0) {
+      return res.json({ success: true, message: 'No order changes provided' });
+    }
+    const orderMap = new Map(
+      items
+        .filter((item) => item && item.id != null)
+        .map((item) => [String(item.id), Number(item.order)])
+    );
+
+    const AssetMod = await getCollection('assets');
+    if (AssetMod) {
+      await Promise.all(
+        Array.from(orderMap.entries()).map(([id, order]) =>
+          AssetMod.updateOne({ id }, { $set: { order, updatedAt: new Date() } })
+        )
+      );
+      return res.json({ success: true, message: 'Assets reordered successfully' });
+    }
+
+    if (isPostgresConfigured()) {
+      const fresh = await getPostgresStore();
+      if (fresh) localData = fresh;
+    }
+    const list = getLocalItems('assets') || [];
+    const now = new Date().toISOString();
+    const updatedList = list.map((a) => {
+      const key = String(a.id || a._id || '');
+      if (orderMap.has(key)) {
+        return { ...a, order: orderMap.get(key), updatedAt: now };
+      }
+      return a;
+    });
+    await setLocalItems('assets', updatedList);
+    return res.json({ success: true, message: 'Assets reordered successfully' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

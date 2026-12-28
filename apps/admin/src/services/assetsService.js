@@ -18,6 +18,10 @@ export const assetsService = {
     return apiClient.put(`/admin/assets/${id}`, data);
   },
 
+  reorderAssets: async (items) => {
+    return apiClient.put('/admin/assets/reorder', { items });
+  },
+
   deleteAsset: async (id) => {
     return apiClient.delete(`/admin/assets/${id}`);
   },
