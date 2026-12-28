@@ -752,11 +752,15 @@ body:has(.home-hero) .site-header.is-scrolled .icon-button:hover {
   justify-content: center;
   overflow: hidden;
   opacity: 1;
-  transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scale(1);
+  filter: blur(0px);
+  will-change: opacity, transform, filter;
+  transition: opacity 1.15s cubic-bezier(0.16, 1, 0.3, 1), transform 1.15s cubic-bezier(0.16, 1, 0.3, 1), filter 1.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .video-preloader.is-exiting {
   opacity: 0;
-  transform: scale(1.02);
+  transform: scale(1.015);
+  filter: blur(4px);
   pointer-events: none;
 }
 .video-preloader__video {

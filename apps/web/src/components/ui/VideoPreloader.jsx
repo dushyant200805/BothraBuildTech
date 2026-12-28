@@ -34,7 +34,7 @@ export default function VideoPreloader() {
     setInitialLoading(false);
     setTimeout(() => {
       setPhase('done');
-    }, 520);
+    }, 1180);
   }, [setInitialLoading]);
 
   useEffect(() => {
@@ -99,6 +99,12 @@ export default function VideoPreloader() {
           setVideoReady(true);
         }}
         onCanPlay={() => setVideoReady(true)}
+        onTimeUpdate={(e) => {
+          const v = e.currentTarget;
+          if (v.duration && v.duration - v.currentTime <= 0.5) {
+            finishPreloader();
+          }
+        }}
         onEnded={finishPreloader}
         onError={finishPreloader}
       />
