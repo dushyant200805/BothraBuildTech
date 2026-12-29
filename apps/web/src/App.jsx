@@ -3,7 +3,7 @@ import { BrowserRouter, Route, Routes, Navigate, useLocation } from 'react-route
 import { PageTransitionProvider } from './context/PageTransitionContext.jsx'
 import SiteLayout from './components/layout/SiteLayout.jsx'
 import ErrorBoundary from './components/common/ErrorBoundary.jsx'
-import VideoPreloader from './components/ui/VideoPreloader.jsx'
+import BothraLogoPreloader from './components/ui/BothraLogoPreloader.jsx'
 import HomePage from './pages/HomePage.jsx'
 import AboutPage from './pages/AboutPage.jsx'
 import FoundersPage from './pages/FoundersPage.jsx'
@@ -39,7 +39,7 @@ function App() {
   return (
     <BrowserRouter basename={basename}>
       <PageTransitionProvider>
-        <VideoPreloader />
+        <BothraLogoPreloader />
         <SiteLayout>
           <RouteErrorBoundary>
             <Suspense fallback={<div className="route-loader" aria-label="Loading page" />}>
