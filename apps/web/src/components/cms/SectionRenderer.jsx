@@ -20,6 +20,7 @@ import ContactInfoSection from './ContactInfoSection';
 import ContactFormSection from './ContactFormSection';
 import SpacerSection from './SpacerSection';
 import LogoShowcaseSection from './LogoShowcaseSection';
+import FamilyLegacyTimeline from '../sections/FamilyLegacyTimeline';
 
 const SECTION_COMPONENTS = {
   hero: HeroSection,
@@ -42,6 +43,7 @@ const SECTION_COMPONENTS = {
   contact_form: ContactFormSection,
   spacer: SpacerSection,
   logo_showcase: LogoShowcaseSection,
+  family_legacy: FamilyLegacyTimeline,
 };
 
 const TYPE_ALIASES = {

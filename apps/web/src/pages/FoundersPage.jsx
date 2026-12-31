@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero.jsx'
 import ParallaxRevealImage from '../components/ui/ParallaxRevealImage.jsx'
 import SectionRenderer from '../components/cms/SectionRenderer.jsx'
+import FamilyLegacyTimeline from '../components/sections/FamilyLegacyTimeline.jsx'
 import useReveal from '../animations/useReveal.js'
 import { resolveImageUrl } from '../utils/url.js'
 import { bgColorStyle } from '../utils/color.js'
@@ -13,6 +14,7 @@ const DEFAULT_FOUNDERS_SECTIONS = [
   { id: 'sec_fnd_hero', section_type: 'hero', is_enabled: true },
   { id: 'sec_fnd_talent', section_type: 'cta', is_enabled: true },
   { id: 'sec_fnd_grid', section_type: 'founders', is_enabled: true },
+  { id: 'sec_about_legacy', section_type: 'family_legacy', is_enabled: true },
   { id: 'sec_fnd_showcase', section_type: 'full_image', is_enabled: true },
 ]
 
@@ -335,6 +337,9 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
           </section>
         )
       }
+      case 'sec_about_legacy':
+      case 'family_legacy':
+        return <FamilyLegacyTimeline key={secId || 'sec_about_legacy'} section={section} />
       case 'sec_fnd_metrics':
       case 'statistics':
       case 'stats': {

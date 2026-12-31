@@ -32,6 +32,7 @@ import {
   ChevronRight,
   Boxes,
   Send,
+  GripVertical,
 } from 'lucide-react';
 import ImageFieldControl from '../../components/ui/ImageFieldControl';
 import pagesService from '../../services/pagesService';
@@ -350,6 +351,7 @@ export default function PagesListPage() {
 
   // Expanded section indices for accordion view
   const [expandedSections, setExpandedSections] = useState({ 0: true });
+  const [draggedLegacyIdx, setDraggedLegacyIdx] = useState(null);
 
   // Centralized Reusable Assets Cache & Section Assignment State
   const [allAssets, setAllAssets] = useState([]);
@@ -487,6 +489,7 @@ export default function PagesListPage() {
         if (p.id === 'pg_founders' || p.slug === 'founders') {
           const currentSecs = p.sections || [];
           const hasAnyAboutSec = currentSecs.some((s) => String(s.id || '').startsWith('sec_about_'));
+          let nextSections = currentSecs;
           if (!hasAnyAboutSec) {
             const sourceAboutSecs = [
               ...(aboutPageObj?.sections || []),
@@ -503,18 +506,69 @@ export default function PagesListPage() {
               return true;
             });
             if (extraAboutSections.length > 0) {
-              return {
-                ...p,
-                title: 'About Us',
-                sections: [...currentSecs, ...extraAboutSections].map((s, idx) => ({
-                  ...s,
-                  display_order: idx + 1,
-                  order: idx + 1,
-                })),
-              };
+              nextSections = [...currentSecs, ...extraAboutSections];
             }
           }
-          return { ...p, title: 'About Us' };
+          if (!nextSections.some((s) => s.id === 'sec_about_legacy' || s.section_type === 'family_legacy')) {
+            const legacySeedSection = {
+              id: 'sec_about_legacy',
+              section_type: 'family_legacy',
+              label: 'Our Family Legacy',
+              is_enabled: true,
+              section_data: {
+                subheading: 'About our history',
+                heading: 'Our Family Legacy',
+                description: 'A multi-generational journey of entrepreneurship, disciplined execution, and lasting value.',
+                entries: [
+                  {
+                    id: 'leg_1',
+                    period: '1985–1995',
+                    subtitle: 'Founding Roots',
+                    title: 'THE FOUNDATION',
+                    description:
+                      'Built on a legacy of entrepreneurship and disciplined craftsmanship in Jodhpur, laying the groundwork for long-term industrial and real-estate stewardship.',
+                  },
+                  {
+                    id: 'leg_2',
+                    period: '1996–2010',
+                    subtitle: 'Industrial Expansion',
+                    title: 'SCALING OPERATIONS',
+                    description:
+                      'Expanded manufacturing and operational capabilities across Rajasthan, establishing lasting standards in quality, supply chain reliability, and institutional governance.',
+                  },
+                  {
+                    id: 'leg_3',
+                    period: '2011–Present',
+                    subtitle: 'Next-Generation Vision',
+                    title: 'BOTHRA BUILDTECH',
+                    description:
+                      'Channeling decades of multi-generational enterprise experience into modern residential, commercial, and infrastructure developments built for enduring value.',
+                  },
+                ],
+              },
+              data: {},
+            };
+            legacySeedSection.data = { ...legacySeedSection.section_data };
+            const gridIdx = nextSections.findIndex((s) => s.id === 'sec_fnd_grid' || s.section_type === 'founders');
+            if (gridIdx !== -1) {
+              nextSections = [
+                ...nextSections.slice(0, gridIdx + 1),
+                legacySeedSection,
+                ...nextSections.slice(gridIdx + 1),
+              ];
+            } else {
+              nextSections = [...nextSections, legacySeedSection];
+            }
+          }
+          return {
+            ...p,
+            title: 'About Us',
+            sections: nextSections.map((s, idx) => ({
+              ...s,
+              display_order: idx + 1,
+              order: idx + 1,
+            })),
+          };
         }
         return p;
       });
@@ -1993,6 +2047,7 @@ export default function PagesListPage() {
                           sec_about_story: 'Our Story',
                           sec_about_vision: 'Vision & Mission',
                           sec_about_values: 'Core Values',
+                          sec_about_legacy: 'Our Family Legacy',
                           sec_about_founders_link: 'Founders Link CTA',
                           sec_founders_hero: 'Founders Hero Banner',
                           sec_fnd_hero: 'Founders Hero Banner',
@@ -2033,6 +2088,7 @@ export default function PagesListPage() {
                           full_image: 'Full-Width Image Showcase',
                           statistics: 'Key Metrics & Statistics',
                           gallery: 'Image Gallery',
+                          family_legacy: 'Our Family Legacy',
                         };
                         const resolvedSectionTitle =
                           data.heading ||
@@ -2047,9 +2103,12 @@ export default function PagesListPage() {
                           (activePage?.slug === 'contact' && idx === 1);
                         const isTestimonialsSec =
                           rawType === 'testimonials' || String(section.id || '').includes('testimonials');
+                        const isFamilyLegacySec =
+                          rawType === 'family_legacy' || section.id === 'sec_about_legacy';
                         const showImageField =
                           !isContactFormSec &&
                           !isTestimonialsSec &&
+                          !isFamilyLegacySec &&
                           (['hero', 'text_image', 'cta', 'full_image', 'gallery'].includes(rawType) || Boolean(currentImg));
                         const showButtonFields =
                           !isContactFormSec &&
@@ -2535,6 +2594,7 @@ export default function PagesListPage() {
                                   );
                                 })()}
 
+
                                 {/* Timeline / Process Steps (Plan, Build, Deliver) */}
                                 {(rawType === 'timeline' ||
                                   section.id === 'sec_process' ||
@@ -2618,6 +2678,249 @@ export default function PagesListPage() {
                                             />
                                           </div>
                                         ))}
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
+
+                                {/* Our Family Legacy Timeline Editor (Text-Only Alternating Spine) */}
+                                {(rawType === 'family_legacy' || section.id === 'sec_about_legacy') && (() => {
+                                  const defaultLegacyEntries = [
+                                    {
+                                      id: 'leg_1',
+                                      period: '1985–1995',
+                                      subtitle: 'Founding Roots',
+                                      title: 'THE FOUNDATION',
+                                      description:
+                                        'Built on a legacy of entrepreneurship and disciplined craftsmanship in Jodhpur, laying the groundwork for long-term industrial and real-estate stewardship.',
+                                    },
+                                    {
+                                      id: 'leg_2',
+                                      period: '1996–2010',
+                                      subtitle: 'Industrial Expansion',
+                                      title: 'SCALING OPERATIONS',
+                                      description:
+                                        'Expanded manufacturing and operational capabilities across Rajasthan, establishing lasting standards in quality, supply chain reliability, and institutional governance.',
+                                    },
+                                    {
+                                      id: 'leg_3',
+                                      period: '2011–Present',
+                                      subtitle: 'Next-Generation Vision',
+                                      title: 'BOTHRA BUILDTECH',
+                                      description:
+                                        'Channeling decades of multi-generational enterprise experience into modern residential, commercial, and infrastructure developments built for enduring value.',
+                                    },
+                                  ];
+                                  const entries = Array.isArray(data.entries) && data.entries.length > 0
+                                    ? data.entries
+                                    : defaultLegacyEntries;
+
+                                  const updateEntries = (nextEntries) => {
+                                    handleSectionFieldChange(idx, 'entries', nextEntries);
+                                  };
+
+                                  const moveEntry = (fromIdx, toIdx) => {
+                                    if (toIdx < 0 || toIdx >= entries.length || fromIdx === toIdx) return;
+                                    const next = [...entries];
+                                    const [moved] = next.splice(fromIdx, 1);
+                                    next.splice(toIdx, 0, moved);
+                                    updateEntries(next);
+                                  };
+
+                                  return (
+                                    <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800/60">
+                                      <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                          <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-amber-400">
+                                            Our Family Legacy Timeline (Text-Only)
+                                          </h4>
+                                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                            Drag &amp; drop cards or use Move Up / Move Down to reorder. Entries alternate Right / Left along the center spine on the live website.
+                                          </p>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            updateEntries([
+                                              ...entries,
+                                              {
+                                                id: `leg_${Date.now()}`,
+                                                period: '',
+                                                subtitle: '',
+                                                title: '',
+                                                description: '',
+                                              },
+                                            ])
+                                          }
+                                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs"
+                                        >
+                                          <Plus className="w-3.5 h-3.5" />
+                                          <span>Add Timeline Entry</span>
+                                        </button>
+                                      </div>
+
+                                      {/* Visual Alternating Center-Spine Timeline */}
+                                      <div className="relative py-4">
+                                        <div
+                                          className="hidden md:block absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-px bg-slate-200 dark:bg-slate-700"
+                                          aria-hidden="true"
+                                        />
+                                        <div className="space-y-5">
+                                          {entries.map((entry, eIdx) => {
+                                            const isRight = eIdx % 2 === 0;
+                                            const isDragging = draggedLegacyIdx === eIdx;
+                                            return (
+                                              <div
+                                                key={entry.id || eIdx}
+                                                draggable
+                                                onDragStart={() => setDraggedLegacyIdx(eIdx)}
+                                                onDragOver={(e) => e.preventDefault()}
+                                                onDrop={() => {
+                                                  if (draggedLegacyIdx !== null && draggedLegacyIdx !== eIdx) {
+                                                    moveEntry(draggedLegacyIdx, eIdx);
+                                                  }
+                                                  setDraggedLegacyIdx(null);
+                                                }}
+                                                onDragEnd={() => setDraggedLegacyIdx(null)}
+                                                className={`relative flex ${isRight ? 'md:justify-end' : 'md:justify-start'}`}
+                                              >
+                                                {/* Center Spine Dot */}
+                                                <span
+                                                  className="hidden md:block absolute top-5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-indigo-600 dark:bg-amber-400 ring-4 ring-white dark:ring-slate-900 z-10"
+                                                  aria-hidden="true"
+                                                />
+                                                <div
+                                                  className={`w-full md:w-[calc(50%-24px)] p-3.5 rounded-xl border transition-all ${
+                                                    isDragging
+                                                      ? 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/30 opacity-70'
+                                                      : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/40 hover:border-slate-300 dark:hover:border-slate-600'
+                                                  } space-y-2.5`}
+                                                >
+                                                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-slate-800">
+                                                    <div className="flex items-center gap-2">
+                                                      <span
+                                                        className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                                                        title="Drag to reorder"
+                                                      >
+                                                        <GripVertical className="w-4 h-4" />
+                                                      </span>
+                                                      <span className="text-[11px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                                        #{eIdx + 1}
+                                                      </span>
+                                                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                                        {isRight ? 'Right Side' : 'Left Side'}
+                                                      </span>
+                                                    </div>
+                                                    <div className="flex items-center gap-1">
+                                                      <button
+                                                        type="button"
+                                                        disabled={eIdx === 0}
+                                                        onClick={() => moveEntry(eIdx, eIdx - 1)}
+                                                        className="p-1 rounded text-slate-500 hover:text-indigo-600 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-30"
+                                                        title="Move Up"
+                                                      >
+                                                        <ChevronUp className="w-3.5 h-3.5" />
+                                                      </button>
+                                                      <button
+                                                        type="button"
+                                                        disabled={eIdx === entries.length - 1}
+                                                        onClick={() => moveEntry(eIdx, eIdx + 1)}
+                                                        className="p-1 rounded text-slate-500 hover:text-indigo-600 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-30"
+                                                        title="Move Down"
+                                                      >
+                                                        <ChevronDown className="w-3.5 h-3.5" />
+                                                      </button>
+                                                      <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                          const next = entries.filter((_, i) => i !== eIdx);
+                                                          updateEntries(next);
+                                                        }}
+                                                        className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-white dark:hover:bg-slate-800"
+                                                        title="Delete entry"
+                                                      >
+                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                      </button>
+                                                    </div>
+                                                  </div>
+
+                                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                                    <div>
+                                                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                                                        Year / Period
+                                                      </label>
+                                                      <input
+                                                        type="text"
+                                                        value={entry.period || ''}
+                                                        onChange={(e) => {
+                                                          const next = entries.map((item, i) =>
+                                                            i === eIdx ? { ...item, period: e.target.value } : item
+                                                          );
+                                                          updateEntries(next);
+                                                        }}
+                                                        className="w-full text-xs font-mono px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                                        placeholder="e.g. 1985–1995"
+                                                      />
+                                                    </div>
+                                                    <div>
+                                                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                                                        Subtitle (Eyebrow)
+                                                      </label>
+                                                      <input
+                                                        type="text"
+                                                        value={entry.subtitle || ''}
+                                                        onChange={(e) => {
+                                                          const next = entries.map((item, i) =>
+                                                            i === eIdx ? { ...item, subtitle: e.target.value } : item
+                                                          );
+                                                          updateEntries(next);
+                                                        }}
+                                                        className="w-full text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                                        placeholder="e.g. Founding Roots"
+                                                      />
+                                                    </div>
+                                                  </div>
+
+                                                  <div>
+                                                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                                                      Title
+                                                    </label>
+                                                    <input
+                                                      type="text"
+                                                      value={entry.title || ''}
+                                                      onChange={(e) => {
+                                                        const next = entries.map((item, i) =>
+                                                          i === eIdx ? { ...item, title: e.target.value } : item
+                                                        );
+                                                        updateEntries(next);
+                                                      }}
+                                                      className="w-full text-xs font-semibold px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                                                      placeholder="e.g. THE FOUNDATION"
+                                                    />
+                                                  </div>
+
+                                                  <div>
+                                                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                                                      Description (Text-Only)
+                                                    </label>
+                                                    <textarea
+                                                      rows={3}
+                                                      value={entry.description || ''}
+                                                      onChange={(e) => {
+                                                        const next = entries.map((item, i) =>
+                                                          i === eIdx ? { ...item, description: e.target.value } : item
+                                                        );
+                                                        updateEntries(next);
+                                                      }}
+                                                      className="w-full text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white resize-y outline-none focus:border-indigo-500"
+                                                      placeholder="Write milestone details..."
+                                                    />
+                                                  </div>
+                                                </div>
+                                              </div>
+                                            );
+                                          })}
+                                        </div>
                                       </div>
                                     </div>
                                   );
@@ -2710,6 +3013,7 @@ export default function PagesListPage() {
                                     </div>
                                   );
                                 })()}
+
 
                                 {/* Section Action Buttons */}
                                 {showButtonFields && (
