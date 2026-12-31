@@ -29,7 +29,7 @@ function findLocalCmsPage(pathOrSlug) {
   }
 }
 
-export function useCmsPage(pathOrSlug) {
+export function useCmsPage(pathOrSlug, { includeAssets = false, includeProjects = false } = {}) {
   const [cmsPage, setCmsPage] = useState(() => findLocalCmsPage(pathOrSlug));
 
   useEffect(() => {
@@ -172,13 +172,17 @@ export function useCmsPage(pathOrSlug) {
     }
 
     fetchFromApi();
-    fetchAssetsFromApi();
-    fetchProjectsFromApi();
+    if (includeAssets) {
+      fetchAssetsFromApi();
+    }
+    if (includeProjects) {
+      fetchProjectsFromApi();
+    }
 
     return () => {
       isMounted = false;
     };
-  }, [pathOrSlug]);
+  }, [pathOrSlug, includeAssets, includeProjects]);
 
   // Apply Document SEO automatically
   useEffect(() => {

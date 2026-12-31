@@ -53,7 +53,7 @@ export default function HomePage() {
     dynamicProjects,
     dynamicFaqs,
     dynamicAssets,
-  } = useCmsPage('/')
+  } = useCmsPage('/', { includeAssets: true, includeProjects: true })
 
   // Section 1: Hero
   const heroSec = getSectionData('sec_home_hero', {

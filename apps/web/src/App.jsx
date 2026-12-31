@@ -5,12 +5,12 @@ import SiteLayout from './components/layout/SiteLayout.jsx'
 import ErrorBoundary from './components/common/ErrorBoundary.jsx'
 import BothraLogoPreloader from './components/ui/BothraLogoPreloader.jsx'
 import HomePage from './pages/HomePage.jsx'
-import AboutPage from './pages/AboutPage.jsx'
-import FoundersPage from './pages/FoundersPage.jsx'
-import ProjectsPage from './pages/ProjectsPage.jsx'
-import BusinessesPage from './pages/BusinessesPage.jsx'
-import ContactPage from './pages/ContactPage.jsx'
 
+const AboutPage = lazy(() => import('./pages/AboutPage.jsx'))
+const FoundersPage = lazy(() => import('./pages/FoundersPage.jsx'))
+const ProjectsPage = lazy(() => import('./pages/ProjectsPage.jsx'))
+const BusinessesPage = lazy(() => import('./pages/BusinessesPage.jsx'))
+const ContactPage = lazy(() => import('./pages/ContactPage.jsx'))
 const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage.jsx'))
 const LegalPage = lazy(() => import('./pages/LegalPage.jsx'))
 const NotFoundPage = lazy(() => import('./pages/not-found/NotFoundPage.jsx'))
