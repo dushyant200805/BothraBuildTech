@@ -4445,15 +4445,15 @@ body:has(.home-hero) .site-header:not(.is-scrolled) .wordmark {
    Automatic Even / Odd Section Background Alternation (Positional)
    ========================================================================== */
 :root:not([data-theme="dark"]) main > section:not(.home-hero):not(.page-hero):not(.contact-band):not([style*="--section-bg-light"]) {
-  background-color: var(--bg-primary, #ffffff) !important;
+  background-color: var(--page-odd-bg-light, var(--bg-primary, #ffffff)) !important;
 }
 :root:not([data-theme="dark"]) main > section:nth-of-type(even):not(.home-hero):not(.page-hero):not(.contact-band):not([style*="--section-bg-light"]) {
-  background-color: var(--bg-secondary, #f7f6f2) !important;
+  background-color: var(--page-even-bg-light, var(--bg-secondary, #f7f6f2)) !important;
 }
 
 [data-theme="dark"] main > section:not(.home-hero):not(.page-hero):not(.contact-band):not([style*="--section-bg-dark"]) {
-  background-color: var(--bg-primary, #0b1120) !important;
+  background-color: var(--page-odd-bg-dark, var(--bg-primary, #0b1120)) !important;
 }
 [data-theme="dark"] main > section:nth-of-type(even):not(.home-hero):not(.page-hero):not(.contact-band):not([style*="--section-bg-dark"]) {
-  background-color: var(--bg-secondary, #131c31) !important;
+  background-color: var(--page-even-bg-dark, var(--bg-secondary, #131c31)) !important;
 }

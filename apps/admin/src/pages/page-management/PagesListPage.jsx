@@ -788,25 +788,14 @@ export default function PagesListPage() {
       const [moved] = sections.splice(fromIndex, 1);
       sections.splice(toIndex, 0, moved);
 
-      // Re-index positions and clear stale positional bg overrides so Even/Odd
-      // alternating section backgrounds automatically update to the new order.
-      const synced = sections.map((s, idx) => {
-        const nextSectionData = s.section_data ? { ...s.section_data } : {};
-        const nextData = s.data ? { ...s.data } : undefined;
-        delete nextSectionData.bgColor;
-        delete nextSectionData.backgroundTheme;
-        if (nextData) {
-          delete nextData.bgColor;
-          delete nextData.backgroundTheme;
-        }
-        return {
-          ...s,
-          display_order: idx + 1,
-          order: idx + 1,
-          section_data: nextSectionData,
-          ...(nextData ? { data: nextData } : {}),
-        };
-      });
+      // Re-index positions while preserving any explicit individual Section
+      // Background Color (Priority 1). Sections without an individual color
+      // automatically adopt the page's Even/Odd background color (Priority 2).
+      const synced = sections.map((s, idx) => ({
+        ...s,
+        display_order: idx + 1,
+        order: idx + 1,
+      }));
 
       return { ...prev, sections: synced };
     });
@@ -2042,6 +2031,93 @@ export default function PagesListPage() {
                     </button>
                 </div>
 
+                {/* Page-Level Even / Odd Section Background Colors (Priority 2) */}
+                <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/30 space-y-3">
+                  <div>
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                      Even &amp; Odd Section Background Colors
+                    </h4>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      Used automatically by position when a section&apos;s own Background Color is empty. Individual section colors always take priority.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
+                        Odd Section Background Color (1st, 3rd, 5th…)
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={activePage.oddBgColor || '#ffffff'}
+                          onChange={(e) =>
+                            mutateActivePage((prev) => ({ ...prev, oddBgColor: e.target.value }))
+                          }
+                          className="h-9 w-11 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 p-1 cursor-pointer shrink-0"
+                          title="Choose odd section background color"
+                        />
+                        <input
+                          type="text"
+                          value={activePage.oddBgColor || ''}
+                          onChange={(e) =>
+                            mutateActivePage((prev) => ({ ...prev, oddBgColor: e.target.value }))
+                          }
+                          className="w-full text-xs font-mono px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                          placeholder="Default theme color"
+                        />
+                        {activePage.oddBgColor && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              mutateActivePage((prev) => ({ ...prev, oddBgColor: '' }))
+                            }
+                            className="px-2.5 py-2 text-[11px] font-medium text-slate-500 hover:text-rose-600 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 shrink-0"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
+                        Even Section Background Color (2nd, 4th, 6th…)
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={activePage.evenBgColor || '#f7f6f2'}
+                          onChange={(e) =>
+                            mutateActivePage((prev) => ({ ...prev, evenBgColor: e.target.value }))
+                          }
+                          className="h-9 w-11 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 p-1 cursor-pointer shrink-0"
+                          title="Choose even section background color"
+                        />
+                        <input
+                          type="text"
+                          value={activePage.evenBgColor || ''}
+                          onChange={(e) =>
+                            mutateActivePage((prev) => ({ ...prev, evenBgColor: e.target.value }))
+                          }
+                          className="w-full text-xs font-mono px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                          placeholder="Default theme color"
+                        />
+                        {activePage.evenBgColor && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              mutateActivePage((prev) => ({ ...prev, evenBgColor: '' }))
+                            }
+                            className="px-2.5 py-2 text-[11px] font-medium text-slate-500 hover:text-rose-600 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 shrink-0"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Section List Accordion */}
                   <div className="space-y-3">
                     {activePage.sections && activePage.sections.length > 0 ? (
@@ -2206,14 +2282,34 @@ export default function PagesListPage() {
                                     </span>
                                     {rawType !== 'hero' && (
                                       <span
-                                        className={`text-[9px] px-1.5 py-0.5 rounded font-semibold uppercase tracking-wider ${
-                                          (idx + 1) % 2 === 0
-                                            ? 'bg-amber-100/80 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300'
-                                            : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                                        className={`inline-flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded font-semibold uppercase tracking-wider ${
+                                          data.bgColor
+                                            ? 'bg-emerald-100/80 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300'
+                                            : (idx + 1) % 2 === 0
+                                              ? 'bg-amber-100/80 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300'
+                                              : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                                         }`}
-                                        title="Automatic alternating background based on section position"
+                                        title={
+                                          data.bgColor
+                                            ? 'Individual Section Background Color (Priority 1)'
+                                            : 'Automatic alternating background based on section position (Priority 2)'
+                                        }
                                       >
-                                        {(idx + 1) % 2 === 0 ? 'Even Bg' : 'Odd Bg'}
+                                        <span
+                                          className="w-2 h-2 rounded-full border border-black/15"
+                                          style={{
+                                            backgroundColor:
+                                              data.bgColor ||
+                                              ((idx + 1) % 2 === 0
+                                                ? activePage.evenBgColor || '#f7f6f2'
+                                                : activePage.oddBgColor || '#ffffff'),
+                                          }}
+                                        />
+                                        {data.bgColor
+                                          ? 'Custom Bg'
+                                          : (idx + 1) % 2 === 0
+                                            ? 'Even Bg'
+                                            : 'Odd Bg'}
                                       </span>
                                     )}
                                     {!isEnabled && (

@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import apiClient from '../services/apiClient';
+import { bgColorStyle } from '../utils/color.js';
 
 /**
  * useCmsPage - Seamless Dynamic CMS hydration hook for frontend pages.
@@ -30,6 +31,29 @@ function findLocalCmsPage(pathOrSlug) {
 
 export function useCmsPage(pathOrSlug) {
   const [cmsPage, setCmsPage] = useState(() => findLocalCmsPage(pathOrSlug));
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const root = document.documentElement;
+    const evenStyle = bgColorStyle(cmsPage?.evenBgColor);
+    const oddStyle = bgColorStyle(cmsPage?.oddBgColor);
+    const appliedProps = [];
+
+    if (evenStyle) {
+      root.style.setProperty('--page-even-bg-light', evenStyle['--section-bg-light']);
+      root.style.setProperty('--page-even-bg-dark', evenStyle['--section-bg-dark']);
+      appliedProps.push('--page-even-bg-light', '--page-even-bg-dark');
+    }
+    if (oddStyle) {
+      root.style.setProperty('--page-odd-bg-light', oddStyle['--section-bg-light']);
+      root.style.setProperty('--page-odd-bg-dark', oddStyle['--section-bg-dark']);
+      appliedProps.push('--page-odd-bg-light', '--page-odd-bg-dark');
+    }
+
+    return () => {
+      appliedProps.forEach((prop) => root.style.removeProperty(prop));
+    };
+  }, [cmsPage?.evenBgColor, cmsPage?.oddBgColor]);
 
   const [dynamicProjects, setDynamicProjects] = useState(() => {
     if (typeof window === 'undefined') return null;
