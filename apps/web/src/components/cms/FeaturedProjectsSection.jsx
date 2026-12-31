@@ -43,7 +43,7 @@ export default function FeaturedProjectsSection({ data = {} }) {
   }, [categoryFilter, count, JSON.stringify(assignedAssetIds)]);
 
   return (
-    <div className="py-20 lg:py-28 bg-slate-50 dark:bg-slate-900/50">
+    <div className="py-20 lg:py-28 bg-transparent">
       <div className="max-w-6xl mx-auto px-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-6">
           <div>

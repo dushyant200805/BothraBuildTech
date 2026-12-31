@@ -19,7 +19,7 @@ export default function ImageGallerySection({ data = {} }) {
   const colClass = columns === 2 ? 'grid-cols-1 sm:grid-cols-2' : columns === 4 ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 
   return (
-    <div className="py-20 bg-white dark:bg-slate-950">
+    <div className="py-20 bg-transparent">
       <div className="max-w-6xl mx-auto px-6">
         {heading && (
           <h2 className="text-3xl font-bold tracking-tight text-center text-slate-900 dark:text-white mb-12">

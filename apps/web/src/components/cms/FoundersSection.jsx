@@ -25,7 +25,7 @@ export default function FoundersSection({ data = {} }) {
   }, [JSON.stringify(assignedAssetIds)]);
 
   return (
-    <div className="py-20 lg:py-28 bg-slate-50 dark:bg-slate-900/60">
+    <div className="py-20 lg:py-28 bg-transparent">
       <div className="max-w-6xl mx-auto px-6">
         <div className="text-center mb-16">
           <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-amber-400">

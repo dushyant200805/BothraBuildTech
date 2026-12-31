@@ -14,7 +14,7 @@ export default function TimelineSection({ data = {} }) {
   ];
 
   return (
-    <div className="py-20 lg:py-28 bg-white dark:bg-slate-950">
+    <div className="py-20 lg:py-28 bg-transparent">
       <div className="max-w-4xl mx-auto px-6">
         <h2 className="text-3xl font-bold tracking-tight text-center text-slate-900 dark:text-white mb-16">
           {heading}

@@ -11,7 +11,7 @@ export default function RichTextSection({ data = {} }) {
   const widthClass = maxWidth === 'compact' ? 'max-w-2xl' : maxWidth === 'full' ? 'max-w-6xl' : 'max-w-4xl';
 
   return (
-    <div className="py-16 lg:py-24 bg-white dark:bg-slate-950">
+    <div className="py-16 lg:py-24 bg-transparent">
       <div className={`${widthClass} mx-auto px-6 text-${align}`}>
         {heading && (
           <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white mb-8">

@@ -16,11 +16,9 @@ export default function TextImageSection({ data = {} }) {
   const buttonLabel = data.buttonLabel || data.primaryBtnLabel || '';
   const buttonUrl = data.buttonUrl || data.primaryBtnUrl || '';
 
-  const bgClasses = bgStyle === 'alt'
-    ? 'bg-slate-50 dark:bg-slate-900/60'
-    : bgStyle === 'indigo'
+  const bgClasses = bgStyle === 'indigo'
     ? 'bg-indigo-950 text-white'
-    : 'bg-white dark:bg-slate-950';
+    : 'bg-transparent';
 
   const isImageRight = imagePlacement === 'right';
 

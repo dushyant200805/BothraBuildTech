@@ -25,7 +25,7 @@ export default function ProjectGridSection({ data = {} }) {
   }, [activeTab]);
 
   return (
-    <div className="py-20 lg:py-28 bg-white dark:bg-slate-950">
+    <div className="py-20 lg:py-28 bg-transparent">
       <div className="max-w-6xl mx-auto px-6">
         <div className="text-center mb-12">
           <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white">

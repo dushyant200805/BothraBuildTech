@@ -24,7 +24,7 @@ export default function BusinessShowcaseSection({ data = {} }) {
   }, [JSON.stringify(assignedAssetIds)]);
 
   return (
-    <div className="py-20 bg-white dark:bg-slate-950">
+    <div className="py-20 bg-transparent">
       <div className="max-w-6xl mx-auto px-6">
         <div className="text-center mb-14">
           <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{heading}</h2>

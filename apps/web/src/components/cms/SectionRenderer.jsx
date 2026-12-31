@@ -103,9 +103,12 @@ export default function SectionRenderer({ sections = null, section = null }) {
     }
 
     const data = sec.section_data || sec.config || sec.data || {};
+    if (normalizedType === 'family_legacy' || normalizedType === 'logo_showcase') {
+      return <Component key={sec.id || index} section={sec} data={data} index={index} />;
+    }
     const bgClass = data.backgroundTheme && data.backgroundTheme !== 'default' ? `section-bg-${data.backgroundTheme}` : '';
     return (
-      <div
+      <section
         key={sec.id || index}
         className={`cms-section cms-section--${normalizedType} ${bgClass}`.trim()}
         data-section-index={index}
@@ -113,7 +116,7 @@ export default function SectionRenderer({ sections = null, section = null }) {
         style={bgColorStyle(data.bgColor)}
       >
         <Component data={data} index={index} />
-      </div>
+      </section>
     );
   }).filter(Boolean);
 

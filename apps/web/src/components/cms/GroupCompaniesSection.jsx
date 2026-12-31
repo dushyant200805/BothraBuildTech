@@ -14,7 +14,7 @@ export default function GroupCompaniesSection({ data = {} }) {
   }, []);
 
   return (
-    <div className="py-20 lg:py-28 bg-white dark:bg-slate-950">
+    <div className="py-20 lg:py-28 bg-transparent">
       <div className="max-w-6xl mx-auto px-6">
         <div className="text-center mb-16">
           <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-amber-400">
