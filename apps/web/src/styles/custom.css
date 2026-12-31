@@ -4440,3 +4440,20 @@ body:has(.home-hero) .site-header:not(.is-scrolled) .wordmark {
     padding-right: 4px;
   }
 }
+
+/* ==========================================================================
+   Automatic Even / Odd Section Background Alternation (Positional)
+   ========================================================================== */
+:root:not([data-theme="dark"]) main > section:not(.home-hero):not(.page-hero):not(.contact-band):not([style*="--section-bg-light"]) {
+  background-color: var(--bg-primary, #ffffff) !important;
+}
+:root:not([data-theme="dark"]) main > section:nth-of-type(even):not(.home-hero):not(.page-hero):not(.contact-band):not([style*="--section-bg-light"]) {
+  background-color: var(--bg-secondary, #f7f6f2) !important;
+}
+
+[data-theme="dark"] main > section:not(.home-hero):not(.page-hero):not(.contact-band):not([style*="--section-bg-dark"]) {
+  background-color: var(--bg-primary, #0b1120) !important;
+}
+[data-theme="dark"] main > section:nth-of-type(even):not(.home-hero):not(.page-hero):not(.contact-band):not([style*="--section-bg-dark"]) {
+  background-color: var(--bg-secondary, #131c31) !important;
+}

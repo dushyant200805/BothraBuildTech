@@ -352,6 +352,7 @@ export default function PagesListPage() {
   // Expanded section indices for accordion view
   const [expandedSections, setExpandedSections] = useState({ 0: true });
   const [draggedLegacyIdx, setDraggedLegacyIdx] = useState(null);
+  const [draggedSectionIdx, setDraggedSectionIdx] = useState(null);
 
   // Centralized Reusable Assets Cache & Section Assignment State
   const [allAssets, setAllAssets] = useState([]);
@@ -779,24 +780,42 @@ export default function PagesListPage() {
     });
   };
 
-  const handleMoveSection = (index, direction) => {
+  const reorderSections = (fromIndex, toIndex) => {
     if (!activePage) return;
+    if (toIndex < 0 || toIndex >= activePage.sections.length || fromIndex === toIndex) return;
     mutateActivePage((prev) => {
       const sections = [...prev.sections];
-      const targetIndex = direction === 'up' ? index - 1 : index + 1;
-      if (targetIndex < 0 || targetIndex >= sections.length) return prev;
+      const [moved] = sections.splice(fromIndex, 1);
+      sections.splice(toIndex, 0, moved);
 
-      const temp = sections[index];
-      sections[index] = sections[targetIndex];
-      sections[targetIndex] = temp;
-
-      sections.forEach((s, idx) => {
-        s.display_order = idx + 1;
+      // Re-index positions and clear stale positional bg overrides so Even/Odd
+      // alternating section backgrounds automatically update to the new order.
+      const synced = sections.map((s, idx) => {
+        const nextSectionData = s.section_data ? { ...s.section_data } : {};
+        const nextData = s.data ? { ...s.data } : undefined;
+        delete nextSectionData.bgColor;
+        delete nextSectionData.backgroundTheme;
+        if (nextData) {
+          delete nextData.bgColor;
+          delete nextData.backgroundTheme;
+        }
+        return {
+          ...s,
+          display_order: idx + 1,
+          order: idx + 1,
+          section_data: nextSectionData,
+          ...(nextData ? { data: nextData } : {}),
+        };
       });
 
-      return { ...prev, sections };
+      return { ...prev, sections: synced };
     });
-    setExpandedSections({ [direction === 'up' ? index - 1 : index + 1]: true });
+    setExpandedSections({ [toIndex]: true });
+  };
+
+  const handleMoveSection = (index, direction) => {
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    reorderSections(index, targetIndex);
   };
 
   const handleRemoveSection = (index) => {
@@ -2119,15 +2138,41 @@ export default function PagesListPage() {
                         return (
                           <div
                             key={section.id || idx}
+                            draggable
+                            onDragStart={(e) => {
+                              if (e.target.closest('input, textarea, select, button')) {
+                                e.preventDefault();
+                                return;
+                              }
+                              setDraggedSectionIdx(idx);
+                            }}
+                            onDragOver={(e) => {
+                              if (draggedSectionIdx !== null) e.preventDefault();
+                            }}
+                            onDrop={() => {
+                              if (draggedSectionIdx !== null && draggedSectionIdx !== idx) {
+                                reorderSections(draggedSectionIdx, idx);
+                              }
+                              setDraggedSectionIdx(null);
+                            }}
+                            onDragEnd={() => setDraggedSectionIdx(null)}
                             className={`rounded-xl border transition-all overflow-hidden ${
-                              isEnabled
-                                ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm'
-                                : 'bg-slate-100/60 dark:bg-slate-950/40 border-slate-200/60 dark:border-slate-800/50 opacity-60'
+                              draggedSectionIdx === idx
+                                ? 'opacity-60 border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/30'
+                                : isEnabled
+                                  ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm'
+                                  : 'bg-slate-100/60 dark:bg-slate-950/40 border-slate-200/60 dark:border-slate-800/50 opacity-60'
                             }`}
                           >
                             {/* Section Summary Header Row */}
                             <div className="p-4 flex items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-950/20">
                               <div className="flex items-center gap-3 min-w-0">
+                                <span
+                                  className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                                  title="Drag to reorder section"
+                                >
+                                  <GripVertical className="w-4 h-4" />
+                                </span>
                                 {/* Up / Down Controls */}
                                 <div className="flex flex-col gap-0.5">
                                   <button
@@ -2159,6 +2204,18 @@ export default function PagesListPage() {
                                     <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-indigo-600 dark:text-amber-400">
                                       {rawType.replace(/[-_]/g, ' ')}
                                     </span>
+                                    {rawType !== 'hero' && (
+                                      <span
+                                        className={`text-[9px] px-1.5 py-0.5 rounded font-semibold uppercase tracking-wider ${
+                                          (idx + 1) % 2 === 0
+                                            ? 'bg-amber-100/80 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300'
+                                            : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                                        }`}
+                                        title="Automatic alternating background based on section position"
+                                      >
+                                        {(idx + 1) % 2 === 0 ? 'Even Bg' : 'Odd Bg'}
+                                      </span>
+                                    )}
                                     {!isEnabled && (
                                       <span className="text-[9px] px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-800 text-slate-500 font-medium">
                                         Hidden from Frontend
