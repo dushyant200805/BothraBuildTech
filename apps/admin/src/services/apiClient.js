@@ -353,6 +353,51 @@ export async function apiRequest(endpoint, options = {}) {
       setStoredItems('pages', items);
       return { success: true, data: body };
     }
+    if (method === 'PATCH') {
+      const idMatch = cleanEndpoint.match(/^\/pages\/([^/?]+)/);
+      const id = idMatch ? idMatch[1] : null;
+      const patch = typeof options.body === 'string' ? JSON.parse(options.body) : options.body || {};
+      let updatedPage = null;
+      items = items.map((pg) => {
+        if (pg.id !== id && pg._id !== id && pg.slug !== id) return pg;
+        const next = { ...pg, ...(patch.fields || {}) };
+        if (patch.seo) next.seo = { ...(pg.seo || {}), ...patch.seo };
+        if (patch.settings) next.settings = { ...(pg.settings || {}), ...patch.settings };
+        let secs = Array.isArray(pg.sections) ? [...pg.sections] : [];
+        if (Array.isArray(patch.removedSectionIds) && patch.removedSectionIds.length > 0) {
+          const rm = new Set(patch.removedSectionIds.map(String));
+          secs = secs.filter((s) => !rm.has(String(s.id || s._id || '')));
+        }
+        if (Array.isArray(patch.addedSections) && patch.addedSections.length > 0) {
+          secs = [...secs, ...patch.addedSections];
+        }
+        if (patch.sectionPatches) {
+          secs = secs.map((s) => {
+            const p = patch.sectionPatches[String(s.id || s._id || '')];
+            if (!p) return s;
+            const mergedData = p.section_data ? { ...(s.section_data || s.data || {}), ...p.section_data } : (s.section_data || s.data);
+            return { ...s, ...p, ...(mergedData ? { section_data: mergedData, data: mergedData } : {}) };
+          });
+        }
+        if (Array.isArray(patch.sectionsOrder) && patch.sectionsOrder.length > 0) {
+          const byId = new Map(secs.map((s) => [String(s.id || s._id || ''), s]));
+          const ordered = [];
+          const seen = new Set();
+          patch.sectionsOrder.forEach((sid) => {
+            const f = byId.get(String(sid));
+            if (f && !seen.has(String(sid))) { ordered.push(f); seen.add(String(sid)); }
+          });
+          secs.forEach((s) => { if (!seen.has(String(s.id || s._id || ''))) ordered.push(s); });
+          secs = ordered.map((s, idx) => ({ ...s, display_order: idx + 1, order: idx + 1 }));
+        }
+        next.sections = secs;
+        next.updatedAt = new Date().toISOString();
+        updatedPage = next;
+        return next;
+      });
+      setStoredItems('pages', items);
+      return { success: true, data: updatedPage };
+    }
     if (method === 'DELETE') {
       const idMatch = cleanEndpoint.match(/^\/pages\/([^/?]+)/);
       const id = idMatch ? idMatch[1] : null;
@@ -890,6 +935,11 @@ export const apiClient = {
   }),
   put: (endpoint, body, options) => apiRequest(endpoint, {
     method: 'PUT',
+    body: body instanceof FormData ? body : JSON.stringify(body),
+    ...options,
+  }),
+  patch: (endpoint, body, options) => apiRequest(endpoint, {
+    method: 'PATCH',
     body: body instanceof FormData ? body : JSON.stringify(body),
     ...options,
   }),

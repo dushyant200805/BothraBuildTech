@@ -19,6 +19,10 @@ export const pagesService = {
     return apiClient.put(`/admin/pages/${id}`, data);
   },
 
+  async patchPage(id, patchData) {
+    return apiClient.patch(`/admin/pages/${id}`, patchData);
+  },
+
   async deletePage(id, force = false) {
     return apiClient.delete(`/admin/pages/${id}${force ? '?force=true' : ''}`);
   },

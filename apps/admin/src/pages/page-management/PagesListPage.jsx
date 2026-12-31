@@ -304,6 +304,213 @@ function computePageDiff(oldPage, newPage) {
   return { summary, changes };
 }
 
+function stableEqual(a, b) {
+  if (a === b) return true;
+  if (a == null && b == null) return true;
+  if (typeof a !== typeof b) return false;
+  if (typeof a !== 'object') return false;
+  try {
+    return JSON.stringify(a) === JSON.stringify(b);
+  } catch {
+    return false;
+  }
+}
+
+const IMAGE_FIELD_KEYS = new Set([
+  'image',
+  'imageUrl',
+  'backgroundImage',
+  'secondaryImageUrl',
+  'ogImage',
+  'logo',
+  'logos',
+  'bannerImage',
+]);
+
+function computeGranularPagePatch(basePage, currentPage) {
+  const empty = {
+    hasChanges: false,
+    changedCount: 0,
+    dirtyItems: [],
+    dirtySectionIds: new Set(),
+    dirtyTabCounts: { content: 0, sections: 0, media: 0, seo: 0, settings: 0 },
+    patchPayload: { fields: {} },
+  };
+  if (!basePage || !currentPage) return empty;
+
+  const dirtyItems = [];
+  const dirtySectionIds = new Set();
+  const dirtyTabCounts = { content: 0, sections: 0, media: 0, seo: 0, settings: 0 };
+  const patchPayload = {};
+
+  const trackedTopFields = [
+    { key: 'title', label: 'Page Title', tab: 'settings' },
+    { key: 'slug', label: 'URL Slug', tab: 'settings' },
+    { key: 'path', label: 'Route Path', tab: 'settings' },
+    { key: 'status', label: 'Publish Status', tab: 'settings' },
+    { key: 'evenBgColor', label: 'Even Section Background Color', tab: 'sections' },
+    { key: 'oddBgColor', label: 'Odd Section Background Color', tab: 'sections' },
+  ];
+  const fieldsPatch = {};
+  for (const { key, label, tab } of trackedTopFields) {
+    if (!stableEqual(basePage[key] ?? '', currentPage[key] ?? '')) {
+      fieldsPatch[key] = currentPage[key];
+      dirtyItems.push({ id: `field_${key}`, tab, label: `Page → ${label}` });
+      dirtyTabCounts[tab] += 1;
+    }
+  }
+  if (Object.keys(fieldsPatch).length > 0) {
+    patchPayload.fields = fieldsPatch;
+  }
+
+  const baseSeo = basePage.seo || {};
+  const currSeo = currentPage.seo || {};
+  const seoKeys = new Set([...Object.keys(baseSeo), ...Object.keys(currSeo)]);
+  const seoPatch = {};
+  for (const k of seoKeys) {
+    if (!stableEqual(baseSeo[k], currSeo[k])) {
+      seoPatch[k] = currSeo[k];
+      const tab = k === 'ogImage' ? 'media' : 'seo';
+      dirtyItems.push({ id: `seo_${k}`, tab, label: `SEO → ${k}` });
+      dirtyTabCounts[tab] += 1;
+    }
+  }
+  if (Object.keys(seoPatch).length > 0) {
+    patchPayload.seo = seoPatch;
+  }
+
+  const baseSettings = basePage.settings || {};
+  const currSettings = currentPage.settings || {};
+  const settingKeys = new Set([...Object.keys(baseSettings), ...Object.keys(currSettings)]);
+  const settingsPatch = {};
+  for (const k of settingKeys) {
+    if (!stableEqual(baseSettings[k], currSettings[k])) {
+      settingsPatch[k] = currSettings[k];
+      dirtyItems.push({ id: `settings_${k}`, tab: 'settings', label: `Settings → ${k}` });
+      dirtyTabCounts.settings += 1;
+    }
+  }
+  if (Object.keys(settingsPatch).length > 0) {
+    patchPayload.settings = settingsPatch;
+  }
+
+  const baseSecs = Array.isArray(basePage.sections) ? basePage.sections : [];
+  const currSecs = Array.isArray(currentPage.sections) ? currentPage.sections : [];
+  const baseById = new Map(baseSecs.map((s) => [String(s.id || s._id || ''), s]));
+  const currById = new Map(currSecs.map((s) => [String(s.id || s._id || ''), s]));
+
+  const removedSectionIds = [];
+  for (const bs of baseSecs) {
+    const id = String(bs.id || bs._id || '');
+    if (id && !currById.has(id)) {
+      removedSectionIds.push(id);
+      dirtyItems.push({
+        id: `rm_${id}`,
+        tab: 'sections',
+        sectionId: id,
+        label: `Removed section "${bs.label || bs.section_type || id}"`,
+      });
+      dirtyTabCounts.sections += 1;
+    }
+  }
+  if (removedSectionIds.length > 0) {
+    patchPayload.removedSectionIds = removedSectionIds;
+  }
+
+  const addedSections = [];
+  const sectionPatches = {};
+
+  for (const cs of currSecs) {
+    const id = String(cs.id || cs._id || '');
+    const bs = baseById.get(id);
+    const secLabel = cs.label || cs.section_data?.heading || cs.section_type || id;
+
+    if (!bs) {
+      addedSections.push(cs);
+      dirtySectionIds.add(id);
+      dirtyItems.push({
+        id: `add_${id}`,
+        tab: 'sections',
+        sectionId: id,
+        label: `Added section "${secLabel}"`,
+      });
+      dirtyTabCounts.sections += 1;
+      continue;
+    }
+
+    const secPatch = {};
+    if (!stableEqual(bs.label, cs.label)) {
+      secPatch.label = cs.label;
+      dirtySectionIds.add(id);
+      dirtyItems.push({ id: `sec_${id}_label`, tab: 'sections', sectionId: id, label: `${secLabel} → Label` });
+      dirtyTabCounts.sections += 1;
+    }
+    if ((bs.is_enabled !== false) !== (cs.is_enabled !== false)) {
+      secPatch.is_enabled = cs.is_enabled !== false;
+      dirtySectionIds.add(id);
+      dirtyItems.push({
+        id: `sec_${id}_vis`,
+        tab: 'sections',
+        sectionId: id,
+        label: `${secLabel} → ${secPatch.is_enabled ? 'Visible' : 'Hidden'}`,
+      });
+      dirtyTabCounts.sections += 1;
+    }
+
+    const bData = bs.section_data || bs.data || {};
+    const cData = cs.section_data || cs.data || {};
+    const dataKeys = new Set([...Object.keys(bData), ...Object.keys(cData)]);
+    const dataPatch = {};
+    for (const dk of dataKeys) {
+      if (!stableEqual(bData[dk], cData[dk])) {
+        dataPatch[dk] = cData[dk];
+        dirtySectionIds.add(id);
+        const tab = IMAGE_FIELD_KEYS.has(dk) ? 'media' : 'sections';
+        dirtyItems.push({
+          id: `sec_${id}_${dk}`,
+          tab,
+          sectionId: id,
+          label: `${secLabel} → ${dk}`,
+        });
+        dirtyTabCounts[tab] += 1;
+      }
+    }
+    if (Object.keys(dataPatch).length > 0) {
+      secPatch.section_data = dataPatch;
+    }
+    if (Object.keys(secPatch).length > 0) {
+      sectionPatches[id] = secPatch;
+    }
+  }
+
+  if (addedSections.length > 0) {
+    patchPayload.addedSections = addedSections;
+  }
+  if (Object.keys(sectionPatches).length > 0) {
+    patchPayload.sectionPatches = sectionPatches;
+  }
+
+  const baseOrderIds = baseSecs.map((s) => String(s.id || s._id || ''));
+  const currOrderIds = currSecs.map((s) => String(s.id || s._id || ''));
+  if (!stableEqual(baseOrderIds, currOrderIds)) {
+    patchPayload.sectionsOrder = currOrderIds;
+    if (addedSections.length === 0 && removedSectionIds.length === 0) {
+      dirtyItems.push({ id: 'sec_order', tab: 'sections', label: 'Sections → Display Order' });
+      dirtyTabCounts.sections += 1;
+    }
+  }
+
+  const changedCount = dirtyItems.length;
+  return {
+    hasChanges: changedCount > 0,
+    changedCount,
+    dirtyItems,
+    dirtySectionIds,
+    dirtyTabCounts,
+    patchPayload,
+  };
+}
+
 export default function PagesListPage() {
   const { pageSlug } = useParams();
   const location = useLocation();
@@ -376,6 +583,11 @@ export default function PagesListPage() {
   // Active page draft state & baseline for diffs
   const [activePage, setActivePage] = useState(null);
   const [lastSavedSnapshot, setLastSavedSnapshot] = useState(null);
+
+  const dirtyState = useMemo(
+    () => computeGranularPagePatch(lastSavedSnapshot, activePage),
+    [lastSavedSnapshot, activePage]
+  );
 
   // In-Editor Undo / Redo history stack
   const [undoStack, setUndoStack] = useState([]);
@@ -955,31 +1167,62 @@ export default function PagesListPage() {
     }
   };
 
-  // Save / Publish with Version Snapshot Generation
+  // Granular Field-Level Save / Publish with Conflict Prevention
   const handleSavePage = async (statusToSet = 'published') => {
     if (!activePage) return;
-    setSaving(true);
-
     const targetStatus = statusToSet === 'draft' ? 'draft' : 'published';
-    const payload = {
+    const baseSnapshot = lastSavedSnapshot || activePage;
+    const { hasChanges, changedCount, patchPayload } = computeGranularPagePatch(baseSnapshot, activePage);
+
+    const nextPatch = {
+      ...patchPayload,
+      fields: { ...(patchPayload.fields || {}) },
+      baseUpdatedAt: baseSnapshot?.updatedAt || undefined,
+      seedPage: baseSnapshot,
+    };
+    const statusChanged = (baseSnapshot?.status || 'published') !== targetStatus;
+    if (statusChanged) {
+      nextPatch.fields.status = targetStatus;
+    } else if (!hasChanges) {
+      setStatusMessage({
+        type: 'info',
+        text: 'No pending field changes to publish.',
+      });
+      setTimeout(() => setStatusMessage(null), 2500);
+      return;
+    }
+    if (Object.keys(nextPatch.fields).length === 0) {
+      delete nextPatch.fields;
+    }
+
+    setSaving(true);
+    const fullPayload = {
       ...activePage,
       status: targetStatus,
       updatedAt: new Date().toISOString(),
     };
 
     // Calculate diff between lastSavedSnapshot and new payload
-    const { summary, changes } = computePageDiff(lastSavedSnapshot || activePage, payload);
+    const { summary, changes } = computePageDiff(baseSnapshot, fullPayload);
 
     try {
-      // 1. Update the live page in database / storage
-      const res = await pagesService.updatePage(activePage.id, payload);
+      // 1. Send only modified fields via PATCH
+      const res = await pagesService.patchPage(activePage.id, nextPatch);
+
+      if (res && res.status === 409) {
+        setStatusMessage({
+          type: 'error',
+          text: res.message || 'Conflict: this page was updated elsewhere. Reload before publishing to prevent overwriting.',
+        });
+        return;
+      }
 
       if (res && res.success !== false && (res.success || res.data)) {
-        // 2. Update local pages list & dispatch live event for frontend immediately
-        const updatedPages = pages.map((p) => (p.id === activePage.id ? payload : p));
+        const mergedSaved = res.data && res.data.id ? res.data : fullPayload;
+        const updatedPages = pages.map((p) => (p.id === activePage.id ? mergedSaved : p));
         setPages(updatedPages);
-        setActivePage(payload);
-        setLastSavedSnapshot(JSON.parse(JSON.stringify(payload)));
+        setActivePage(mergedSaved);
+        setLastSavedSnapshot(JSON.parse(JSON.stringify(mergedSaved)));
         setUndoStack([]);
         setRedoStack([]);
 
@@ -990,19 +1233,19 @@ export default function PagesListPage() {
 
         setStatusMessage({
           type: 'success',
-          text: targetStatus === 'draft' ? 'Draft saved successfully.' : 'Page published live to public website!',
+          text:
+            targetStatus === 'draft'
+              ? `Saved ${changedCount || 1} modified field(s) as draft.`
+              : `Published ${changedCount || 1} modified field(s) live! Unchanged data preserved.`,
         });
         setTimeout(() => setStatusMessage(null), 3500);
 
-        // 3. Record a recoverable version snapshot in the background (non-blocking).
-        //    Only published revisions are kept in Version History — draft saves no
-        //    longer create snapshots.
         if (targetStatus !== 'draft') {
           pagesService
             .createVersion(activePage.id, {
-              snapshot: payload,
+              snapshot: mergedSaved,
               status: targetStatus,
-              summary: summary || 'Published content revision',
+              summary: summary || 'Published granular revision',
               changes: changes || [],
               author: { name: 'Dushyant Bothra', email: 'admin@bothrabuildtech.com' },
             })
@@ -1016,14 +1259,14 @@ export default function PagesListPage() {
       } else {
         setStatusMessage({
           type: 'error',
-          text: res?.message || 'Error saving page changes.',
+          text: res?.message || 'Error saving page changes. Pending modifications preserved.',
         });
       }
     } catch (err) {
       console.error('Error in save/publish flow:', err);
       setStatusMessage({
         type: 'error',
-        text: err?.message || 'Failed to save page changes.',
+        text: err?.message || 'Failed to save page changes. Pending modifications preserved.',
       });
     } finally {
       setSaving(false);
@@ -1467,6 +1710,11 @@ export default function PagesListPage() {
                       >
                         {activePage.status || 'published'}
                       </span>
+                      {dirtyState.hasChanges && (
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-700/60">
+                          {dirtyState.changedCount} pending {dirtyState.changedCount === 1 ? 'change' : 'changes'}
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                       Manage your {(activePage.title || 'page').toLowerCase()} content, sections, images, and SEO
@@ -1512,7 +1760,13 @@ export default function PagesListPage() {
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm disabled:opacity-50 transition-colors"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    <span>{saving ? 'Publishing...' : 'Publish Changes'}</span>
+                    <span>
+                      {saving
+                        ? 'Publishing...'
+                        : dirtyState.hasChanges
+                          ? `Publish Changes (${dirtyState.changedCount})`
+                          : 'Publish Changes'}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -1560,6 +1814,7 @@ export default function PagesListPage() {
                 ].map((tab) => {
                   const Icon = tab.icon;
                   const active = activeTab === tab.id;
+                  const tabDirtyCount = dirtyState.dirtyTabCounts[tab.id] || 0;
                   return (
                     <button
                       key={tab.id}
@@ -1573,10 +1828,43 @@ export default function PagesListPage() {
                     >
                       <Icon className="w-3.5 h-3.5" />
                       <span>{tab.label}</span>
+                      {tabDirtyCount > 0 && (
+                        <span className="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white">
+                          {tabDirtyCount}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
               </div>
+
+              {dirtyState.hasChanges && (
+                <div className="mt-3 p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center gap-1.5">
+                    <span className="font-bold">Pending granular updates:</span>
+                    {dirtyState.dirtyItems.slice(0, 5).map((item) => (
+                      <span
+                        key={item.id}
+                        className="px-2 py-0.5 rounded-md bg-white/80 dark:bg-slate-900/70 border border-amber-200/70 dark:border-amber-800/60 text-[11px] font-medium"
+                      >
+                        {item.label}
+                      </span>
+                    ))}
+                    {dirtyState.dirtyItems.length > 5 && (
+                      <span className="text-[11px] font-semibold">
+                        +{dirtyState.dirtyItems.length - 5} more
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleDiscardChanges}
+                    className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 hover:underline shrink-0 self-start sm:self-center"
+                  >
+                    Discard Changes
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* 2-Column Editor + Live Preview Grid */}
@@ -2310,6 +2598,11 @@ export default function PagesListPage() {
                                           : (idx + 1) % 2 === 0
                                             ? 'Even Bg'
                                             : 'Odd Bg'}
+                                      </span>
+                                    )}
+                                    {dirtyState.dirtySectionIds.has(String(section.id || section._id || '')) && (
+                                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 font-bold uppercase tracking-wider border border-amber-300/60 dark:border-amber-700/60">
+                                        Modified
                                       </span>
                                     )}
                                     {!isEnabled && (

@@ -1636,6 +1636,194 @@ function normalizeSections(sections) {
   });
 }
 
+function applyGranularPagePatch(existingPage, patch = {}) {
+  const base = JSON.parse(JSON.stringify(existingPage || {}));
+  const next = { ...base };
+
+  // 1. Top-level scalar/object fields (excluding nested managed keys)
+  if (patch.fields && typeof patch.fields === 'object') {
+    for (const [k, v] of Object.entries(patch.fields)) {
+      if (['sections', 'seo', 'settings'].includes(k)) continue;
+      next[k] = v;
+    }
+  }
+
+  // 2. Granular SEO field merge
+  if (patch.seo && typeof patch.seo === 'object') {
+    next.seo = { ...(base.seo || {}), ...patch.seo };
+  }
+
+  // 3. Granular Settings field merge
+  if (patch.settings && typeof patch.settings === 'object') {
+    next.settings = { ...(base.settings || {}), ...patch.settings };
+  }
+
+  // 4. Granular Section updates, additions, removals, and ordering
+  let sections = Array.isArray(base.sections) ? [...base.sections] : [];
+  let sectionsTouched = false;
+
+  if (Array.isArray(patch.removedSectionIds) && patch.removedSectionIds.length > 0) {
+    const removeSet = new Set(patch.removedSectionIds.map(String));
+    sections = sections.filter((s) => !removeSet.has(String(s.id || s._id || '')));
+    sectionsTouched = true;
+  }
+
+  if (Array.isArray(patch.addedSections) && patch.addedSections.length > 0) {
+    const existingIds = new Set(sections.map((s) => String(s.id || s._id || '')));
+    const toAdd = normalizeSections(
+      patch.addedSections.filter((s) => s && !existingIds.has(String(s.id || s._id || '')))
+    );
+    sections = [...sections, ...toAdd];
+    sectionsTouched = true;
+  }
+
+  if (patch.sectionPatches && typeof patch.sectionPatches === 'object') {
+    sections = sections.map((sec) => {
+      const secId = String(sec.id || sec._id || '');
+      const secPatch = patch.sectionPatches[secId];
+      if (!secPatch || typeof secPatch !== 'object') return sec;
+      sectionsTouched = true;
+
+      const updatedSec = { ...sec };
+      if (Object.prototype.hasOwnProperty.call(secPatch, 'label')) {
+        updatedSec.label = secPatch.label;
+      }
+      if (Object.prototype.hasOwnProperty.call(secPatch, 'is_enabled')) {
+        updatedSec.is_enabled = secPatch.is_enabled !== false;
+        updatedSec.isVisible = updatedSec.is_enabled;
+      }
+      if (Object.prototype.hasOwnProperty.call(secPatch, 'display_order')) {
+        updatedSec.display_order = secPatch.display_order;
+        updatedSec.order = secPatch.display_order;
+      }
+      if (secPatch.section_data && typeof secPatch.section_data === 'object') {
+        const mergedData = {
+          ...(sec.section_data || sec.data || {}),
+          ...secPatch.section_data,
+        };
+        updatedSec.section_data = mergedData;
+        updatedSec.data = mergedData;
+      }
+      return updatedSec;
+    });
+  }
+
+  if (Array.isArray(patch.sectionsOrder) && patch.sectionsOrder.length > 0) {
+    const byId = new Map(sections.map((s) => [String(s.id || s._id || ''), s]));
+    const reordered = [];
+    const seen = new Set();
+    for (const id of patch.sectionsOrder) {
+      const key = String(id);
+      const found = byId.get(key);
+      if (found && !seen.has(key)) {
+        reordered.push(found);
+        seen.add(key);
+      }
+    }
+    for (const s of sections) {
+      const key = String(s.id || s._id || '');
+      if (!seen.has(key)) reordered.push(s);
+    }
+    sections = reordered.map((s, idx) => ({
+      ...s,
+      display_order: idx + 1,
+      order: idx + 1,
+    }));
+    sectionsTouched = true;
+  }
+
+  if (sectionsTouched) {
+    next.sections = normalizeSections(sections);
+  }
+
+  next.updatedAt = new Date().toISOString();
+  return { merged: next, sectionsTouched };
+}
+
+app.patch('/api/v1/admin/pages/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const patch = req.body || {};
+    const PageMod = await getCollection('pages');
+
+    if (PageMod) {
+      const orQuery = [{ id }, { slug: id }];
+      if (/^[0-9a-fA-F]{24}$/.test(id)) orQuery.push({ _id: id });
+      const existingDoc = await PageMod.findOne({ $or: orQuery });
+      const existing = existingDoc
+        ? (typeof existingDoc.toObject === 'function' ? existingDoc.toObject() : existingDoc)
+        : (patch.seedPage || null);
+
+      if (!existing) {
+        return res.status(404).json({ success: false, message: 'Page not found' });
+      }
+
+      if (patch.baseUpdatedAt && existing.updatedAt) {
+        const baseMs = new Date(patch.baseUpdatedAt).getTime();
+        const serverMs = new Date(existing.updatedAt).getTime();
+        if (!Number.isNaN(baseMs) && !Number.isNaN(serverMs) && serverMs > baseMs + 1000) {
+          return res.status(409).json({
+            success: false,
+            code: 'CONFLICT',
+            message: 'This page was modified elsewhere since you loaded it. Please reload before publishing.',
+            serverUpdatedAt: existing.updatedAt,
+          });
+        }
+      }
+
+      const { merged, sectionsTouched } = applyGranularPagePatch(existing, patch);
+      if (!existingDoc) {
+        const created = await PageMod.create({ ...merged, id });
+        return res.json({ success: true, data: created, message: 'Page updated successfully' });
+      }
+
+      const $set = { updatedAt: merged.updatedAt };
+      if (patch.fields && typeof patch.fields === 'object') {
+        for (const k of Object.keys(patch.fields)) {
+          if (!['sections', 'seo', 'settings'].includes(k)) $set[k] = merged[k];
+        }
+      }
+      if (patch.seo) $set.seo = merged.seo;
+      if (patch.settings) $set.settings = merged.settings;
+      if (sectionsTouched) $set.sections = merged.sections;
+
+      const updated = await PageMod.findOneAndUpdate({ $or: orQuery }, { $set }, { new: true });
+      return res.json({ success: true, data: updated, message: 'Page updated successfully' });
+    }
+
+    const list = [...(await refreshLocalCollection('pages'))];
+    const index = list.findIndex((p) => p.id === id || p._id === id || p.slug === id);
+    const existing = index !== -1 ? list[index] : (patch.seedPage || null);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Page not found' });
+    }
+
+    if (patch.baseUpdatedAt && existing.updatedAt) {
+      const baseMs = new Date(patch.baseUpdatedAt).getTime();
+      const serverMs = new Date(existing.updatedAt).getTime();
+      if (!Number.isNaN(baseMs) && !Number.isNaN(serverMs) && serverMs > baseMs + 1000) {
+        return res.status(409).json({
+          success: false,
+          code: 'CONFLICT',
+          message: 'This page was modified elsewhere since you loaded it. Please reload before publishing.',
+          serverUpdatedAt: existing.updatedAt,
+        });
+      }
+    }
+
+    const { merged } = applyGranularPagePatch(existing, patch);
+    if (index === -1) {
+      list.push({ ...merged, id, createdAt: merged.createdAt || new Date().toISOString() });
+    } else {
+      list[index] = merged;
+    }
+    await setLocalItems('pages', list);
+    return res.json({ success: true, data: merged, message: 'Page updated successfully' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 app.put('/api/v1/admin/pages/:id', authenticateAdmin, async (req, res) => {
   try {
     const { id } = req.params;
