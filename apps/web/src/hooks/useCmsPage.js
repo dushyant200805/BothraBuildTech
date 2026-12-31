@@ -175,18 +175,8 @@ export function useCmsPage(pathOrSlug) {
     fetchAssetsFromApi();
     fetchProjectsFromApi();
 
-    // Listen for live CMS update events
-    const handleCmsUpdate = (e) => {
-      refreshFromLocalStorage();
-    };
-
-    window.addEventListener('bothra_cms_update', handleCmsUpdate);
-    window.addEventListener('storage', handleCmsUpdate);
-
     return () => {
       isMounted = false;
-      window.removeEventListener('bothra_cms_update', handleCmsUpdate);
-      window.removeEventListener('storage', handleCmsUpdate);
     };
   }, [pathOrSlug]);
 

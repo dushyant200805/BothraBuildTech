@@ -19,15 +19,8 @@ const inFlightGets = new Map();
 const recentGetCache = new Map();
 // Cache public GET responses in-memory for 5 minutes across SPA route changes
 // so navigating between pages never re-fetches the same endpoints repeatedly.
-// Hard browser refresh (F5) clears memory and fetches fresh data; live CMS
-// update events also invalidate the cache immediately.
+// A page refresh clears memory and fetches fresh data from the server.
 const GET_CACHE_TTL_MS = 5 * 60 * 1000;
-
-if (typeof window !== 'undefined') {
-  const clearGetCache = () => recentGetCache.clear();
-  window.addEventListener('bothra_cms_update', clearGetCache);
-  window.addEventListener('storage', clearGetCache);
-}
 
 export async function apiRequest(endpoint, options = {}) {
   const baseUrl = getApiBaseUrl();

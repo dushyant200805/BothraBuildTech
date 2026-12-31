@@ -62,21 +62,6 @@ export default function Footer() {
   const socialLinks = Object.entries(site.social).filter(([, url]) => url)
 
   useEffect(() => {
-    const syncFooter = () => {
-      try {
-        const stored = localStorage.getItem('bothra_footer_config')
-        if (stored) setFooterConfig({ ...DEFAULT_FOOTER_CONFIG, ...JSON.parse(stored) })
-      } catch {}
-    }
-    window.addEventListener('bothra_footer_update', syncFooter)
-    window.addEventListener('storage', syncFooter)
-    return () => {
-      window.removeEventListener('bothra_footer_update', syncFooter)
-      window.removeEventListener('storage', syncFooter)
-    }
-  }, [])
-
-  useEffect(() => {
     let mounted = true
     navigationService.getMenu('footer').then((menu) => {
       if (mounted && menu?.items) {

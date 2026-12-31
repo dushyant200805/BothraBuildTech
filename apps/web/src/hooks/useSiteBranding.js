@@ -55,14 +55,8 @@ export function useSiteBranding() {
       } catch {}
     };
 
-    window.addEventListener('bothra_branding_update', handleUpdate);
-    window.addEventListener('bothra_cms_update', handleUpdate);
-    window.addEventListener('storage', handleUpdate);
-
     return () => {
-      window.removeEventListener('bothra_branding_update', handleUpdate);
-      window.removeEventListener('bothra_cms_update', handleUpdate);
-      window.removeEventListener('storage', handleUpdate);
+      isMounted = false;
     };
   }, []);
 

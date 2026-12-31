@@ -108,12 +108,8 @@ export default function FoundersPage({ embedded = false, hideSkills = false, onl
     loadFounders().finally(() => {
       if (isMounted) setLoadingFounders(false)
     })
-    window.addEventListener('bothra_cms_update', loadFounders)
-    window.addEventListener('storage', loadFounders)
     return () => {
       isMounted = false
-      window.removeEventListener('bothra_cms_update', loadFounders)
-      window.removeEventListener('storage', loadFounders)
     }
   }, [])
 

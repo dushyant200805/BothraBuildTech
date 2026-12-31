@@ -65,12 +65,8 @@ export default function ProjectsPage({ initialStatus = 'All' }) {
         }
       } catch {}
     }
-    window.addEventListener('bothra_project_status_order_update', syncOrder)
-    window.addEventListener('storage', syncOrder)
     return () => {
       mounted = false
-      window.removeEventListener('bothra_project_status_order_update', syncOrder)
-      window.removeEventListener('storage', syncOrder)
     }
   }, [])
   const [projectList, setProjectList] = useState(() => {
